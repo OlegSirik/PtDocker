@@ -88,4 +88,20 @@ public interface LobService {
      * @param schemaVar  атрибут схемы с присвоенным {@code id}
      */
     void appendSchemaAttributeAsDeleted(Long tenantId, LobVar schemaVar);
+
+    /**
+     * Обновить атрибут во всех активных LOB и DEV-продуктах
+     * (имя, path, type, value, list, parent_id, id схемы, varCode).
+     * Поиск в LOB: по {@code id}, иначе по {@code previousVarCode} / текущему {@code varCode}.
+     */
+    void syncSchemaAttributeUpdate(Long tenantId, LobVar schemaVar);
+
+    /** Как {@link #syncSchemaAttributeUpdate(Long, LobVar)}, с явным прежним {@code varCode} (rename). */
+    void syncSchemaAttributeUpdate(Long tenantId, LobVar schemaVar, String previousVarCode);
+
+    /**
+     * Пометить атрибут {@code varCode} как {@code isDeleted} во всех активных LOB
+     * и soft-delete в DEV-продуктах.
+     */
+    void syncSchemaAttributeDelete(Long tenantId, String varCode);
 }

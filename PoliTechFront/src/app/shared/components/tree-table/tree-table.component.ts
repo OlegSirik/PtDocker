@@ -289,7 +289,7 @@ export class TreeTableComponent<T extends TreeTableSourceRow = TreeTableSourceRo
           varPath: res.varPath,
           varValue: res.varValue,
           varNr: res.varNr ?? 0,
-          name: (res.name?.trim() || res.varName) ?? '',
+          name: (res.varName ?? '').trim(),
           defaultState: res.defaultState === 'DISABLED' ? 'DISABLED' : 'ENABLED',
         });
       }

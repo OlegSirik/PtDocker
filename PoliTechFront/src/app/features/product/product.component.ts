@@ -45,6 +45,7 @@ import { AuthService } from '../../shared/services/auth.service';
 import { TestRequestService } from '../../shared/services/api/test-request.service';
 import { InsCompanyService, InsuranceCompanyDto } from '../../shared/services/api/ins-company.service';
 import { PolicyFormService, PolicyFormDto } from '../../shared/services/api/policy-form.service';
+import { RefDataItem, RefDictsService } from '../../shared/services/api/refdicts.service';
 import { RulesService, RuleType, type Rule } from '../../shared/services/api/rules.service';
 import {
   LlmService,
@@ -135,7 +136,10 @@ export class ProductComponent implements OnInit {
     vars: [],
     rules: {
       insuredEqualsPolicyHolder: false
-    }
+    },
+    paymentTypeCode: [],
+    installmentTypeCode: [],
+    contractCurrencyCode: [],
   };
 
   isNewRecord = false;
@@ -146,6 +150,15 @@ export class ProductComponent implements OnInit {
 
   /** Глобальный каталог LK-форм (tid=1) */
   policyForms: PolicyFormDto[] = [];
+
+  /** Справочник способов оплаты (paymentType) */
+  paymentTypeOptions: RefDataItem[] = [];
+
+  /** Справочник типов рассрочки (installmentType) */
+  installmentTypeOptions: RefDataItem[] = [];
+
+  /** Справочник валют договора (contractCurrencyCode) */
+  contractCurrencyOptions: RefDataItem[] = [];
 
   /** Сравнение значений mat-select для null / id */
   compareInsCompanyIds = (a: number | null | undefined, b: number | null | undefined): boolean => {
@@ -262,6 +275,7 @@ export class ProductComponent implements OnInit {
   private rulesService = inject(RulesService);
   private llmService = inject(LlmService);
   private tenantLlmConfigService = inject(TenantLlmConfigService);
+  private refDictsService = inject(RefDictsService);
 
   showLlmAgentCard = false;
   packageLlmText = '';
@@ -298,6 +312,8 @@ export class ProductComponent implements OnInit {
       },
     });
 
+    this.loadPaymentRefdicts();
+
     this.loadProduct(id ? parseInt(id) : undefined, versionNo ? parseInt(versionNo) : undefined).pipe(
       switchMap((product) => {
         if (product && product.lob) {
@@ -323,6 +339,45 @@ export class ProductComponent implements OnInit {
         this.policyForms = [];
       },
     });
+  }
+
+  private loadPaymentRefdicts(): void {
+    this.refDictsService.listItems('paymentType').subscribe({
+      next: (list) => {
+        this.paymentTypeOptions = list ?? [];
+      },
+      error: () => {
+        this.paymentTypeOptions = [];
+      },
+    });
+    this.refDictsService.listItems('installmentType').subscribe({
+      next: (list) => {
+        this.installmentTypeOptions = list ?? [];
+      },
+      error: () => {
+        this.installmentTypeOptions = [];
+      },
+    });
+    this.refDictsService.listItems('contractCurrencyCode').subscribe({
+      next: (list) => {
+        this.contractCurrencyOptions = list ?? [];
+      },
+      error: () => {
+        this.contractCurrencyOptions = [];
+      },
+    });
+  }
+
+  private normalizePaymentArrays(product: Product): void {
+    if (!Array.isArray(product.paymentTypeCode)) {
+      product.paymentTypeCode = [];
+    }
+    if (!Array.isArray(product.installmentTypeCode)) {
+      product.installmentTypeCode = [];
+    }
+    if (!Array.isArray(product.contractCurrencyCode)) {
+      product.contractCurrencyCode = [];
+    }
   }
 
   private loadLlmStatus(): void {
@@ -392,6 +447,7 @@ export class ProductComponent implements OnInit {
       return this.productService.getProduct(id, versionNo || 0).pipe(
         tap((product) => {
           this.product = product;
+          this.normalizePaymentArrays(this.product);
           // Ensure rules is initialized
           if (!this.product.rules) {
             this.product.rules = { insuredEqualsPolicyHolder: false };
@@ -469,6 +525,7 @@ export class ProductComponent implements OnInit {
       this.productService.createProduct(this.product).subscribe({
         next: (savedProduct: any) => {
           this.product = savedProduct;
+          this.normalizePaymentArrays(this.product);
           this.isNewRecord = false;
           this.hasChanges = false;
 //          this.router.navigate(['/product/{id}/version/{no}', savedProduct.id, savedProduct.versionNo]);
@@ -483,6 +540,7 @@ export class ProductComponent implements OnInit {
       this.productService.updateProduct(this.product.id!, this.product).subscribe({
         next: (updatedProduct: any) => {
           this.product = updatedProduct;
+          this.normalizePaymentArrays(this.product);
           this.hasChanges = false;
           this.snackBar.open('Продукт обновлен успешно', 'Закрыть', { duration: 3000 });
         },
@@ -2098,6 +2156,7 @@ export class ProductComponent implements OnInit {
             jsonData.lob = this.product.lob;
 
             this.product = { ...this.product, ...jsonData };
+            this.normalizePaymentArrays(this.product);
             this.updateTables();
             this.updateChanges();
             this.snackBar.open('JSON файл загружен успешно', 'Закрыть', { duration: 2000 });

@@ -464,7 +464,6 @@ export class ContractSchemaComponent implements OnInit {
       varList: attr.varList ?? null,
       isSystem: false,
       isDeleted: false,
-      name: (attr.varName || '').trim(),
       defaultState: 'ENABLED',
     };
   }
@@ -492,7 +491,8 @@ export class ContractSchemaComponent implements OnInit {
 
   /**
    * Не показывать узлы с {@code varType = TEXT} (шаблоны digests/ПФ).
-   * OBJECT без оставшихся потомков тоже убираются.
+   * Вложенный OBJECT без оставшихся потомков убирается;
+   * корневой OBJECT ({@code parent_id == null}) всегда остаётся (ADDRESS/DOCUMENT/PARTY).
    */
   private excludeTextVarTypeRows(rows: TreeTableSourceRow[]): TreeTableSourceRow[] {
     const withoutText = rows.filter(
@@ -524,8 +524,11 @@ export class ContractSchemaComponent implements OnInit {
       for (const c of kids) {
         if (visit(c.id)) any = true;
       }
-      if (any) keep.add(id);
-      return any;
+      if (any || row.parent_id == null) {
+        keep.add(id);
+        return true;
+      }
+      return false;
     };
 
     for (const r of withoutText) {
@@ -646,7 +649,6 @@ export class ContractSchemaComponent implements OnInit {
       varList: d.varList ?? null,
       isSystem: false,
       isDeleted: false,
-      name: d.name?.trim() || d.varName.trim() || '',
       defaultState: d.defaultState === 'DISABLED' ? 'DISABLED' : 'ENABLED',
     };
     this.varsService.createAttribute(this.selectedModelCode, body).subscribe({
@@ -704,7 +706,6 @@ export class ContractSchemaComponent implements OnInit {
       varList: row.varList ?? null,
       isSystem: !!row.isSystem,
       isDeleted: !!row.isDeleted,
-      name: row.name ?? row.varName ?? '',
       defaultState: row.defaultState === 'DISABLED' ? 'DISABLED' : 'ENABLED',
     };
   }
@@ -714,6 +715,7 @@ export class ContractSchemaComponent implements OnInit {
     target.parent_id = lob.parent_id;
     target.varCode = lob.varCode;
     target.varName = lob.varName;
+    target.name = lob.varName ?? '';
     target.varType = lob.varType;
     target.varPath = lob.varPath ?? '';
     target.varDataType =
@@ -723,7 +725,6 @@ export class ContractSchemaComponent implements OnInit {
     target.varNr = Number.isFinite(nr) ? nr : target.varNr ?? 0;
     target.varList = lob.varList ?? undefined;
     target.isSystem = lob.isSystem;
-    target.name = lob.name ?? lob.varName ?? '';
     target.defaultState =
       (lob.defaultState || '').toUpperCase() === 'DISABLED' ? 'DISABLED' : 'ENABLED';
   }

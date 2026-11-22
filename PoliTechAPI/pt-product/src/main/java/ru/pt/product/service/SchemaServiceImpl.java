@@ -369,9 +369,8 @@ public class SchemaServiceImpl implements SchemaService {
                 .varPath(e.getVarPath())
                 .varValue(e.getVarValue() != null ? e.getVarValue() : "")
                 .isDeleted(false)
-                // API-совместимость: name = varName (колонки name в mt_attribute_def больше нет)
-                .name(e.getVarName())
                 .defaultState(defaultState)
+                .masterDocumentId(blankToNull(e.getMasterDocumentId()))
                 .build();
     }
 
@@ -388,12 +387,334 @@ public class SchemaServiceImpl implements SchemaService {
         e.setVarList(v.getVarList());
         e.setSystem(v.getIsSystem());
         e.setDefaultState(AttributeDefaultState.normalize(v.getDefaultState()));
+        e.setMasterDocumentId(normalizeMasterDocumentId(v.getVarType(), v.getMasterDocumentId()));
     }
 
     /** {@code varPath} обязателен только для {@code IN}. */
     private static void requireVarPathForIn(String varType, String varPath, String varCode) {
         if ("IN".equalsIgnoreCase(varType) && (varPath == null || varPath.isBlank())) {
             throw new BadRequestException("varPath cannot be empty for IN attribute " + varCode);
+        }
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    /**
+     * {@code masterDocumentId} допустим только для {@code OBJECT}; иначе 400.
+     * Пустая строка нормализуется в {@code null}.
+     */
+    private static String normalizeMasterDocumentId(String varType, String masterDocumentId) {
+        String md = blankToNull(masterDocumentId);
+        if (md == null) {
+            return null;
+        }
+        if (!"OBJECT".equalsIgnoreCase(varType != null ? varType.trim() : "")) {
+            throw new BadRequestException("masterDocumentId allowed only for OBJECT");
+        }
+        if (md.length() > 30) {
+            throw new BadRequestException("masterDocumentId max length is 30");
+        }
+        return md;
+    }
+
+    /**
+     * Ищет ближайший {@code master_document_id} у узла или предков.
+     * @return код мастер-документа или {@code null}
+     */
+    private String findMasterDocumentUp(AttributeDefEntity node) {
+        AttributeDefEntity cur = node;
+        int guard = 0;
+        while (cur != null && guard++ < 1000) {
+            String md = blankToNull(cur.getMasterDocumentId());
+            if (md != null) {
+                return md;
+            }
+            if (cur.getParentId() == null) {
+                return null;
+            }
+            cur = attributeDefRepository.findById(cur.getParentId()).orElse(null);
+        }
+        return null;
+    }
+
+    /** Запрет удаления атрибута, входящего в мастер-документ. */
+    private void assertNotUnderMasterDocument(AttributeDefEntity node) {
+        String masterDoc = findMasterDocumentUp(node);
+        if (masterDoc != null) {
+            throw new BadRequestException(
+                    "Редактирование возможно только через документ " + masterDoc);
+        }
+    }
+
+    /**
+     * Запрет добавления/переноса под OBJECT с {@code master_document_id}
+     * (или под потомка такого OBJECT).
+     */
+    private void assertParentNotUnderMasterDocument(Long parentId) {
+        if (parentId == null) {
+            return;
+        }
+        AttributeDefEntity parent = attributeDefRepository.findById(parentId)
+                .orElseThrow(() -> new NotFoundException("Schema node not found: " + parentId));
+        String masterDoc = findMasterDocumentUp(parent);
+        if (masterDoc != null) {
+            throw new BadRequestException(
+                    "Добавление возможно только через документ " + masterDoc);
+        }
+    }
+
+    private static boolean sameLong(Long a, Long b) {
+        return a == null ? b == null : a.equals(b);
+    }
+
+    private static boolean sameStr(String a, String b) {
+        String x = a == null || a.isBlank() ? "" : a.trim();
+        String y = b == null || b.isBlank() ? "" : b.trim();
+        return x.equals(y);
+    }
+
+    /**
+     * Под мастер-документом на PUT разрешены {@code defaultState} и {@code varCode};
+     * остальные поля должны совпадать с БД.
+     */
+    private boolean isAllowedUnderMasterChange(AttributeDefEntity e, LobVar v) {
+        if (!sameLong(e.getParentId(), v.getParent_id())) {
+            return false;
+        }
+        if (!sameStr(e.getVarName(), v.getVarName())) {
+            return false;
+        }
+        String path = v.getVarPath();
+        if (!sameStr(e.getVarPath(), path != null && !path.isBlank() ? path : "")) {
+            return false;
+        }
+        long ord = parseVarOrd(v.getVarNr());
+        long existingOrd = e.getVarOrd() != null ? e.getVarOrd() : 0L;
+        if (ord != existingOrd) {
+            return false;
+        }
+        if (!sameStr(e.getVarType(), v.getVarType())) {
+            return false;
+        }
+        if (!sameStr(e.getVarDataType(), varDataTypeToDb(v.getVarDataType()))) {
+            return false;
+        }
+        if (!sameStr(e.getVarValue(), v.getVarValue())) {
+            return false;
+        }
+        if (!sameStr(e.getVarList(), v.getVarList())) {
+            return false;
+        }
+        if (e.isSystem() != v.getIsSystem()) {
+            return false;
+        }
+        String incomingMd = blankToNull(v.getMasterDocumentId());
+        if (!sameStr(e.getMasterDocumentId(), incomingMd)) {
+            return false;
+        }
+        return true;
+    }
+
+    private static String normalizeJsonPath(String path) {
+        if (path == null) {
+            return "";
+        }
+        String p = path.trim();
+        if (p.isEmpty() || "*".equals(p)) {
+            return "";
+        }
+        return p;
+    }
+
+    private static String joinJsonPath(String base, String relative) {
+        String b = normalizeJsonPath(base);
+        String r = normalizeJsonPath(relative);
+        if (b.isEmpty()) {
+            return r;
+        }
+        if (r.isEmpty()) {
+            return b;
+        }
+        return b + "." + r;
+    }
+
+    /**
+     * Родитель копии в дереве embedding: корень мастера → сам embedding;
+     * иначе узел с {@code var_path = embedding.varPath + '.' + masterParent.varPath}.
+     */
+    private Long resolveEmbeddingParentId(AttributeDefEntity embedding, AttributeDefEntity masterNode) {
+        if (masterNode.getParentId() == null) {
+            return embedding.getId();
+        }
+        AttributeDefEntity masterParent = attributeDefRepository.findById(masterNode.getParentId()).orElse(null);
+        if (masterParent == null) {
+            return null;
+        }
+        if (masterParent.getParentId() == null) {
+            return embedding.getId();
+        }
+        String targetPath = joinJsonPath(embedding.getVarPath(), masterParent.getVarPath());
+        if (targetPath.isEmpty()) {
+            return embedding.getId();
+        }
+        List<AttributeDefEntity> docRows = attributeDefRepository.findByTenantIdAndDocumentId(
+                embedding.getTenantId(), embedding.getDocumentId());
+        for (AttributeDefEntity row : docRows) {
+            if (targetPath.equals(normalizeJsonPath(row.getVarPath()))
+                    || targetPath.equals(row.getVarPath() != null ? row.getVarPath().trim() : "")) {
+                return row.getId();
+            }
+        }
+        return null;
+    }
+
+    private AttributeDefEntity buildConsumerCopy(
+            AttributeDefEntity master, AttributeDefEntity embedding, Long parentId) {
+        AttributeDefEntity copy = new AttributeDefEntity();
+        copy.setTenantId(embedding.getTenantId());
+        copy.setDocumentId(embedding.getDocumentId());
+        copy.setParentId(parentId);
+        copy.setVarCode(master.getVarCode());
+        copy.setVarName(master.getVarName());
+        copy.setVarPath(joinJsonPath(embedding.getVarPath(), master.getVarPath()));
+        copy.setVarOrd(master.getVarOrd() != null ? master.getVarOrd() : 0L);
+        copy.setVarType(master.getVarType());
+        copy.setVarDataType(master.getVarDataType());
+        copy.setVarValue(master.getVarValue());
+        copy.setVarList(master.getVarList());
+        copy.setSystem(master.isSystem());
+        copy.setDefaultState(AttributeDefaultState.normalize(master.getDefaultState()));
+        copy.setMasterDocumentId(null);
+        return copy;
+    }
+
+    /** Копии мастер-атрибута во все документы, где есть OBJECT с {@code master_document_id = masterDoc}. */
+    private void propagateMasterAttributeAdd(Long tenantId, String masterDoc, AttributeDefEntity master) {
+        List<AttributeDefEntity> embeddings =
+                attributeDefRepository.findByTenantIdAndMasterDocumentId(tenantId, masterDoc);
+        if (embeddings.isEmpty()) {
+            return;
+        }
+        LobService lobs = lobService.getObject();
+        for (AttributeDefEntity embedding : embeddings) {
+            if (masterDoc.equals(embedding.getDocumentId())) {
+                // stub внутри другого мастер-документа (например PARTY.addresses → ADDRESS) — тоже копируем
+            }
+            if (attributeDefRepository.existsByTenantIdAndDocumentIdAndVarCode(
+                    tenantId, embedding.getDocumentId(), master.getVarCode())) {
+                continue;
+            }
+            Long parentId = resolveEmbeddingParentId(embedding, master);
+            if (parentId == null) {
+                continue;
+            }
+            AttributeDefEntity copy = buildConsumerCopy(master, embedding, parentId);
+            AttributeDefEntity saved = attributeDefRepository.save(copy);
+            lobs.appendSchemaAttributeAsDeleted(tenantId, toLobVar(saved));
+        }
+    }
+
+    /** {@code node} лежит в поддереве {@code ancestorId} (включая сам ancestor). */
+    private boolean isUnderAncestor(AttributeDefEntity node, Long ancestorId) {
+        if (node == null || ancestorId == null) {
+            return false;
+        }
+        AttributeDefEntity cur = node;
+        int guard = 0;
+        while (cur != null && guard++ < 1000) {
+            if (ancestorId.equals(cur.getId())) {
+                return true;
+            }
+            if (cur.getParentId() == null) {
+                return false;
+            }
+            cur = attributeDefRepository.findById(cur.getParentId()).orElse(null);
+        }
+        return false;
+    }
+
+    private void propagateMasterAttributeUpdate(
+            Long tenantId, String masterDoc, AttributeDefEntity master, String previousVarCode) {
+        List<AttributeDefEntity> embeddings =
+                attributeDefRepository.findByTenantIdAndMasterDocumentId(tenantId, masterDoc);
+        if (embeddings.isEmpty()) {
+            return;
+        }
+        String lookupCode = blankToNull(previousVarCode) != null ? previousVarCode.trim() : master.getVarCode();
+        LobService lobs = lobService.getObject();
+        Set<Long> updatedIds = new HashSet<>();
+        for (AttributeDefEntity embedding : embeddings) {
+            var copyOpt = attributeDefRepository.findByTenantIdAndDocumentIdAndVarCode(
+                    tenantId, embedding.getDocumentId(), lookupCode);
+            if (copyOpt.isEmpty() && !lookupCode.equals(master.getVarCode())) {
+                copyOpt = attributeDefRepository.findByTenantIdAndDocumentIdAndVarCode(
+                        tenantId, embedding.getDocumentId(), master.getVarCode());
+            }
+            copyOpt.ifPresent(copy -> {
+                        if (!isUnderAncestor(copy, embedding.getId())) {
+                            return;
+                        }
+                        if (!updatedIds.add(copy.getId())) {
+                            return;
+                        }
+                        String copyOldCode = copy.getVarCode();
+                        if (!sameStr(copyOldCode, master.getVarCode())
+                                && attributeDefRepository.existsByTenantIdAndDocumentIdAndVarCode(
+                                        tenantId, copy.getDocumentId(), master.getVarCode())) {
+                            return;
+                        }
+                        Long parentId = resolveEmbeddingParentId(embedding, master);
+                        if (parentId != null) {
+                            copy.setParentId(parentId);
+                        }
+                        copy.setVarCode(master.getVarCode());
+                        copy.setVarName(master.getVarName());
+                        copy.setVarPath(joinJsonPath(embedding.getVarPath(), master.getVarPath()));
+                        copy.setVarOrd(master.getVarOrd() != null ? master.getVarOrd() : 0L);
+                        copy.setVarType(master.getVarType());
+                        copy.setVarDataType(master.getVarDataType());
+                        copy.setVarValue(master.getVarValue());
+                        copy.setVarList(master.getVarList());
+                        copy.setSystem(master.isSystem());
+                        copy.setDefaultState(AttributeDefaultState.normalize(master.getDefaultState()));
+                        AttributeDefEntity saved = attributeDefRepository.save(copy);
+                        lobs.syncSchemaAttributeUpdate(tenantId, toLobVar(saved), copyOldCode);
+                    });
+        }
+    }
+
+    private void propagateMasterAttributeDelete(Long tenantId, String masterDoc, String varCode) {
+        List<AttributeDefEntity> embeddings =
+                attributeDefRepository.findByTenantIdAndMasterDocumentId(tenantId, masterDoc);
+        if (embeddings.isEmpty() || varCode == null || varCode.isBlank()) {
+            return;
+        }
+        Set<Long> deletedIds = new HashSet<>();
+        for (AttributeDefEntity embedding : embeddings) {
+            attributeDefRepository
+                    .findByTenantIdAndDocumentIdAndVarCode(tenantId, embedding.getDocumentId(), varCode)
+                    .ifPresent(copy -> {
+                        if (!isUnderAncestor(copy, embedding.getId())) {
+                            return;
+                        }
+                        if (!deletedIds.add(copy.getId())) {
+                            return;
+                        }
+                        if (attributeDefRepository.existsByParentIdAndTenantIdAndDocumentId(
+                                copy.getId(), tenantId, copy.getDocumentId())) {
+                            return;
+                        }
+                        entityManager.createNativeQuery("""
+                                DELETE FROM mt_attribute_def
+                                WHERE id = :id AND tenant_id = :tid AND document_id = :docId
+                                """)
+                                .setParameter("id", copy.getId())
+                                .setParameter("tid", tenantId)
+                                .setParameter("docId", copy.getDocumentId())
+                                .executeUpdate();
+                    });
         }
     }
 
@@ -474,6 +795,7 @@ public class SchemaServiceImpl implements SchemaService {
         n.setVarList(t.getVarList());
         n.setSystem(t.isSystem());
         n.setDefaultState(AttributeDefaultState.normalize(t.getDefaultState()));
+        n.setMasterDocumentId(blankToNull(t.getMasterDocumentId()));
         return n;
     }
 
@@ -570,10 +892,12 @@ public class SchemaServiceImpl implements SchemaService {
             throw new BadRequestException("varType cannot be empty");
         }
         requireVarPathForIn(lobVar.getVarType(), lobVar.getVarPath(), lobVar.getVarCode());
+        normalizeMasterDocumentId(lobVar.getVarType(), lobVar.getMasterDocumentId());
 
         if (lobVar.getParent_id() != null) {
             assertNodeInSchema(lobVar.getParent_id(), tenantId, documentId);
         }
+        assertParentNotUnderMasterDocument(lobVar.getParent_id());
 
         AttributeDefEntity e = new AttributeDefEntity();
         e.setTenantId(tenantId);
@@ -583,6 +907,7 @@ public class SchemaServiceImpl implements SchemaService {
         lobVar.setId(saved.getId());
 
         lobService.getObject().appendSchemaAttributeAsDeleted(tenantId, lobVar);
+        propagateMasterAttributeAdd(tenantId, documentId, saved);
     }
 
     @Override
@@ -618,8 +943,39 @@ public class SchemaServiceImpl implements SchemaService {
         if (!tenantId.equals(e.getTenantId()) || !documentId.equals(e.getDocumentId())) {
             throw new NotFoundException("Schema node not found: " + lobVar.getId());
         }
+
+        String masterDoc = findMasterDocumentUp(e);
+        if (masterDoc != null) {
+            // под мастер-документом — defaultState и varCode
+            if (!isAllowedUnderMasterChange(e, lobVar)) {
+                throw new BadRequestException(
+                        "Редактирование возможно только через документ " + masterDoc);
+            }
+            String oldVarCode = e.getVarCode();
+            String newVarCode = lobVar.getVarCode().trim();
+            if (!sameStr(oldVarCode, newVarCode)
+                    && attributeDefRepository.existsByTenantIdAndDocumentIdAndVarCode(
+                            tenantId, documentId, newVarCode)) {
+                throw new BadRequestException("Attribute varCode already exists: " + newVarCode);
+            }
+            e.setVarCode(newVarCode);
+            e.setDefaultState(AttributeDefaultState.normalize(lobVar.getDefaultState()));
+            AttributeDefEntity saved = attributeDefRepository.save(e);
+            lobService.getObject().syncSchemaAttributeUpdate(tenantId, toLobVar(saved), oldVarCode);
+            return;
+        }
+
+        assertParentNotUnderMasterDocument(lobVar.getParent_id());
+        String previousVarCode = e.getVarCode();
+        if (!sameStr(previousVarCode, lobVar.getVarCode())
+                && attributeDefRepository.existsByTenantIdAndDocumentIdAndVarCode(
+                        tenantId, documentId, lobVar.getVarCode().trim())) {
+            throw new BadRequestException("Attribute varCode already exists: " + lobVar.getVarCode().trim());
+        }
         applyLobVarToEntity(lobVar, e);
-        attributeDefRepository.save(e);
+        AttributeDefEntity saved = attributeDefRepository.save(e);
+        lobService.getObject().syncSchemaAttributeUpdate(tenantId, toLobVar(saved), previousVarCode);
+        propagateMasterAttributeUpdate(tenantId, documentId, saved, previousVarCode);
     }
 
     @Override
@@ -639,11 +995,21 @@ public class SchemaServiceImpl implements SchemaService {
         }
         assertNodeInSchema(lobVar.getId(), tenantId, documentId);
 
+        AttributeDefEntity existing = attributeDefRepository.findById(lobVar.getId())
+                .orElseThrow(() -> new NotFoundException("Schema node not found: " + lobVar.getId()));
+        if (!tenantId.equals(existing.getTenantId()) || !documentId.equals(existing.getDocumentId())) {
+            throw new NotFoundException("Schema node not found: " + lobVar.getId());
+        }
+        assertNotUnderMasterDocument(existing);
+
         if (attributeDefRepository.existsByParentIdAndTenantIdAndDocumentId(
                 lobVar.getId(), tenantId, documentId)) {
             throw new BadRequestException(
                     "Сначала удалите дочерние атрибуты: у узла id=" + lobVar.getId() + " есть потомки");
         }
+
+        String deletedVarCode = existing.getVarCode();
+        propagateMasterAttributeDelete(tenantId, documentId, deletedVarCode);
 
         int n = entityManager.createNativeQuery("""
                 DELETE FROM mt_attribute_def
@@ -656,6 +1022,8 @@ public class SchemaServiceImpl implements SchemaService {
         if (n == 0) {
             throw new NotFoundException("Schema node not found: " + lobVar.getId());
         }
+
+        lobService.getObject().syncSchemaAttributeDelete(tenantId, deletedVarCode);
     }
 
     @Override
@@ -774,6 +1142,7 @@ public class SchemaServiceImpl implements SchemaService {
         n.setVarList(e.getVarList());
         n.setSystem(e.isSystem());
         n.setDefaultState(AttributeDefaultState.normalize(e.getDefaultState()));
+        n.setMasterDocumentId(blankToNull(e.getMasterDocumentId()));
         return n;
     }
 
@@ -791,6 +1160,7 @@ public class SchemaServiceImpl implements SchemaService {
         }
         String varType = node.getVarType().trim();
         requireVarPathForIn(varType, node.getVarPath(), node.getVarCode());
+        String masterDocumentId = normalizeMasterDocumentId(varType, node.getMasterDocumentId());
         String varPath = node.getVarPath();
         if (varPath == null || varPath.isBlank()) {
             varPath = "";
@@ -810,6 +1180,7 @@ public class SchemaServiceImpl implements SchemaService {
         e.setVarList(node.getVarList());
         e.setSystem(node.isSystem());
         e.setDefaultState(AttributeDefaultState.normalize(node.getDefaultState()));
+        e.setMasterDocumentId(masterDocumentId);
         AttributeDefEntity saved = attributeDefRepository.save(e);
 
         List<ContractSchemaNodeDto> children = node.getChildren();

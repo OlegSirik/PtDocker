@@ -18,8 +18,14 @@ public interface AttributeDefRepository extends JpaRepository<AttributeDefEntity
 
     List<AttributeDefEntity> findByTenantIdAndDocumentId(Long tenantId, String documentId);
     List<AttributeDefEntity> findByTenantId(Long tenantId);
+
+    /** OBJECT-узлы, ссылающиеся на мастер-документ {@code masterDocumentId}. */
+    List<AttributeDefEntity> findByTenantIdAndMasterDocumentId(Long tenantId, String masterDocumentId);
     
     Optional<AttributeDefEntity> findByTenantIdAndId(Long tenantId, Long id);
+
+    Optional<AttributeDefEntity> findByTenantIdAndDocumentIdAndVarCode(
+            Long tenantId, String documentId, String varCode);
 
     boolean existsByTenantIdAndDocumentIdAndVarCode(Long tenantId, String documentId, String varCode);
 

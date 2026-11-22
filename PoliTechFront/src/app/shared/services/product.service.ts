@@ -42,6 +42,12 @@ export interface Product {
   celRules?: Rule[];
   /** Optional LK form page id (pt_policy_forms.page_id) */
   policyFormPageId?: string | null;
+  /** Allowed payment methods (refdict paymentType / PaymentMethod); multi-select */
+  paymentTypeCode?: string[];
+  /** Allowed installment types (refdict installmentType); multi-select */
+  installmentTypeCode?: string[];
+  /** Allowed contract currencies (refdict contractCurrencyCode); multi-select */
+  contractCurrencyCode?: string[];
 }
 
 export interface ProductDocumentation {

@@ -147,7 +147,7 @@ export class TreeTableRowEditDialogComponent {
     if (!this.metaReadonly) {
       this.model.varCode = this.model.varCode.trim();
       this.model.varName = this.model.varName.trim();
-      this.model.name = this.model.name?.trim() || this.model.varName;
+      this.model.name = this.model.varName;
       const nr = Number(this.model.varNr);
       this.model.varNr = Number.isFinite(nr) ? nr : 0;
     }

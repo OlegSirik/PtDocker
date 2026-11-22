@@ -436,7 +436,6 @@ export class BusinessLineEditComponent implements OnInit {
       varList: v.varList ?? null,
       isSystem: !!v.isSystem,
       isDeleted: false,
-      name: v.name ?? '',
     };
   }
 
@@ -462,7 +461,7 @@ export class BusinessLineEditComponent implements OnInit {
     target.varList = lob.varList ?? undefined;
     target.isSystem = lob.isSystem;
     target.unsavedSchemaRow = undefined;
-    target.name = lob.name ?? '';
+    target.name = lob.varName ?? '';
   }
 
   private remapSchemaParentIds(oldId: number, newId: number): void {

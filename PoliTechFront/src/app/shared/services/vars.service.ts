@@ -93,7 +93,6 @@ export interface LobVar {
   varList: string | null;
   isSystem: boolean;
   isDeleted: boolean;
-  name: string;
   /** ENABLED / DISABLED — mt_attribute_def.default_state */
   defaultState?: 'ENABLED' | 'DISABLED' | string;
 }

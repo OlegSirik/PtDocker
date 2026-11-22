@@ -85,6 +85,38 @@ paths:
       security:
         - bearerAuth: []
 
+  /api/v1/{tenantCode}/dashboard/chart-by-portfolios:
+    get:
+      tags: [dashboard]
+      summary: Get dashboard sales by portfolios (child accounts)
+      parameters:
+        - name: tenantCode
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Portfolio aggregates for acting account and direct children
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardPortfolioResponse"
+      security:
+        - bearerAuth: []
+
   /api/v1/{tenantCode}/admin/clients:
     post:
       tags: [admin-clients]
@@ -2142,6 +2174,10 @@ components:
       type: object
       description: Cards response
       x-java-class: ru.pt.api.dto.dashboard.DashboardCardsResponse
+    DashboardPortfolioResponse:
+      type: object
+      description: Portfolio chart response
+      x-java-class: ru.pt.api.dto.dashboard.DashboardPortfolioResponse
     Client:
       type: object
       x-java-class: ru.pt.api.dto.auth.Client

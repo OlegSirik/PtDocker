@@ -55,6 +55,10 @@ public class AttributeDefEntity {
     @Column(name = "default_state", nullable = false, length = 30)
     private String defaultState = "ENABLED";
 
+    /** Код мастер-документа ({@code mt_contract_model.code}); только для {@code OBJECT}. */
+    @Column(name = "master_document_id", length = 30)
+    private String masterDocumentId;
+
     public AttributeDefEntity() {
     }
 
@@ -168,5 +172,13 @@ public class AttributeDefEntity {
 
     public void setDefaultState(String defaultState) {
         this.defaultState = defaultState;
+    }
+
+    public String getMasterDocumentId() {
+        return masterDocumentId;
+    }
+
+    public void setMasterDocumentId(String masterDocumentId) {
+        this.masterDocumentId = masterDocumentId;
     }
 }

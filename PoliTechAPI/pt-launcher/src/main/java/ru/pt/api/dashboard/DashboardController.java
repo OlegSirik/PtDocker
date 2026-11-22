@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import ru.pt.api.dto.dashboard.DashboardBarResponse;
 import ru.pt.api.dto.dashboard.DashboardCardsResponse;
 import ru.pt.api.dto.dashboard.DashboardChartResponse;
+import ru.pt.api.dto.dashboard.DashboardPortfolioResponse;
 import ru.pt.api.security.SecuredController;
 import ru.pt.auth.security.SecurityContextHelper;
 
@@ -72,6 +73,17 @@ public class DashboardController extends SecuredController {
         LocalDate fromDate = parseDate(from);
         LocalDate toDate = parseDate(to);
         return ResponseEntity.ok(dashboardService.getChartByClients(fromDate, toDate));
+    }
+
+    @GetMapping("/chart-by-portfolios")
+    public ResponseEntity<DashboardPortfolioResponse> getChartByPortfolios(
+        @PathVariable String tenantCode,
+        @RequestParam(name = "from", required = false) String from,
+        @RequestParam(name = "to", required = false) String to
+    ) {
+        LocalDate fromDate = parseDate(from);
+        LocalDate toDate = parseDate(to);
+        return ResponseEntity.ok(dashboardService.getChartByPortfolios(fromDate, toDate));
     }
 
     private LocalDate parseDate(String value) {

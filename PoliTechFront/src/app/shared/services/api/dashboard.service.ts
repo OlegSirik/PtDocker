@@ -34,6 +34,19 @@ export interface DashboardBarResponse {
   points: DashboardBarPoint[];
 }
 
+export interface DashboardPortfolioPoint {
+  id: number;
+  name: string;
+  nodeType: string;
+  salesCount: number;
+  totalSales: number;
+  agentCommission: number;
+}
+
+export interface DashboardPortfolioResponse {
+  points: DashboardPortfolioPoint[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -70,5 +83,12 @@ export class DashboardService {
     if (from) params = params.set('from', from);
     if (to) params = params.set('to', to);
     return this.http.get<DashboardBarResponse>(`${this.authService.baseApiUrl}/dashboard/chart-by-clients`, { params });
+  }
+
+  getChartByPortfolios(from?: string, to?: string): Observable<DashboardPortfolioResponse> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get<DashboardPortfolioResponse>(`${this.authService.baseApiUrl}/dashboard/chart-by-portfolios`, { params });
   }
 }

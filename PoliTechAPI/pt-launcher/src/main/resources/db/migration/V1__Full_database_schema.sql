@@ -465,17 +465,16 @@ CREATE TABLE mt_attribute_def (
     var_path         VARCHAR(500)   NOT NULL,
     var_ord          BIGINT         NOT NULL DEFAULT 0,
     var_type         VARCHAR(30)    NOT NULL,
-    var_cardinality  VARCHAR(10)    NOT NULL DEFAULT 'SINGLE',
     var_data_type    VARCHAR(20)    NOT NULL,
     var_value        VARCHAR(500),
-    var_cdm          VARCHAR(500),
     var_list         VARCHAR(100),
-    code             VARCHAR(50),
-    name             VARCHAR(250),
     is_system        BOOLEAN        NOT NULL DEFAULT FALSE,
+    default_state    VARCHAR(30)    NOT NULL DEFAULT 'ENABLED',
+    master_document_id VARCHAR(30),
     CONSTRAINT mt_attribute_def_pkey PRIMARY KEY (id),
     CONSTRAINT uk_attribute_def UNIQUE (tenant_id, document_id, var_code),
-    CONSTRAINT mt_attribute_def_parent_fk FOREIGN KEY (parent_id) REFERENCES mt_attribute_def (id)
+    CONSTRAINT mt_attribute_def_parent_fk FOREIGN KEY (parent_id) REFERENCES mt_attribute_def (id),
+    CONSTRAINT mt_attribute_def_default_state_chk CHECK (upper(default_state) IN ('ENABLED', 'DISABLED'))
 );
 
 CREATE TABLE pt_refdicts (

@@ -46,6 +46,9 @@ public class ContractSchemaNodeDto {
     @JsonProperty("defaultState")
     private String defaultState;
 
+    @JsonProperty("masterDocumentId")
+    private String masterDocumentId;
+
     @JsonProperty("children")
     private List<ContractSchemaNodeDto> children = new ArrayList<>();
 
@@ -130,6 +133,14 @@ public class ContractSchemaNodeDto {
 
     public void setDefaultState(String defaultState) {
         this.defaultState = defaultState;
+    }
+
+    public String getMasterDocumentId() {
+        return masterDocumentId;
+    }
+
+    public void setMasterDocumentId(String masterDocumentId) {
+        this.masterDocumentId = masterDocumentId;
     }
 
     public List<ContractSchemaNodeDto> getChildren() {

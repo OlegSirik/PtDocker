@@ -1,5 +1,6 @@
 package ru.pt.api.dto.product;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
@@ -50,7 +51,11 @@ public class LobVar {
     @JsonProperty("isDeleted")
     private boolean isDeleted;
 
-    @JsonProperty("name")
+    /**
+     * Deprecated: дубль {@link #varName}. В API не сериализуется; для старых LOB JSON
+     * при чтении игнорируется ({@link JsonIgnoreProperties}).
+     */
+    @JsonIgnore
     private String name;
 
     /**
@@ -59,6 +64,12 @@ public class LobVar {
      */
     @JsonProperty("defaultState")
     private String defaultState;
+
+    /**
+     * Код мастер-документа ({@code mt_attribute_def.master_document_id}); только для OBJECT.
+     */
+    @JsonProperty("masterDocumentId")
+    private String masterDocumentId;
 
     // Constructors
     public LobVar() {
@@ -115,5 +126,13 @@ public class LobVar {
 
     public void setDefaultState(String defaultState) {
         this.defaultState = defaultState;
+    }
+
+    public String getMasterDocumentId() {
+        return masterDocumentId;
+    }
+
+    public void setMasterDocumentId(String masterDocumentId) {
+        this.masterDocumentId = masterDocumentId;
     }
 }

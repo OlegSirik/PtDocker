@@ -169,4 +169,35 @@ public interface PolicyIndexRepository extends JpaRepository<PolicyIndexEntity, 
     List<Object[]> getYearlyChart(@Param("from") java.time.LocalDate from,
                                   @Param("to") java.time.LocalDate to,
                                   @Param("idPathPrefix") String idPathPrefix);
+
+    @Query(value = """
+        WITH t_sum AS (
+            SELECT
+                count(*) AS sales_count,
+                coalesce(sum(premium), 0) AS total_sales,
+                coalesce(sum(agent_kv_amount), 0) AS agent_commission,
+                id_path
+            FROM policy_index
+            WHERE id_path LIKE :idPathPrefix
+              AND start_date::date >= coalesce(:from, start_date::date)
+              AND start_date::date <= coalesce(:to,   start_date::date)
+            GROUP BY id_path
+        )
+        SELECT
+            a.id,
+            a.name,
+            a.node_type,
+            coalesce(s.sales_count, 0) AS sales_count,
+            coalesce(s.total_sales, 0) AS total_sales,
+            coalesce(s.agent_commission, 0) AS agent_commission
+        FROM acc_accounts a
+        LEFT JOIN t_sum s ON a.id_path = s.id_path
+        WHERE (a.parent_id = :accountId OR a.id = :accountId)
+          AND a.node_type IN ('ACCOUNT', 'SUB', 'GROUP')
+        ORDER BY total_sales DESC, a.name
+        """, nativeQuery = true)
+    List<Object[]> getDashboardByPortfolios(@Param("from") java.time.LocalDate from,
+                                            @Param("to") java.time.LocalDate to,
+                                            @Param("idPathPrefix") String idPathPrefix,
+                                            @Param("accountId") Long accountId);
 }

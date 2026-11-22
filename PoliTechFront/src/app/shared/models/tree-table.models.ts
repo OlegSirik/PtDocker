@@ -23,11 +23,6 @@ export interface SchemaTreeApiRow {
   isDeleted?: boolean;
   /** ENABLED / DISABLED — mt_attribute_def.default_state */
   defaultState?: string | null;
-  /**
-   * Deprecated: колонки name в mt_attribute_def нет.
-   * Клиент заполняет из varName для совместимости TreeTableSourceRow.name.
-   */
-  name?: string | null;
 }
 
 /** Нормализация {@link TreeTableSourceRow.varNr} для сортировки уровней дерева. */
@@ -68,7 +63,7 @@ export function schemaTreeApiRowToSourceRow(row: SchemaTreeApiRow): TreeTableSou
     varPath: row.varPath ?? '',
     varValue: row.varValue ?? '',
     varCdm: row.varCdm ?? '',
-    name: row.varName?.trim() || row.name?.trim() || '',
+    name: row.varName?.trim() || '',
   };
 }
 

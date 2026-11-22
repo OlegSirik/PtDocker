@@ -165,7 +165,6 @@ public class LobServiceImpl implements LobService {
                 payloadVar.setId(schemaVar.getId());
                 payloadVar.setParent_id(schemaVar.getParent_id());
                 payloadVar.setIsSystem(schemaVar.getIsSystem());
-                payloadVar.setName(schemaVar.getName());
                 payloadVar.setDefaultState(schemaVar.getDefaultState());
                 // DISABLED в схеме → в LOB isDeleted
                 if (AttributeDefaultState.isDisabled(schemaVar.getDefaultState())) {
@@ -497,7 +496,6 @@ public class LobServiceImpl implements LobService {
                 .varList(src.getVarList())
                 .isSystem(src.getIsSystem())
                 .isDeleted(true)
-                .name(src.getName() != null ? src.getName() : src.getVarName())
                 .build();
     }
 
@@ -508,5 +506,160 @@ public class LobServiceImpl implements LobService {
         v.setIsOptional(true);
         v.setIsTarifFactor(false);
         return v;
+    }
+
+    @Override
+    @Transactional
+    public void syncSchemaAttributeUpdate(Long tenantId, LobVar schemaVar) {
+        if (schemaVar == null) {
+            return;
+        }
+        syncSchemaAttributeUpdate(tenantId, schemaVar, schemaVar.getVarCode());
+    }
+
+    @Override
+    @Transactional
+    public void syncSchemaAttributeUpdate(Long tenantId, LobVar schemaVar, String previousVarCode) {
+        if (schemaVar == null || schemaVar.getVarCode() == null || schemaVar.getVarCode().isBlank()) {
+            return;
+        }
+        String newCode = schemaVar.getVarCode().trim();
+        String oldCode = previousVarCode != null && !previousVarCode.isBlank()
+                ? previousVarCode.trim()
+                : newCode;
+        boolean renamed = !oldCode.equals(newCode);
+        ProductService productsApi = productService.getObject();
+
+        for (LobEntity entity : lobRepository.findActiveByTid(tenantId)) {
+            LobModel model;
+            try {
+                model = objectMapper.readValue(entity.getLob(), LobModel.class);
+            } catch (JsonProcessingException ex) {
+                throw new RuntimeException("Failed to parse LOB JSON for code=" + entity.getCode(), ex);
+            }
+            List<LobVar> vars = model.getMpVars();
+            if (vars == null || vars.isEmpty()) {
+                continue;
+            }
+            boolean changed = false;
+            for (LobVar v : vars) {
+                if (v == null) {
+                    continue;
+                }
+                boolean match = (schemaVar.getId() != null && schemaVar.getId().equals(v.getId()))
+                        || oldCode.equals(v.getVarCode())
+                        || newCode.equals(v.getVarCode());
+                if (!match) {
+                    continue;
+                }
+                v.setId(schemaVar.getId());
+                v.setParent_id(schemaVar.getParent_id());
+                v.setVarCode(newCode);
+                v.setVarName(schemaVar.getVarName());
+                v.setVarPath(schemaVar.getVarPath());
+                v.setVarType(schemaVar.getVarType());
+                v.setVarDataType(schemaVar.getVarDataType());
+                v.setVarValue(schemaVar.getVarValue() != null ? schemaVar.getVarValue() : "");
+                v.setVarNr(schemaVar.getVarNr());
+                v.setVarList(schemaVar.getVarList());
+                v.setIsSystem(schemaVar.getIsSystem());
+                changed = true;
+            }
+            if (changed) {
+                try {
+                    entity.setLob(objectMapper.writeValueAsString(model));
+                } catch (JsonProcessingException ex) {
+                    throw new RuntimeException("Failed to write LOB JSON for code=" + entity.getCode(), ex);
+                }
+                lobRepository.save(entity);
+            }
+
+            if (entity.getCode() == null || entity.getCode().isBlank()) {
+                continue;
+            }
+            for (ProductEntity product :
+                    productRepository.findActiveByTidAndLobWithDevVersion(tenantId, entity.getCode())) {
+                Long versionNo = product.getDevVersionNo();
+                if (versionNo == null) {
+                    continue;
+                }
+                try {
+                    if (renamed) {
+                        productsApi.deleteVar(tenantId, product.getId(), versionNo, oldCode);
+                        productsApi.addVar(
+                                tenantId, product.getId(), versionNo, copyAsDeletedPvVar(schemaVar));
+                    } else {
+                        PvVar pv = new PvVar(schemaVar);
+                        productsApi.updateVar(tenantId, product.getId(), versionNo, pv);
+                    }
+                } catch (RuntimeException ex) {
+                    log.warn(
+                            "Skip product sync productId={}, versionNo={}, varCode={}: {}",
+                            product.getId(),
+                            versionNo,
+                            newCode,
+                            ex.getMessage());
+                }
+            }
+        }
+    }
+
+    @Override
+    @Transactional
+    public void syncSchemaAttributeDelete(Long tenantId, String varCode) {
+        if (varCode == null || varCode.isBlank()) {
+            return;
+        }
+        String code = varCode.trim();
+        ProductService productsApi = productService.getObject();
+
+        for (LobEntity entity : lobRepository.findActiveByTid(tenantId)) {
+            LobModel model;
+            try {
+                model = objectMapper.readValue(entity.getLob(), LobModel.class);
+            } catch (JsonProcessingException ex) {
+                throw new RuntimeException("Failed to parse LOB JSON for code=" + entity.getCode(), ex);
+            }
+            List<LobVar> vars = model.getMpVars();
+            if (vars == null || vars.isEmpty()) {
+                continue;
+            }
+            boolean changed = false;
+            for (LobVar v : vars) {
+                if (v != null && code.equals(v.getVarCode()) && !v.getIsDeleted()) {
+                    v.setIsDeleted(true);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                try {
+                    entity.setLob(objectMapper.writeValueAsString(model));
+                } catch (JsonProcessingException ex) {
+                    throw new RuntimeException("Failed to write LOB JSON for code=" + entity.getCode(), ex);
+                }
+                lobRepository.save(entity);
+            }
+
+            if (entity.getCode() == null || entity.getCode().isBlank()) {
+                continue;
+            }
+            for (ProductEntity product :
+                    productRepository.findActiveByTidAndLobWithDevVersion(tenantId, entity.getCode())) {
+                Long versionNo = product.getDevVersionNo();
+                if (versionNo == null) {
+                    continue;
+                }
+                try {
+                    productsApi.deleteVar(tenantId, product.getId(), versionNo, code);
+                } catch (RuntimeException ex) {
+                    log.warn(
+                            "Skip deleteVar productId={}, versionNo={}, varCode={}: {}",
+                            product.getId(),
+                            versionNo,
+                            code,
+                            ex.getMessage());
+                }
+            }
+        }
     }
 }

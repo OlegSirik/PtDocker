@@ -163,6 +163,28 @@ public class DashboardService {
         return new DashboardBarResponse(points);
     }
 
+    public DashboardPortfolioResponse getChartByPortfolios(LocalDate from, LocalDate to) {
+        LocalDate[] range = normalizeRange(from, to);
+        UserDetailsImpl user = securityContextHelper.getCurrentUser()
+                .orElseThrow(() -> new ForbiddenException("Not authenticated"));
+        String idPathPrefix = (user.getAccountPath() != null ? user.getAccountPath() : "") + "%";
+        Long accountId = user.getActingAccountId();
+
+        List<Object[]> rows = policyIndexRepository.getDashboardByPortfolios(
+                range[0], range[1], idPathPrefix, accountId);
+        List<DashboardPortfolioPoint> points = new ArrayList<>();
+        for (Object[] r : rows) {
+            Long id = r[0] != null ? ((Number) r[0]).longValue() : null;
+            String name = r[1] != null ? (String) r[1] : "";
+            String nodeType = r[2] != null ? (String) r[2] : "";
+            long salesCount = ((Number) r[3]).longValue();
+            BigDecimal totalSales = (BigDecimal) r[4];
+            BigDecimal agentCommission = (BigDecimal) r[5];
+            points.add(new DashboardPortfolioPoint(id, name, nodeType, salesCount, totalSales, agentCommission));
+        }
+        return new DashboardPortfolioResponse(points);
+    }
+
     private LocalDate[] normalizeRange(LocalDate from, LocalDate to) {
         LocalDate end = to != null ? to : LocalDate.now();
         LocalDate start = from != null ? from : end.minusMonths(1);

@@ -9,11 +9,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
+import { MatTableModule } from '@angular/material/table';
 import {
   DashboardService,
   DashboardCard,
   DashboardChartPoint,
-  DashboardBarPoint
+  DashboardBarPoint,
+  DashboardPortfolioPoint
 } from '../../shared/services/api/dashboard.service';
 import { ThemeService } from '../../shared/theme/theme.service';
 import {
@@ -42,7 +44,8 @@ import {
     MatIconModule,
     MatTabsModule,
     MatDatepickerModule,
-    MatNativeDateModule
+    MatNativeDateModule,
+    MatTableModule
   ],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
@@ -56,23 +59,29 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('overviewClientsChartCanvas') overviewClientsChartCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('productsChartCanvas') productsChartCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('clientsChartCanvas') clientsChartCanvas?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('portfoliosChartCanvas') portfoliosChartCanvas?: ElementRef<HTMLCanvasElement>;
 
   dateFrom = '';
   dateTo = '';
   chartPoints: DashboardChartPoint[] = [];
   productsChartPoints: DashboardBarPoint[] = [];
   clientsChartPoints: DashboardBarPoint[] = [];
+  portfolioPoints: DashboardPortfolioPoint[] = [];
+  portfoliosBarPoints: DashboardBarPoint[] = [];
+  portfolioColumns = ['name', 'nodeType', 'salesCount', 'totalSales', 'agentCommission'];
   cards: DashboardCard[] = [];
   loadingChart = false;
   loadingCards = false;
   loadingProductsChart = false;
   loadingClientsChart = false;
+  loadingPortfoliosChart = false;
   activeTabIndex = 0;
   private chartInstance: Chart | null = null;
   private overviewProductsChartInstance: Chart | null = null;
   private overviewClientsChartInstance: Chart | null = null;
   private productsChartInstance: Chart | null = null;
   private clientsChartInstance: Chart | null = null;
+  private portfoliosChartInstance: Chart | null = null;
   private viewReady = false;
 
   ngOnInit(): void {
@@ -98,6 +107,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.scheduleRenderOverviewClients();
     this.scheduleRenderProducts();
     this.scheduleRenderClients();
+    this.scheduleRenderPortfolios();
   }
 
   ngOnDestroy(): void {
@@ -106,6 +116,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.destroyOverviewClientsChart();
     this.destroyProductsChart();
     this.destroyClientsChart();
+    this.destroyPortfoliosChart();
   }
 
   private initDefaultDates(): void {
@@ -156,6 +167,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.scheduleRenderProducts();
     } else if (index === 2) {
       this.scheduleRenderClients();
+    } else if (index === 3) {
+      this.scheduleRenderPortfolios();
     }
   }
 
@@ -164,6 +177,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loadCards();
     this.loadProductsChart();
     this.loadClientsChart();
+    this.loadPortfoliosChart();
   }
 
   loadChart(): void {
@@ -247,6 +261,30 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       });
   }
 
+  loadPortfoliosChart(): void {
+    this.loadingPortfoliosChart = true;
+    this.dashboardService
+      .getChartByPortfolios(this.dateFrom || undefined, this.dateTo || undefined)
+      .subscribe({
+        next: (response) => {
+          this.portfolioPoints = response.points || [];
+          this.portfoliosBarPoints = this.portfolioPoints.map((p) => ({
+            label: p.name || `#${p.id}`,
+            amount: p.salesCount,
+            sum: Number(p.totalSales)
+          }));
+          this.loadingPortfoliosChart = false;
+          this.scheduleRenderPortfolios();
+        },
+        error: () => {
+          this.portfolioPoints = [];
+          this.portfoliosBarPoints = [];
+          this.loadingPortfoliosChart = false;
+          this.scheduleRenderPortfolios();
+        }
+      });
+  }
+
   private scheduleRender(): void {
     if (!this.viewReady) return;
     requestAnimationFrame(() => {
@@ -279,6 +317,13 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.viewReady) return;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => this.renderClientsChart());
+    });
+  }
+
+  private scheduleRenderPortfolios(): void {
+    if (!this.viewReady) return;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => this.renderPortfoliosChart());
     });
   }
 
@@ -431,6 +476,15 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
+  private renderPortfoliosChart(): void {
+    if (!this.portfoliosChartCanvas) return;
+    this.destroyPortfoliosChart();
+    this.portfoliosChartInstance = this.renderBarChart(
+      this.portfoliosChartCanvas.nativeElement,
+      this.portfoliosBarPoints
+    );
+  }
+
   private destroyChart(): void {
     if (this.chartInstance) {
       this.chartInstance.destroy();
@@ -463,6 +517,13 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.clientsChartInstance) {
       this.clientsChartInstance.destroy();
       this.clientsChartInstance = null;
+    }
+  }
+
+  private destroyPortfoliosChart(): void {
+    if (this.portfoliosChartInstance) {
+      this.portfoliosChartInstance.destroy();
+      this.portfoliosChartInstance = null;
     }
   }
 

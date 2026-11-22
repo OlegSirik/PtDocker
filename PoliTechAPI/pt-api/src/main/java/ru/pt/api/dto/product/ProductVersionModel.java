@@ -72,6 +72,27 @@ public class ProductVersionModel {
     @JsonProperty("policyFormPageId")
     private String policyFormPageId;
 
+    /**
+     * Allowed payment methods for the product (codes from refdict {@code paymentType} /
+     * {@link ru.pt.api.dto.payment.PaymentMethod}). Optional; multi-select.
+     */
+    @JsonProperty("paymentTypeCode")
+    private List<String> paymentTypeCode;
+
+    /**
+     * Allowed installment types for the product (codes from refdict {@code installmentType}).
+     * Optional; multi-select.
+     */
+    @JsonProperty("installmentTypeCode")
+    private List<String> installmentTypeCode;
+
+    /**
+     * Allowed contract currencies for the product (codes from refdict {@code contractCurrencyCode}).
+     * Optional; multi-select.
+     */
+    @JsonProperty("contractCurrencyCode")
+    private List<String> contractCurrencyCode;
+
     public Long getId() {
         return id;
     }
@@ -222,6 +243,30 @@ public class ProductVersionModel {
 
     public void setPolicyFormPageId(String policyFormPageId) {
         this.policyFormPageId = policyFormPageId;
+    }
+
+    public List<String> getPaymentTypeCode() {
+        return paymentTypeCode;
+    }
+
+    public void setPaymentTypeCode(List<String> paymentTypeCode) {
+        this.paymentTypeCode = paymentTypeCode;
+    }
+
+    public List<String> getInstallmentTypeCode() {
+        return installmentTypeCode;
+    }
+
+    public void setInstallmentTypeCode(List<String> installmentTypeCode) {
+        this.installmentTypeCode = installmentTypeCode;
+    }
+
+    public List<String> getContractCurrencyCode() {
+        return contractCurrencyCode;
+    }
+
+    public void setContractCurrencyCode(List<String> contractCurrencyCode) {
+        this.contractCurrencyCode = contractCurrencyCode;
     }
 
 }

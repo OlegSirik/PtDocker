@@ -160,6 +160,58 @@
         <p class="validator-help-text">{{ getValidatorTypeHelp2(product.policyTerm.validatorType) }}</p>
       </div>
 
+      <div class="pt-box" style="margin-top: 20px;">
+        <div class="pt-box-title-row">
+          <h3 class="pt-box-title">Оплата</h3>
+        </div>
+        <h4 class="pt-box-subtitle">Допустимые способы оплаты и типы рассрочки для продукта.</h4>
+
+        <div class="pt-box-card-row" style="margin-top: 10px;">
+          <mat-form-field class="form-field" appearance="outline">
+            <mat-label>Способы оплаты</mat-label>
+            <mat-select
+              [(ngModel)]="product.paymentTypeCode"
+              (ngModelChange)="updateChanges()"
+              multiple
+              [disabled]="product.versionStatus === 'PROD'"
+            >
+              @for (opt of paymentTypeOptions; track opt.code) {
+                <mat-option [value]="opt.code">{{ opt.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field class="form-field" appearance="outline">
+            <mat-label>Типы рассрочки</mat-label>
+            <mat-select
+              [(ngModel)]="product.installmentTypeCode"
+              (ngModelChange)="updateChanges()"
+              multiple
+              [disabled]="product.versionStatus === 'PROD'"
+            >
+              @for (opt of installmentTypeOptions; track opt.code) {
+                <mat-option [value]="opt.code">{{ opt.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="pt-box-card-row">
+          <mat-form-field class="form-field" appearance="outline">
+            <mat-label>Валюта договора</mat-label>
+            <mat-select
+              [(ngModel)]="product.contractCurrencyCode"
+              (ngModelChange)="updateChanges()"
+              multiple
+              [disabled]="product.versionStatus === 'PROD'"
+            >
+              @for (opt of contractCurrencyOptions; track opt.code) {
+                <mat-option [value]="opt.code">{{ opt.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+
         <!-- Number Generator Card -->
       <div class="pt-box" style="margin-top: 20px;">
         <div class="pt-box-title-row">
