@@ -22,7 +22,9 @@ import {
   BusinessLineFile,
   BusinessLineCoefficient,
   BusinessLineCoefficientColumn,
+  type LobExtensionAttributeRequest,
 } from '../../shared';
+import { ExtensionAttrDialogComponent } from './extension-attr-dialog/extension-attr-dialog.component';
 import { CalculatorService, CalculatorTemplate } from '../../shared/services/calculator.service';
 import { TemplateNameDialogComponent } from '../calculator/template-name-dialog/template-name-dialog.component';
 import { BusinessLineCoefficientDialogComponent } from './business-line-coefficient-dialog/business-line-coefficient-dialog.component';
@@ -239,7 +241,10 @@ export class BusinessLineEditComponent implements OnInit {
         this.selectedCoefficientIndex = -1;
         this.selectedCoefficientVarCode = null;
         this.selectedLobColumnKey = null;
-        this.syncTreeTableFromMpVars();
+        this.ensureExtensionAttrContainersInMpVars(() => {
+          this.syncTreeTableFromMpVars();
+          this.updateChanges();
+        });
         this.loadCalculatorTemplatesForLob();
         this.loadLobCelRules();
         /*
@@ -404,11 +409,18 @@ export class BusinessLineEditComponent implements OnInit {
   /** Тот же {@code document_id}, что в {@link #loadSchemaTreeIntoMpVarsForNewRecord}. */
   private readonly schemaDocumentId = 'INSURANCE_CONTRACT';
 
+  /** Расширяемые атрибуты LOB (pl_attr_* / io_attr_*) — только mpVars, не схема. */
+  private isLobExtensionAttrVar(v: BusinessLineVar): boolean {
+    const c = v.varCode ?? '';
+    return c.startsWith('pl_attr_') || c.startsWith('io_attr_');
+  }
+
   /** Узлы схемы с локальными правками, которые нужно отправить в API перед сохранением ЛС. */
   private schemaVarsPendingApiSync(): BusinessLineVar[] {
     return this.businessLine.mpVars.filter(
       (v) =>
         this.isSchemaTreeMpVar(v) &&
+        !this.isLobExtensionAttrVar(v) &&
         (v.unsavedSchemaRow === 'new' || v.unsavedSchemaRow === 'modified') &&
         !v.isDeleted,
     );
@@ -664,6 +676,158 @@ export class BusinessLineEditComponent implements OnInit {
 
   onTreeTableEdit(node: TreeTableSourceRow): void {
     this.schemaTreeTable?.openEditRowDialog(node);
+  }
+
+  /** Контейнеры расширяемых атрибутов: policy.attributes / insuredObjects[0].attributes. */
+  isExtensionAttrContainer(item: TreeTableSourceRow): boolean {
+    return item.varCode === 'pl_attr' || item.varCode === 'io_attr';
+  }
+
+  onExtensionAttrCreate(parent: TreeTableSourceRow): void {
+    if (!this.isExtensionAttrContainer(parent)) {
+      return;
+    }
+    const apiParent: LobExtensionAttributeRequest['parent'] =
+      parent.varCode === 'pl_attr' ? 'POLICY' : 'INSOBJECT';
+    const dialogRef = this.dialog.open(ExtensionAttrDialogComponent, {
+      width: '420px',
+      data: {
+        parent: apiParent,
+        parentLabel: parent.varName || parent.varCode,
+      },
+    });
+    dialogRef.afterClosed().subscribe((body: LobExtensionAttributeRequest | undefined) => {
+      if (!body) return;
+      const applyLocal = (created: BusinessLineVar | LobVar) => {
+        this.mergeCreatedExtensionAttrIntoMpVars(created);
+        this.syncTreeTableFromMpVars();
+        this.updateChanges();
+        this.snack.open(`Добавлен параметр: ${created.varName} (${created.varCode})`, 'OK', {
+          duration: 3000,
+        });
+      };
+
+      // Новый несохранённый LOB — только в локальные mpVars (уйдёт с Save).
+      if (this.isNewRecord || this.businessLine.id == null || this.businessLine.id < 0) {
+        applyLocal(this.buildLocalExtensionAttr(parent, body));
+        return;
+      }
+
+      this.svc.createExtensionAttribute(this.businessLine.id, body).subscribe({
+        next: (created) => applyLocal(created),
+        error: (err: unknown) => {
+          const msg =
+            err && typeof err === 'object' && 'error' in err
+              ? (err as { error?: { message?: string } }).error?.message
+              : undefined;
+          this.snack.open(msg ?? 'Не удалось добавить параметр', 'OK', { duration: 4000 });
+        },
+      });
+    });
+  }
+
+  private buildLocalExtensionAttr(
+    parent: TreeTableSourceRow,
+    body: LobExtensionAttributeRequest,
+  ): BusinessLineVar {
+    const prefix = body.parent === 'POLICY' ? 'pl_attr_' : 'io_attr_';
+    const pathPrefix =
+      body.parent === 'POLICY' ? 'attributes.' : 'insuredObjects[0].attributes.';
+    const varCode = prefix + body.code;
+    const tempId = -Math.abs(Date.now() % 1_000_000_000);
+    return {
+      id: tempId,
+      parent_id: parent.id,
+      varCode,
+      varName: body.varName,
+      varType: 'IN',
+      varPath: pathPrefix + body.code,
+      varDataType: body.varDataType,
+      varValue: '',
+      varNr: 0,
+      varList: body.varList ?? undefined,
+      isSystem: false,
+      isDeleted: false,
+      unsavedSchemaRow: 'new',
+      name: body.varName,
+    };
+  }
+
+  /**
+   * Подтянуть контейнеры pl_attr / io_attr из схемы, если их ещё нет в mpVars
+   * (существующие LOB до миграции V20).
+   */
+  private ensureExtensionAttrContainersInMpVars(done?: () => void): void {
+    this.varService.loadAttributes(this.schemaDocumentId).subscribe({
+      next: (attrs) => {
+        const needed = (attrs ?? []).filter(
+          (a) => a.varCode === 'pl_attr' || a.varCode === 'io_attr',
+        );
+        let changed = false;
+        for (const a of needed) {
+          if (this.businessLine.mpVars.some((v) => v.varCode === a.varCode)) {
+            continue;
+          }
+          this.businessLine.mpVars = [
+            ...this.businessLine.mpVars,
+            {
+              id: a.id,
+              parent_id: a.parent_id ?? undefined,
+              varCode: a.varCode,
+              varName: a.varName,
+              varType: a.varType ?? 'OBJECT',
+              varPath: a.varPath ?? '',
+              varDataType: a.varDataType ?? 'OBJECT',
+              varValue: a.varValue ?? '',
+              varNr: typeof a.varNr === 'number' ? a.varNr : Number(a.varNr) || 0,
+              varList: a.varList,
+              isSystem: a.isSystem,
+              isDeleted: false,
+              name: a.varName ?? '',
+            },
+          ];
+          changed = true;
+        }
+        if (changed) {
+          this.updateChanges();
+        }
+        done?.();
+      },
+      error: () => done?.(),
+    });
+  }
+
+  private mergeCreatedExtensionAttrIntoMpVars(created: BusinessLineVar | LobVar): void {
+    const varCode = created.varCode;
+    if (!varCode) return;
+    const idx = this.businessLine.mpVars.findIndex((v) => v.varCode === varCode);
+    const row: BusinessLineVar = {
+      id: created.id,
+      parent_id: created.parent_id ?? undefined,
+      varCode,
+      varName: created.varName ?? varCode,
+      varType: created.varType ?? 'IN',
+      varPath: created.varPath ?? '',
+      varDataType: created.varDataType ?? 'STRING',
+      varValue: created.varValue ?? '',
+      varNr:
+        typeof created.varNr === 'number'
+          ? created.varNr
+          : Number(created.varNr) || 0,
+      varList: created.varList ?? undefined,
+      isSystem: created.isSystem ?? false,
+      isDeleted: false,
+      name: created.varName ?? '',
+    };
+    if (idx >= 0) {
+      this.businessLine.mpVars = [
+        ...this.businessLine.mpVars.slice(0, idx),
+        { ...this.businessLine.mpVars[idx], ...row, isDeleted: false },
+        ...this.businessLine.mpVars.slice(idx + 1),
+      ];
+    } else {
+      this.businessLine.mpVars = [...this.businessLine.mpVars, row];
+    }
   }
 
   onTreeTableDelete(node: TreeTableSourceRow): void {

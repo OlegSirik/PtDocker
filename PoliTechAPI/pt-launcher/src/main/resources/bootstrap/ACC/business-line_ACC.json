@@ -519,7 +519,7 @@
       "varDataType": "STRING",
       "varCode": "covers",
       "varName": "покрытия",
-      "varPath": "insuredObjects[0].covers",
+      "varPath": "insuredObjects[0].coverages",
       "varType": "IN",
       "varValue": "0",
       "varCdm": "insuredObjects.covers",

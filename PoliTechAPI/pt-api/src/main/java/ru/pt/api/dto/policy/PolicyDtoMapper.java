@@ -38,7 +38,7 @@ public final class PolicyDtoMapper {
         dst.setObjectId(src.getObjectId());
         dst.setSumInsured(src.getSumInsured());
         dst.setIoType(src.getIoType());
-        dst.setCovers(fromDtoCoverList(src.getCovers()));
+        dst.setCoverages(fromDtoCoverList(src.getCoverages()));
         if (src.getAdditionalAttributes() != null) {
             dst.setAdditionalAttributes(new HashMap<>(src.getAdditionalAttributes()));
         }
@@ -54,7 +54,7 @@ public final class PolicyDtoMapper {
         dst.setObjectId(src.getObjectId());
         dst.setSumInsured(src.getSumInsured());
         dst.setIoType(src.getIoType());
-        dst.setCovers(toDtoCoverList(src.getCovers()));
+        dst.setCoverages(toDtoCoverList(src.getCoverages()));
         if (src.getAdditionalAttributes() != null) {
             dst.setAdditionalAttributes(new HashMap<>(src.getAdditionalAttributes()));
         }
@@ -80,15 +80,15 @@ public final class PolicyDtoMapper {
             return null;
         }
         Cover dst = new Cover();
-        dst.setCover(fromDto(src.getCover()));
-        dst.setRisk(src.getRisk() != null ? new ArrayList<>(src.getRisk()) : null);
+        dst.setCoverageCode(src.getCoverageCode());
+        dst.setCoverageName(src.getCoverageName());
+        dst.setRisks(src.getRisks() != null ? new ArrayList<>(src.getRisks()) : null);
         dst.setStartDate(src.getStartDate());
         dst.setEndDate(src.getEndDate());
         dst.setSumInsured(src.getSumInsured());
         dst.setPremium(src.getPremium());
-        dst.setDeductible(fromDto(src.getDeductible()));
-        dst.setLimitMin(src.getLimitMin());
-        dst.setLimitMax(src.getLimitMax());
+        dst.setDeductibleId(src.getDeductibleId());
+        dst.setDeductibleText(src.getDeductibleText());
         return dst;
     }
 
@@ -97,44 +97,16 @@ public final class PolicyDtoMapper {
             return null;
         }
         ru.pt.api.dto.policyv3.Cover dst = new ru.pt.api.dto.policyv3.Cover();
-        dst.setCover(toDto(src.getCover()));
-        dst.setRisk(src.getRisk() != null ? new ArrayList<>(src.getRisk()) : null);
+        dst.setCoverageCode(src.getCoverageCode());
+        dst.setCoverageName(src.getCoverageName());
+        dst.setRisks(src.getRisks() != null ? new ArrayList<>(src.getRisks()) : null);
         dst.setStartDate(src.getStartDate());
         dst.setEndDate(src.getEndDate());
         dst.setSumInsured(src.getSumInsured());
         dst.setPremium(src.getPremium());
-        dst.setDeductible(toDto(src.getDeductible()));
-        dst.setLimitMin(src.getLimitMin());
-        dst.setLimitMax(src.getLimitMax());
+        dst.setDeductibleId(src.getDeductibleId());
+        dst.setDeductibleText(src.getDeductibleText());
         return dst;
-    }
-
-    public static CoverInfo fromDto(ru.pt.api.dto.policyv3.CoverInfo src) {
-        if (src == null) {
-            return null;
-        }
-        return new CoverInfo(src.getCode(), src.getOption(), src.getDescription());
-    }
-
-    public static ru.pt.api.dto.policyv3.CoverInfo toDto(CoverInfo src) {
-        if (src == null) {
-            return null;
-        }
-        return new ru.pt.api.dto.policyv3.CoverInfo(src.getCode(), src.getOption(), src.getDescription());
-    }
-
-    public static Deductible fromDto(ru.pt.api.dto.policyv3.Deductible src) {
-        if (src == null) {
-            return null;
-        }
-        return new Deductible(src.getId(), src.getText());
-    }
-
-    public static ru.pt.api.dto.policyv3.Deductible toDto(Deductible src) {
-        if (src == null) {
-            return null;
-        }
-        return new ru.pt.api.dto.policyv3.Deductible(src.getId(), src.getText());
     }
 
     public static Commission fromDto(CommissionDto src) {

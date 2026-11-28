@@ -139,7 +139,9 @@ export class ProductComponent implements OnInit {
     },
     paymentTypeCode: [],
     installmentTypeCode: [],
-    contractCurrencyCode: [],
+    contractCurrencyCode: ['RUB'],
+    paymentCurrencyCode: ['RUB'],
+    insuredObjectCurrencyCodes: ['RUB'],
   };
 
   isNewRecord = false;
@@ -159,6 +161,9 @@ export class ProductComponent implements OnInit {
 
   /** Справочник валют договора (contractCurrencyCode) */
   contractCurrencyOptions: RefDataItem[] = [];
+
+  /** Справочник валют (currencyCode) — оплата и объект страхования */
+  currencyCodeOptions: RefDataItem[] = [];
 
   /** Сравнение значений mat-select для null / id */
   compareInsCompanyIds = (a: number | null | undefined, b: number | null | undefined): boolean => {
@@ -366,6 +371,14 @@ export class ProductComponent implements OnInit {
         this.contractCurrencyOptions = [];
       },
     });
+    this.refDictsService.listItems('currencyCode').subscribe({
+      next: (list) => {
+        this.currencyCodeOptions = list ?? [];
+      },
+      error: () => {
+        this.currencyCodeOptions = [];
+      },
+    });
   }
 
   private normalizePaymentArrays(product: Product): void {
@@ -377,6 +390,12 @@ export class ProductComponent implements OnInit {
     }
     if (!Array.isArray(product.contractCurrencyCode)) {
       product.contractCurrencyCode = [];
+    }
+    if (!Array.isArray(product.paymentCurrencyCode)) {
+      product.paymentCurrencyCode = [];
+    }
+    if (!Array.isArray(product.insuredObjectCurrencyCodes)) {
+      product.insuredObjectCurrencyCodes = [];
     }
   }
 

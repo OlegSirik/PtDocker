@@ -10,8 +10,9 @@ export class InsuredObject {
   ioType: string = '';
   sumInsured?: string;
   packageCode?: string;
+  /** UI/box alias; wire JSON uses coverages */
   coverage?: Cover[];
-  covers?: Cover[]
+  coverages?: Cover[];
   objectId?: string;
   person?: Person;
   contacts?: Contacts;
@@ -29,8 +30,10 @@ export class InsuredObject {
         this.device = new Device(data.device);
       }
 
-      if (Array.isArray((data as any).coverage)) {
-        this.coverage = (data as any).coverage.map((cover: any) => new Cover(cover));
+      const rawCoverages = (data as any).coverages ?? (data as any).coverage;
+      if (Array.isArray(rawCoverages)) {
+        this.coverages = rawCoverages.map((cover: any) => new Cover(cover));
+        this.coverage = this.coverages;
       }
 
       if (data.person) {

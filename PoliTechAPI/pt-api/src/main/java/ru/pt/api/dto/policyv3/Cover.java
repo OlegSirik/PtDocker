@@ -1,24 +1,25 @@
 package ru.pt.api.dto.policyv3;
 
+import java.math.BigDecimal;
 import java.time.ZonedDateTime;
 import java.util.List;
-import ru.pt.api.dto.policyv3.Deductible;
-import java.math.BigDecimal;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-//@JsonInclude(JsonInclude.Include.NON_NULL)
-@JsonInclude(JsonInclude.Include.NON_EMPTY) 
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Cover {
 
-    @JsonProperty("cover")
-    private CoverInfo cover;
+    @JsonProperty("coverageCode")
+    private String coverageCode;
 
-    @JsonProperty("risk")
-    private List<String> risk;
+    @JsonProperty("coverageName")
+    private String coverageName;
+
+    @JsonProperty("risks")
+    private List<String> risks;
 
     @JsonProperty("startDate")
     private ZonedDateTime startDate;
@@ -32,46 +33,51 @@ public class Cover {
     @JsonProperty("premium")
     private BigDecimal premium;
 
-    @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    @JsonProperty("deductible")
-    private Deductible deductible;
+    @JsonProperty("deductibleId")
+    private Long deductibleId;
 
-    @JsonProperty("limitMin")
-    private BigDecimal limitMin;
+    @JsonProperty("deductibleText")
+    private String deductibleText;
 
-    @JsonProperty("limitMax")
-    private BigDecimal limitMax;
+    public Cover() {
+    }
 
-    // Constructors
-    public Cover() {}
-
-    public Cover(CoverInfo cover, List<String> risk, ZonedDateTime startDate, ZonedDateTime endDate,
-                 BigDecimal sumInsured, BigDecimal premium, Deductible deductible) {
-        this.cover = cover;
-        this.risk = risk;
+    public Cover(String coverageCode, String coverageName, List<String> risks, ZonedDateTime startDate,
+                 ZonedDateTime endDate, BigDecimal sumInsured, BigDecimal premium,
+                 Long deductibleId, String deductibleText) {
+        this.coverageCode = coverageCode;
+        this.coverageName = coverageName;
+        this.risks = risks;
         this.startDate = startDate;
         this.endDate = endDate;
         this.sumInsured = sumInsured;
         this.premium = premium;
-//        this.deductibleType = deductibleType;
-        this.deductible = deductible;
+        this.deductibleId = deductibleId;
+        this.deductibleText = deductibleText;
     }
 
-    // Getters and Setters
-    public CoverInfo getCover() {
-        return cover;
+    public String getCoverageCode() {
+        return coverageCode;
     }
 
-    public void setCover(CoverInfo cover) {
-        this.cover = cover;
+    public void setCoverageCode(String coverageCode) {
+        this.coverageCode = coverageCode;
     }
 
-    public List<String> getRisk() {
-        return risk;
+    public String getCoverageName() {
+        return coverageName;
     }
 
-    public void setRisk(List<String> risk) {
-        this.risk = risk;
+    public void setCoverageName(String coverageName) {
+        this.coverageName = coverageName;
+    }
+
+    public List<String> getRisks() {
+        return risks;
+    }
+
+    public void setRisks(List<String> risks) {
+        this.risks = risks;
     }
 
     public ZonedDateTime getStartDate() {
@@ -106,29 +112,19 @@ public class Cover {
         this.premium = premium;
     }
 
-    public Deductible getDeductible() {
-        return deductible;
+    public Long getDeductibleId() {
+        return deductibleId;
     }
 
-    public void setDeductible(Deductible deductible) {
-        this.deductible = deductible;
+    public void setDeductibleId(Long deductibleId) {
+        this.deductibleId = deductibleId;
     }
 
-    public BigDecimal getLimitMin() {
-        return limitMin;
+    public String getDeductibleText() {
+        return deductibleText;
     }
 
-    public void setLimitMin(BigDecimal limitMin) {
-        this.limitMin = limitMin;
+    public void setDeductibleText(String deductibleText) {
+        this.deductibleText = deductibleText;
     }
-
-    public BigDecimal getLimitMax() {
-        return limitMax;
-    }
-
-    public void setLimitMax(BigDecimal limitMax) {
-        this.limitMax = limitMax;
-    }
-
-    
 }

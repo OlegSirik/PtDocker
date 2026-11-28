@@ -209,6 +209,34 @@
               }
             </mat-select>
           </mat-form-field>
+
+          <mat-form-field class="form-field" appearance="outline">
+            <mat-label>Валюта оплаты</mat-label>
+            <mat-select
+              [(ngModel)]="product.paymentCurrencyCode"
+              (ngModelChange)="updateChanges()"
+              multiple
+              [disabled]="product.versionStatus === 'PROD'"
+            >
+              @for (opt of currencyCodeOptions; track opt.code) {
+                <mat-option [value]="opt.code">{{ opt.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field class="form-field" appearance="outline">
+            <mat-label>Валюты объекта страхования</mat-label>
+            <mat-select
+              [(ngModel)]="product.insuredObjectCurrencyCodes"
+              (ngModelChange)="updateChanges()"
+              multiple
+              [disabled]="product.versionStatus === 'PROD'"
+            >
+              @for (opt of currencyCodeOptions; track opt.code) {
+                <mat-option [value]="opt.code">{{ opt.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
         </div>
       </div>
 

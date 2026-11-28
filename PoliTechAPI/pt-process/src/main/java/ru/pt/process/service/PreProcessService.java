@@ -7,8 +7,6 @@ import ru.pt.api.dto.exception.BadRequestException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.policy.Cover;
-import ru.pt.api.dto.policy.CoverInfo;
-import ru.pt.api.dto.policy.Deductible;
 import ru.pt.api.dto.policy.InsuredObject;
 import ru.pt.api.dto.product.*;
 import ru.pt.process.utils.PeriodUtils;
@@ -81,7 +79,7 @@ public class PreProcessService {
         if (insuredObjects == null || insuredObjects.isEmpty()) {
             insuredObjects = new ArrayList<>();
             var emptyInsuredObject = new InsuredObject();
-            emptyInsuredObject.setCovers(new ArrayList<>());
+            emptyInsuredObject.setCoverages(new ArrayList<>());
             insuredObjects.add(emptyInsuredObject);
             policy.setInsuredObjects(insuredObjects);
         }
@@ -113,11 +111,11 @@ public class PreProcessService {
         logger.debug("Processing {} covers for package {}", covers.size(), pkgCode);
         for (PvCover pvCover : covers) {
             // Check if the cover.code exists in policy.covers
-            List<Cover> policyCovers = insuredObject.getCovers();
+            List<Cover> policyCovers = insuredObject.getCoverages();
             boolean coverExists = false;
             if (policyCovers != null) {
                 for (Cover policyCover : policyCovers) {
-                    if (policyCover != null && policyCover.getCover() != null && pvCover.getCode().equals(policyCover.getCover().getCode())) {
+                    if (policyCover != null && pvCover.getCode().equals(policyCover.getCoverageCode())) {
                         coverExists = true;
                         break;
                     }
@@ -125,15 +123,16 @@ public class PreProcessService {
             }
             if (!coverExists && pvCover.getIsMandatory()) {
                 Cover newCover = new Cover();
-                newCover.setCover(new CoverInfo(pvCover.getCode(), "", ""));
+                newCover.setCoverageCode(pvCover.getCode());
+                newCover.setCoverageName(pvCover.getName());
                 coverExists = true;
-                insuredObject.getCovers().add(newCover);
+                insuredObject.getCoverages().add(newCover);
             }
             if (coverExists) {
                 Cover policyCover = null;
                 if (policyCovers != null) {
                     policyCover = policyCovers.stream()
-                            .filter(c -> c.getCover() != null && c.getCover().getCode().equals(pvCover.getCode()))
+                            .filter(c -> c.getCoverageCode() != null && c.getCoverageCode().equals(pvCover.getCode()))
                             .findFirst()
                             .orElse(null);
                 }
@@ -162,13 +161,12 @@ public class PreProcessService {
 
                     PvDeductible pvDeductible = getPvDeductible(pvCover, policyCover);
                     if (pvDeductible != null) {
-                        policyCover.setDeductible(new Deductible(pvDeductible.getId(), pvDeductible.getText()));
-                   } else {
-                        //policyCover.setDeductible(new Deductible(null, null));
-                        
+                        policyCover.setDeductibleId(pvDeductible.getId());
+                        policyCover.setDeductibleText(pvDeductible.getText());
                     }
 
-                    policyCover.setCover(new CoverInfo(pvCover.getCode(), "", ""));
+                    policyCover.setCoverageCode(pvCover.getCode());
+                    policyCover.setCoverageName(pvCover.getName());
                 }
             }
         }
@@ -401,7 +399,7 @@ public class PreProcessService {
         // если франшиза обязательна и в списке только одно значение то берем его
         // если франшиза обязательна а щапросе не ередена ничего, то берем франшизу с минимальным номером
         // если чтото передано, то проверяем по списку что это значение есть
-        Deductible deductible = policyCover.getDeductible();
+        Long deductibleId = policyCover.getDeductibleId();
 
         // В списке нет франшиз
         if (pvCover.getDeductibles() == null || pvCover.getDeductibles().isEmpty()) {
@@ -409,10 +407,10 @@ public class PreProcessService {
             return null;
         }
 
-        if (deductible != null) {
+        if (deductibleId != null) {
         // Переданная франшиза есть в списке. Проверка по номеру из справочника.
         for (PvDeductible pvDed : pvCover.getDeductibles()) {
-            if (deductible.getId().equals(pvDed.getId())) {
+            if (deductibleId.equals(pvDed.getId())) {
                 return pvDed;
             }
         }

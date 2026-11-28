@@ -4,13 +4,13 @@
 
 Для формата выбирается маппер (`StdPolicyFactory` → `StdPolicyMapper`), wire JSON оборачивается в **`StdPolicy`** — внутреннее представление договора для оркестратора.
 
-`StdPolicy` содержит get/set для системных полей (`id`, `statusCode`, `policyNumber`, `premium`, даты, `commission`, …) и domain-view (`insuredObjects`, `covers`, …).  
+`StdPolicy` содержит get/set для системных полей (`id`, `statusCode`, `policyNumber`, `premium`, даты, `commission`, …) и domain-view (`insuredObjects`, `coverages`, …).  
 Параллельно держится wire-документ (`PolicyDTO`) и **runtime vars** — `VariableContext` / `CalculatorContext`: справочник переменных из настроек продукта (`PvVar`), значения materialize из JSON по `varPath` (JsonPath).
 
 Итого на входе процесса: **`StdPolicy` + JSON + список vars продукта**.
 
 Далее по `stdPolicy.getProductCode()` поднимаются метаданные продукта: даты, пакет, обязательные/опциональные покрытия, правила (`insuredEqualsPolicyHolder`, …).  
-`PreProcessService.applyProductMetadata` нормализует даты, дополняет `covers[]`, при необходимости копирует страхователя в объект страхования.
+`PreProcessService.applyProductMetadata` нормализует даты, дополняет `coverages[]`, при необходимости копирует страхователя в объект страхования.
 
 Подробнее: [POLICY_QUOTE_SAVE.md](../../PoliTechAPI/docs/POLICY_QUOTE_SAVE.md), wire-adapters: [POLICY_WIRE_ADAPTERS.md](../../PoliTechAPI/docs/POLICY_WIRE_ADAPTERS.md).
 

@@ -54,7 +54,7 @@ public interface SchemaService {
     void deleteAttribute(Long tenantId, String contractCode, LobVar lobVar);
 
     /**
-     * Следующее значение последовательности {@code mt_attribute_def_seq}.
+     * Следующее значение последовательности {@code mt_seq}.
      */
     Long nextId();
 
@@ -68,4 +68,12 @@ public interface SchemaService {
      * атрибуты удаляются и заменяются; запись в {@code mt_contract_model} обновляется/создаётся.
      */
     ContractSchemaExportDto importContractSchema(Long tenantId, ContractSchemaExportDto payload);
+
+    /**
+     * Протолкнуть схему договора во все активные LOB тенанта через
+     * {@link ru.pt.api.service.product.LobService#reloadSchema}.
+     *
+     * @return число обновлённых LOB
+     */
+    int push2Lobs(Long tenantId);
 }

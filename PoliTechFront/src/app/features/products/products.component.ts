@@ -358,7 +358,10 @@ export class CreateProductDialogComponent {
     saveValidator: [],
     packages: [],
     vars: [],
-    rules: { insuredEqualsPolicyHolder: false }
+    rules: { insuredEqualsPolicyHolder: false },
+    contractCurrencyCode: ['RUB'],
+    paymentCurrencyCode: ['RUB'],
+    insuredObjectCurrencyCodes: ['RUB'],
   };
 
   constructor(

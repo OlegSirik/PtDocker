@@ -21,8 +21,8 @@ public class InsuredObject {
     @JsonProperty("packageCode")
     private String  packageCode;  // Тип число ???????
 
-    @JsonProperty("covers")
-    private List<Cover> covers;
+    @JsonProperty("coverages")
+    private List<Cover> coverages;
 
     @JsonProperty("objectId")
     private String objectId;
@@ -37,11 +37,11 @@ public class InsuredObject {
     // Constructors
     public InsuredObject() {}
 
-    public InsuredObject(BigDecimal sumInsured, String packageCode, List<Cover> covers, String objectId) {
+    public InsuredObject(BigDecimal sumInsured, String packageCode, List<Cover> coverages, String objectId) {
         
         this.sumInsured = sumInsured;
         this.packageCode = packageCode;
-        this.covers = covers;
+        this.coverages = coverages;
         this.objectId = objectId;
     }
 
@@ -62,15 +62,15 @@ public class InsuredObject {
         this.packageCode = packageCode;
     }
 
-    public List<Cover> getCovers() {
-        if (covers == null) {
-            covers = new ArrayList<Cover>();
+    public List<Cover> getCoverages() {
+        if (coverages == null) {
+            coverages = new ArrayList<Cover>();
         }
-        return covers;
+        return coverages;
     }
 
-    public void setCovers(List<Cover> covers) {
-        this.covers = covers;
+    public void setCoverages(List<Cover> coverages) {
+        this.coverages = coverages;
     }
 
     public String getObjectId() {

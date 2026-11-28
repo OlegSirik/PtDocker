@@ -13,6 +13,7 @@ import ru.pt.api.dto.exception.ForbiddenException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.product.LobCover;
+import ru.pt.api.dto.product.LobExtensionAttributeRequest;
 import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.product.VarDataType;
@@ -30,10 +31,13 @@ import ru.pt.product.repository.ProductRepository;
 import ru.pt.api.dto.product.LobVar;
 import ru.pt.api.dto.schema.AttributeDefaultState;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -389,7 +393,7 @@ public class LobServiceImpl implements LobService {
         LobVar l = new LobVar();
         l.setVarCode("co_" + code);
         l.setVarName("Покрытие " + code);
-        l.setVarPath("insuredObjects[0].covers[?(@.cover.code == \"" + code + "\")]");
+        l.setVarPath("insuredObjects[0].coverages[?(@.coverageCode == \"" + code + "\")]");
         l.setVarType("OBJECT");
         l.setVarDataType(VarDataType.OBJECT);
         l.setVarValue("");
@@ -662,4 +666,535 @@ public class LobServiceImpl implements LobService {
             }
         }
     }
+
+    private static final String EXT_PARENT_POLICY = "POLICY";
+    private static final String EXT_PARENT_INSOBJECT = "INSOBJECT";
+    private static final String EXT_CONTAINER_POLICY = "pl_attr";
+    private static final String EXT_CONTAINER_INSOBJECT = "io_attr";
+    private static final String EXT_PREFIX_POLICY = "pl_attr_";
+    private static final String EXT_PREFIX_INSOBJECT = "io_attr_";
+    /** camelCase: первый символ a-z, далее латиница и цифры. */
+    private static final String EXT_CODE_PATTERN = "^[a-z][a-zA-Z0-9]*$";
+
+    @Override
+    @Transactional
+    public LobModel reloadSchema(Long tenantId, Long lobId) {
+        LobEntity entity = requireLobEntity(tenantId, lobId, AuthZ.Action.MANAGE);
+        LobModel lob = readLobModel(entity);
+        List<LobVar> lobVars = lob.getMpVars() != null ? new ArrayList<>(lob.getMpVars()) : List.of();
+
+        List<LobVar> schemaVars = schemaService.getAttributes(tenantId, SchemaService.INSURANCE_CONTRACT);
+        if (schemaVars == null) {
+            schemaVars = List.of();
+        }
+        // LinkedHashMap — стабильный порядок: сначала схема, потом добавленные из LOB
+        Map<String, LobVar> byCode = new HashMap<>();
+        Map<Long, Long> lobIdToSchemaId = new HashMap<>();
+        List<LobVar> result = new ArrayList<>();
+
+        for (LobVar sv : schemaVars) {
+            if (sv == null || sv.getVarCode() == null || sv.getVarCode().isBlank()) {
+                continue;
+            }
+            LobVar copy = copyLobVar(sv);
+            copy.setIsDeleted(true);
+            byCode.put(copy.getVarCode(), copy);
+            result.add(copy);
+            if (sv.getId() != null) {
+                lobIdToSchemaId.put(sv.getId(), sv.getId());
+            }
+        }
+
+        Map<Long, LobVar> lobById = new HashMap<>();
+        for (LobVar lv : lobVars) {
+            if (lv != null && lv.getId() != null) {
+                lobById.put(lv.getId(), lv);
+            }
+        }
+
+        Set<Long> transferIds = new HashSet<>();
+        collectSubtreeIds(lobById, findLobVarIdByCode(lobVars, EXT_CONTAINER_POLICY), transferIds);
+        collectSubtreeIds(lobById, findLobVarIdByCode(lobVars, EXT_CONTAINER_INSOBJECT), transferIds);
+        for (LobVar lv : lobVars) {
+            if (lv != null && "TEXT".equals(lv.getVarType()) && lv.getId() != null) {
+                transferIds.add(lv.getId());
+            }
+        }
+
+        // родители раньше детей
+        List<LobVar> toTransfer = new ArrayList<>();
+        for (LobVar lv : lobVars) {
+            if (lv != null && lv.getId() != null && transferIds.contains(lv.getId())) {
+                toTransfer.add(lv);
+            }
+        }
+        toTransfer.sort(Comparator
+                .comparing((LobVar v) -> v.getParent_id() != null)
+                .thenComparing(v -> v.getParent_id() == null ? 0L : v.getParent_id())
+                .thenComparing(v -> v.getId() == null ? 0L : v.getId()));
+
+        for (LobVar lv : toTransfer) {
+            String code = lv.getVarCode();
+            if (code == null || code.isBlank()) {
+                continue;
+            }
+            LobVar existing = byCode.get(code);
+            if (existing != null) {
+                if (lv.getId() != null && existing.getId() != null) {
+                    lobIdToSchemaId.put(lv.getId(), existing.getId());
+                }
+                continue;
+            }
+            LobVar copy = copyLobVar(lv);
+            Long parentLobId = lv.getParent_id();
+            if (parentLobId != null) {
+                Long remapped = lobIdToSchemaId.get(parentLobId);
+                if (remapped != null) {
+                    copy.setParent_id(remapped);
+                } else {
+                    LobVar lobParent = lobById.get(parentLobId);
+                    if (lobParent != null && lobParent.getVarCode() != null) {
+                        LobVar schemaParent = byCode.get(lobParent.getVarCode());
+                        if (schemaParent != null) {
+                            copy.setParent_id(schemaParent.getId());
+                        }
+                    }
+                }
+            }
+            byCode.put(code, copy);
+            result.add(copy);
+            if (lv.getId() != null && copy.getId() != null) {
+                lobIdToSchemaId.put(lv.getId(), copy.getId());
+            }
+        }
+
+        for (LobVar lv : lobVars) {
+            if (lv == null || lv.getVarCode() == null || lv.getVarCode().isBlank()) {
+                continue;
+            }
+            LobVar target = byCode.get(lv.getVarCode());
+            if (target == null) {
+                continue;
+            }
+            target.setVarList(lv.getVarList());
+            target.setVarValue(lv.getVarValue() != null ? lv.getVarValue() : "");
+            target.setIsDeleted(lv.getIsDeleted());
+        }
+
+        // Живые дети → родитель-OBJECT тоже живой (подъём по дереву до корня)
+        undeleteObjectsWithLiveChildren(result);
+
+        lob.setMpVars(result);
+        persistLobModel(entity, lob);
+        return lob;
+    }
+
+    /**
+     * Нельзя: OBJECT {@code isDeleted=true}, а у него есть дети с {@code isDeleted=false}.
+     * Обход сверху вниз по уровням; при наличии живого ребёнка родитель становится неудалённым.
+     * Несколько проходов — чтобы «оживить» цепочку предков.
+     */
+    private static void undeleteObjectsWithLiveChildren(List<LobVar> vars) {
+        if (vars == null || vars.isEmpty()) {
+            return;
+        }
+        Map<Long, LobVar> byId = new HashMap<>();
+        Map<Long, List<LobVar>> childrenByParent = new HashMap<>();
+        for (LobVar v : vars) {
+            if (v == null) {
+                continue;
+            }
+            if (v.getId() != null) {
+                byId.put(v.getId(), v);
+            }
+            if (v.getParent_id() != null) {
+                childrenByParent.computeIfAbsent(v.getParent_id(), k -> new ArrayList<>()).add(v);
+            }
+        }
+
+        // уровни сверху вниз: корни (parent_id == null), затем их дети, …
+        List<LobVar> topDown = orderTopDown(vars, byId);
+
+        boolean changed;
+        do {
+            changed = false;
+            for (LobVar v : topDown) {
+                if (v == null || v.getId() == null) {
+                    continue;
+                }
+                if (!"OBJECT".equals(v.getVarType())) {
+                    continue;
+                }
+                if (!v.getIsDeleted()) {
+                    continue;
+                }
+                List<LobVar> children = childrenByParent.getOrDefault(v.getId(), List.of());
+                boolean hasLiveChild = false;
+                for (LobVar c : children) {
+                    if (c != null && !c.getIsDeleted()) {
+                        hasLiveChild = true;
+                        break;
+                    }
+                }
+                if (hasLiveChild) {
+                    v.setIsDeleted(false);
+                    changed = true;
+                }
+            }
+        } while (changed);
+    }
+
+    /** BFS от корней ({@code parent_id == null}) вниз по {@code parent_id}. */
+    private static List<LobVar> orderTopDown(List<LobVar> vars, Map<Long, LobVar> byId) {
+        Map<Long, List<LobVar>> childrenByParent = new HashMap<>();
+        List<LobVar> roots = new ArrayList<>();
+        for (LobVar v : vars) {
+            if (v == null) {
+                continue;
+            }
+            Long p = v.getParent_id();
+            if (p == null || !byId.containsKey(p)) {
+                roots.add(v);
+            } else {
+                childrenByParent.computeIfAbsent(p, k -> new ArrayList<>()).add(v);
+            }
+        }
+        List<LobVar> ordered = new ArrayList<>();
+        ArrayDeque<LobVar> q = new ArrayDeque<>(roots);
+        Set<Long> seen = new HashSet<>();
+        while (!q.isEmpty()) {
+            LobVar v = q.removeFirst();
+            if (v.getId() != null && !seen.add(v.getId())) {
+                continue;
+            }
+            ordered.add(v);
+            if (v.getId() == null) {
+                continue;
+            }
+            for (LobVar c : childrenByParent.getOrDefault(v.getId(), List.of())) {
+                q.addLast(c);
+            }
+        }
+        // на случай обрывов parent_id — докинуть оставшиеся
+        for (LobVar v : vars) {
+            if (v != null && (v.getId() == null || !seen.contains(v.getId()))) {
+                ordered.add(v);
+            }
+        }
+        return ordered;
+    }
+
+    private static Long findLobVarIdByCode(List<LobVar> vars, String varCode) {
+        if (vars == null || varCode == null) {
+            return null;
+        }
+        for (LobVar v : vars) {
+            if (v != null && varCode.equals(v.getVarCode()) && v.getId() != null) {
+                return v.getId();
+            }
+        }
+        return null;
+    }
+
+    private static void collectSubtreeIds(Map<Long, LobVar> byId, Long rootId, Set<Long> out) {
+        if (rootId == null || byId == null || !byId.containsKey(rootId)) {
+            return;
+        }
+        ArrayDeque<Long> q = new ArrayDeque<>();
+        q.add(rootId);
+        while (!q.isEmpty()) {
+            Long id = q.removeFirst();
+            if (!out.add(id)) {
+                continue;
+            }
+            for (LobVar v : byId.values()) {
+                if (v != null && id.equals(v.getParent_id()) && v.getId() != null) {
+                    q.add(v.getId());
+                }
+            }
+        }
+    }
+
+    private static LobVar copyLobVar(LobVar src) {
+        return LobVar.builder()
+                .id(src.getId())
+                .parent_id(src.getParent_id())
+                .varCode(src.getVarCode())
+                .varName(src.getVarName())
+                .varPath(src.getVarPath())
+                .varType(src.getVarType())
+                .varDataType(src.getVarDataType())
+                .varValue(src.getVarValue() != null ? src.getVarValue() : "")
+                .varNr(src.getVarNr())
+                .varList(src.getVarList())
+                .isSystem(src.getIsSystem())
+                .isDeleted(src.getIsDeleted())
+                .defaultState(src.getDefaultState())
+                .masterDocumentId(src.getMasterDocumentId())
+                .build();
+    }
+
+    @Override
+    public List<LobVar> listExtensionAttributes(Long tenantId, Long lobId) {
+        LobModel lob = requireLobModel(tenantId, lobId, AuthZ.Action.VIEW);
+        return extensionAttrsOf(lob);
+    }
+
+    @Override
+    @Transactional
+    public LobVar createExtensionAttribute(Long tenantId, Long lobId, LobExtensionAttributeRequest request) {
+        LobEntity entity = requireLobEntity(tenantId, lobId, AuthZ.Action.MANAGE);
+        LobModel lob = readLobModel(entity);
+
+        ExtensionParent parent = resolveExtensionParent(request != null ? request.getParent() : null);
+        String code = validateExtensionCode(request != null ? request.getCode() : null);
+        VarDataType dataType = requireScalarDataType(request != null ? request.getVarDataType() : null);
+        String varName = requireNonBlank(request != null ? request.getVarName() : null, "varName");
+
+        List<LobVar> vars = ensureMpVarsList(lob);
+        LobVar container = ensureContainerInLob(tenantId, vars, parent.containerVarCode);
+        String varCode = parent.varCodePrefix + code;
+        if (vars.stream().anyMatch(v -> v != null && varCode.equals(v.getVarCode()))) {
+            throw new BadRequestException("Attribute varCode already exists in LOB: " + varCode);
+        }
+
+        LobVar lobVar = new LobVar();
+        lobVar.setId(schemaService.nextId());
+        lobVar.setParent_id(container.getId());
+        lobVar.setVarCode(varCode);
+        lobVar.setVarName(varName.trim());
+        lobVar.setVarPath(parent.pathPrefix + code);
+        lobVar.setVarType("IN");
+        lobVar.setVarDataType(dataType);
+        lobVar.setVarValue("");
+        lobVar.setVarNr("0");
+        lobVar.setVarList(blankToNull(request.getVarList()));
+        lobVar.setIsSystem(false);
+        lobVar.setIsDeleted(false);
+        lobVar.setDefaultState("ENABLED");
+
+        vars.add(lobVar);
+        lob.setMpVars(vars);
+        persistLobModel(entity, lob);
+        return lobVar;
+    }
+
+    @Override
+    @Transactional
+    public LobVar updateExtensionAttribute(
+            Long tenantId, Long lobId, Long attrId, LobExtensionAttributeRequest request) {
+        LobEntity entity = requireLobEntity(tenantId, lobId, AuthZ.Action.MANAGE);
+        LobModel lob = readLobModel(entity);
+        if (attrId == null) {
+            throw new BadRequestException("attrId is required");
+        }
+        LobVar existing = findExtensionAttrInLob(lob, attrId);
+        VarDataType dataType = requireScalarDataType(
+                request != null && request.getVarDataType() != null
+                        ? request.getVarDataType()
+                        : existing.getVarDataType());
+        String varName = request != null && request.getVarName() != null && !request.getVarName().isBlank()
+                ? request.getVarName().trim()
+                : existing.getVarName();
+        if (varName == null || varName.isBlank()) {
+            throw new BadRequestException("varName cannot be empty");
+        }
+
+        existing.setVarName(varName);
+        existing.setVarDataType(dataType);
+        if (request != null && request.getVarList() != null) {
+            existing.setVarList(blankToNull(request.getVarList()));
+        }
+        persistLobModel(entity, lob);
+        return existing;
+    }
+
+    @Override
+    @Transactional
+    public void deleteExtensionAttribute(Long tenantId, Long lobId, Long attrId) {
+        LobEntity entity = requireLobEntity(tenantId, lobId, AuthZ.Action.MANAGE);
+        LobModel lob = readLobModel(entity);
+        if (attrId == null) {
+            throw new BadRequestException("attrId is required");
+        }
+        findExtensionAttrInLob(lob, attrId);
+        List<LobVar> vars = ensureMpVarsList(lob);
+        vars.removeIf(v -> v != null && attrId.equals(v.getId()));
+        lob.setMpVars(vars);
+        persistLobModel(entity, lob);
+    }
+
+    private LobModel requireLobModel(Long tenantId, Long lobId, AuthZ.Action action) {
+        LobEntity entity = requireLobEntity(tenantId, lobId, action);
+        return readLobModel(entity);
+    }
+
+    private LobEntity requireLobEntity(Long tenantId, Long lobId, AuthZ.Action action) {
+        if (lobId == null) {
+            throw new BadRequestException("lobId is required");
+        }
+        LobEntity entity = lobRepository.findById(tenantId, lobId)
+                .orElseThrow(() -> new NotFoundException("Lob not found: " + lobId));
+        authService.check(
+                getCurrentUser(),
+                AuthZ.ResourceType.LOB,
+                entity.getCode(),
+                tenantId,
+                action);
+        return entity;
+    }
+
+    private LobModel readLobModel(LobEntity entity) {
+        try {
+            return objectMapper.readValue(entity.getLob(), LobModel.class);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to parse LOB JSON for id=" + entity.getId(), e);
+        }
+    }
+
+    private void persistLobModel(LobEntity entity, LobModel lob) {
+        try {
+            entity.setLob(objectMapper.writeValueAsString(lob));
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to write LOB JSON for id=" + entity.getId(), e);
+        }
+        lobRepository.save(entity);
+    }
+
+    private static List<LobVar> ensureMpVarsList(LobModel lob) {
+        List<LobVar> vars = lob.getMpVars();
+        if (vars == null) {
+            vars = new ArrayList<>();
+            lob.setMpVars(vars);
+        } else {
+            vars = new ArrayList<>(vars);
+            lob.setMpVars(vars);
+        }
+        return vars;
+    }
+
+    private static List<LobVar> extensionAttrsOf(LobModel lob) {
+        List<LobVar> vars = lob.getMpVars();
+        if (vars == null || vars.isEmpty()) {
+            return List.of();
+        }
+        return vars.stream()
+                .filter(v -> v != null && v.getVarCode() != null)
+                .filter(v -> {
+                    String c = v.getVarCode();
+                    return c.startsWith(EXT_PREFIX_POLICY) || c.startsWith(EXT_PREFIX_INSOBJECT);
+                })
+                .collect(Collectors.toList());
+    }
+
+    private LobVar findExtensionAttrInLob(LobModel lob, Long attrId) {
+        LobVar found = ensureMpVarsList(lob).stream()
+                .filter(v -> v != null && attrId.equals(v.getId()))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("Extension attribute not found: " + attrId));
+        String code = found.getVarCode();
+        if (code == null
+                || !(code.startsWith(EXT_PREFIX_POLICY) || code.startsWith(EXT_PREFIX_INSOBJECT))) {
+            throw new BadRequestException("Attribute is not an extension attribute: " + code);
+        }
+        return found;
+    }
+
+    /**
+     * Контейнер {@code pl_attr}/{@code io_attr} берётся из mpVars LOB;
+     * если нет — копируется из схемы (только в JSON LOB, без записи в таблицу).
+     */
+    private LobVar ensureContainerInLob(Long tenantId, List<LobVar> vars, String containerVarCode) {
+        for (LobVar v : vars) {
+            if (v != null && containerVarCode.equals(v.getVarCode())) {
+                if (v.getIsDeleted()) {
+                    v.setIsDeleted(false);
+                }
+                return v;
+            }
+        }
+        LobVar fromSchema = schemaService.getAttributes(tenantId, SchemaService.INSURANCE_CONTRACT).stream()
+                .filter(v -> v != null && containerVarCode.equals(v.getVarCode()))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException(
+                        "Schema container not found: " + containerVarCode
+                                + " (run migration V20 / ensure pl_attr and io_attr exist)"));
+        LobVar copy = new LobVar();
+        copy.setId(fromSchema.getId());
+        copy.setParent_id(fromSchema.getParent_id());
+        copy.setVarCode(fromSchema.getVarCode());
+        copy.setVarName(fromSchema.getVarName());
+        copy.setVarPath(fromSchema.getVarPath());
+        copy.setVarType(fromSchema.getVarType());
+        copy.setVarDataType(fromSchema.getVarDataType());
+        copy.setVarValue(fromSchema.getVarValue());
+        copy.setVarNr(fromSchema.getVarNr());
+        copy.setVarList(fromSchema.getVarList());
+        copy.setIsSystem(fromSchema.getIsSystem());
+        copy.setIsDeleted(false);
+        copy.setDefaultState(fromSchema.getDefaultState() != null ? fromSchema.getDefaultState() : "ENABLED");
+        vars.add(copy);
+        return copy;
+    }
+
+    private static ExtensionParent resolveExtensionParent(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw new BadRequestException("parent is required (POLICY or INSOBJECT)");
+        }
+        String n = raw.trim().toUpperCase(Locale.ROOT).replace("-", "").replace("_", "");
+        if ("POLICY".equals(n) || "PLATTR".equals(n)) {
+            return new ExtensionParent(
+                    EXT_PARENT_POLICY, EXT_CONTAINER_POLICY, EXT_PREFIX_POLICY, "attributes.");
+        }
+        if ("INSOBJECT".equals(n) || "INSUREDOBJECT".equals(n) || "IOATTR".equals(n)) {
+            return new ExtensionParent(
+                    EXT_PARENT_INSOBJECT,
+                    EXT_CONTAINER_INSOBJECT,
+                    EXT_PREFIX_INSOBJECT,
+                    "insuredObjects[0].attributes.");
+        }
+        throw new BadRequestException("parent must be POLICY or INSOBJECT");
+    }
+
+    private static String validateExtensionCode(String code) {
+        if (code == null || code.isBlank()) {
+            throw new BadRequestException("code cannot be empty");
+        }
+        String trimmed = code.trim();
+        if (!trimmed.matches(EXT_CODE_PATTERN)) {
+            throw new BadRequestException(
+                    "code: camelCase — first char lowercase latin, then latin letters and digits only");
+        }
+        if (EXT_PREFIX_POLICY.length() + trimmed.length() > 50) {
+            throw new BadRequestException("code is too long");
+        }
+        return trimmed;
+    }
+
+    private static VarDataType requireScalarDataType(VarDataType dataType) {
+        if (dataType == null) {
+            throw new BadRequestException("varDataType is required (STRING or NUMBER)");
+        }
+        if (dataType != VarDataType.STRING && dataType != VarDataType.NUMBER) {
+            throw new BadRequestException("varDataType must be STRING or NUMBER");
+        }
+        return dataType;
+    }
+
+    private static String requireNonBlank(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new BadRequestException(field + " cannot be empty");
+        }
+        return value;
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private record ExtensionParent(
+            String parentKey, String containerVarCode, String varCodePrefix, String pathPrefix) {}
 }

@@ -84,6 +84,7 @@ export class ContractSchemaComponent implements OnInit {
   generatingExample = false;
   exportingSchema = false;
   importingSchema = false;
+  pushingSchema = false;
 
   llmReady = true;
   llmText = '';
@@ -146,6 +147,28 @@ export class ContractSchemaComponent implements OnInit {
     this.loadTree();
   }
 
+  pushSchemaToLobs(): void {
+    if (this.pushingSchema) {
+      return;
+    }
+    if (!window.confirm('Протолкнуть схему во все активные LOB тенанта?')) {
+      return;
+    }
+    this.pushingSchema = true;
+    this.varsService.push2Lobs().subscribe({
+      next: (res) => {
+        this.pushingSchema = false;
+        this.snack.open(`Схема протолкнута в LOB: ${res?.updated ?? 0}`, 'OK', { duration: 3000 });
+      },
+      error: (err) => {
+        this.pushingSchema = false;
+        this.snack.open(err?.error?.message ?? 'Не удалось протолкнуть схему в LOB', 'OK', {
+          duration: 4000,
+        });
+      },
+    });
+  }
+
   exportSchemaToFile(): void {
     if (!this.selectedModelCode || this.exportingSchema) {
       return;
@@ -195,6 +218,12 @@ export class ContractSchemaComponent implements OnInit {
               'OK',
               { duration: 4000 },
             );
+            return;
+          }
+          const replaceMsg =
+            `Заменить схему «${parsed.code}» содержимым файла?\n` +
+            'Текущие атрибуты модели будут удалены и загружены заново.';
+          if (!window.confirm(replaceMsg)) {
             return;
           }
           this.importingSchema = true;

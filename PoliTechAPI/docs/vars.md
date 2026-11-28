@@ -59,7 +59,8 @@ Runtime (`PvVarDefinition.VarSourceType`) также знает `CONST`, `COEFFI
 Хранение: таблица `mt_attribute_def`, дерево через `parent_id`.  
 `document_id` = код модели (`INSURANCE_CONTRACT`, `PARTY`, `ADDRESS`, `DOCUMENT`, …).
 
-Seed: `V3__metadata.sql` (tenant 1) → копирование в DEMO (`tid=10`) в `V19__demo_tenant_catalog_copy.sql`.  
+Seed: `PARTY` / `ADDRESS` / `DOCUMENT` — `V3__metadata.sql` (tid=1) → copy DEMO в `V19`.  
+`INSURANCE_CONTRACT` — JSON `bootstrap/Metadata/Insurance_contract.json` через `InitialDataBootstrapRunner` (tid=1 и tid=10), как продукты/LOB; админ UI: export/import на `/admin/contract-schema`.  
 Новый tenant: `SchemaServiceImpl.newTenantCreated` копирует модели и атрибуты с tid=1.
 
 ### Создание (`addAttribute`)
@@ -230,7 +231,8 @@ Soft: `isDeleted=true` (строка остаётся в JSON).
 | LOB | `LobVar`, `LobModel`, `LobServiceImpl` |
 | Продукт | `PvVar`, `ProductVersionModel`, `ProductServiceImpl`, `ProductController` |
 | Runtime | `PvVarDefinition`, `VariableContextImpl` |
-| SQL | `V1` (таблица), `V3` (seed), `V19` (copy → DEMO) |
+| SQL | `V1` (таблица), `V3` (PARTY/ADDRESS/DOCUMENT), `V19` (copy → DEMO) |
+| JSON seed | `bootstrap/Metadata/Insurance_contract.json` (`InitialDataBootstrapRunner`) |
 
 ---
 

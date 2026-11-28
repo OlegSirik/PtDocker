@@ -677,10 +677,11 @@ public class CalculatorServiceImpl implements CalculatorService {
                                 }
                                 CalculatorVar ded = CalculatorVar.coverDeductibleNr(cover.getCode());
                                 ded.setVarCode(ded.getVarCode() + "_" + deductibleType.getId());
+                                ded.setVarValue(deductibleType.getId().toString());
                                 if (deductibleType.getText() != null) {
                                     ded.setVarName(deductibleType.getText());
                                 }
-                                addCoverVarIfAbsent(model, ded);
+                                upsertCoverConstVar(model, ded);
                             });
                         }
                     });
@@ -693,6 +694,24 @@ public class CalculatorServiceImpl implements CalculatorService {
         if (!exists) {
             model.getVars().add(coverVar);
         }
+    }
+
+    /** COVER-константа из продукта: создать или обновить varValue/varName. */
+    private static void upsertCoverConstVar(CalculatorModel model, CalculatorVar coverVar) {
+        CalculatorVar existing = model.getVars().stream()
+                .filter(v -> v != null && coverVar.getVarCode().equals(v.getVarCode()))
+                .findFirst()
+                .orElse(null);
+        if (existing == null) {
+            model.getVars().add(coverVar);
+            return;
+        }
+        existing.setVarValue(coverVar.getVarValue());
+        if (coverVar.getVarName() != null && !coverVar.getVarName().isBlank()) {
+            existing.setVarName(coverVar.getVarName());
+        }
+        existing.setVarKind(CalcVarKind.COVER);
+        existing.setSystem(true);
     }
 
     /**
@@ -785,14 +804,15 @@ public class CalculatorServiceImpl implements CalculatorService {
                 }
                 CalcVarKind varKind = v.getVarKind();
                 switch (varKind) {
-                    case CONST -> {
+                    case CONST, COVER -> {
+                        // COVER — константа из продукта (напр. co_*_deductibleNr_<id>); value как у CONST
                         ctx.putDefinition(PvVarDefinition.fromCalculatorVar(v));
                         if (v.getVarValue() != null && !v.getVarValue().isBlank()) {
                             ctx.put(v.getVarCode(), new BigDecimal(v.getVarValue()));
                         }
                     }
                     case COEFFICIENT, VAR -> ctx.putDefinition(PvVarDefinition.fromCalculatorVar(v));
-                    case POLICY, COVER -> {
+                    case POLICY -> {
                         if (ctx.getDefinition(v.getVarCode()) == null) {
                             ctx.putDefinition(PvVarDefinition.fromCalculatorVar(v));
                         }

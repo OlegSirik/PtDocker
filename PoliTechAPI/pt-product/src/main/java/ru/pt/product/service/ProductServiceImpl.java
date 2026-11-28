@@ -659,7 +659,11 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductVersionModel addCover( Long tenantId, Long productId, Long versionNo, String packageCode, PvCover cover ) {
         ProductVersionModel pv = getVersion4Update(tenantId, productId, versionNo);
+        applyCoverNameFromLob(tenantId, pv, cover);
         pv.getPackages().stream().filter(p -> p.getCode().equals(packageCode)).findFirst().ifPresent(p -> {
+            if (p.getCovers() == null) {
+                p.setCovers(new ArrayList<>());
+            }
             p.getCovers().add(cover);
         });
         return saveVersion(tenantId, productId, versionNo, pv);
@@ -667,10 +671,12 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductVersionModel updateCover( Long tenantId, Long productId, Long versionNo, String packageCode, PvCover cover ) {
         ProductVersionModel pv = getVersion4Update(tenantId, productId, versionNo);
+        applyCoverNameFromLob(tenantId, pv, cover);
 
         pv.getPackages().stream().filter(p -> p.getCode().equals(packageCode)).findFirst().ifPresent(p -> {
             p.getCovers().stream().filter(c -> c.getCode().equals(cover.getCode())).findFirst().ifPresent(c -> {
                 c.setCode(cover.getCode());
+                c.setName(cover.getName());
                 c.setIsMandatory(cover.getIsMandatory());
                 c.setWaitingPeriod(cover.getWaitingPeriod());
                 c.setCoverageTerm(cover.getCoverageTerm());
@@ -680,6 +686,27 @@ public class ProductServiceImpl implements ProductService {
             });
         });
         return saveVersion(tenantId, productId, versionNo, pv);
+    }
+
+    /** Sets PvCover.name from LOB mpCovers.coverName by cover code (client need not send name). */
+    private void applyCoverNameFromLob(Long tenantId, ProductVersionModel pv, PvCover cover) {
+        if (cover == null || cover.getCode() == null || cover.getCode().isBlank()) {
+            return;
+        }
+        String lobCode = pv != null ? pv.getLob() : null;
+        if (lobCode == null || lobCode.isBlank()) {
+            return;
+        }
+        LobModel lob = lobService.getByCode(tenantId, lobCode);
+        if (lob == null || lob.getMpCovers() == null) {
+            return;
+        }
+        lob.getMpCovers().stream()
+                .filter(lc -> lc != null && cover.getCode().equals(lc.getCoverCode()))
+                .map(LobCover::getCoverName)
+                .filter(n -> n != null && !n.isBlank())
+                .findFirst()
+                .ifPresent(cover::setName);
     }
     @Transactional
     public ProductVersionModel deleteCover( Long tenantId, Long productId, Long versionNo, String packageCode, String coverCode ) {

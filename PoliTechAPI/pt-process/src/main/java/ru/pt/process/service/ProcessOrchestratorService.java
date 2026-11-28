@@ -14,7 +14,6 @@ import ru.pt.api.dto.auth.Client;
 import ru.pt.api.dto.auth.ClientConfiguration;
 import ru.pt.api.dto.calculator.CalculatorModel;
 import ru.pt.api.dto.policy.Cover;
-import ru.pt.api.dto.policy.Deductible;
 import ru.pt.api.dto.policy.Installment;
 import ru.pt.api.dto.policy.InsuredObject;
 import ru.pt.api.dto.policy.Commission;
@@ -141,8 +140,8 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         }
 
         for (InsuredObject insuredObject : stdPolicy.getInsuredObjects()) {
-            for (Cover cover : insuredObject.getCovers()) {
-                String coverCode = cover.getCover().getCode();
+            for (Cover cover : insuredObject.getCoverages()) {
+                String coverCode = cover.getCoverageCode();
 
                 PvVarDefinition sumInsuredDef = PvVarDefinition.fromPvVar(PvVar.varSumInsured(coverCode));
                 PvVarDefinition premiumDef = PvVarDefinition.fromPvVar(PvVar.varPremium(coverCode));
@@ -176,9 +175,9 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
 //                postProcessService.setCovers(stdPolicy.getInsuredObjects().get(0), varCtx);
         // Добавить vars для всех покрытий, для сс, премии и франшизы
         for (InsuredObject insuredObject : stdPolicy.getInsuredObjects()) {
-            for (Cover cover : insuredObject.getCovers()) {
+            for (Cover cover : insuredObject.getCoverages()) {
 
-                String coverCode = cover.getCover().getCode();
+                String coverCode = cover.getCoverageCode();
 
                 PvVarDefinition sumInsuredDef = PvVarDefinition.fromPvVar(PvVar.varSumInsured(coverCode));
                 PvVarDefinition premiumDef = PvVarDefinition.fromPvVar(PvVar.varPremium(coverCode));
@@ -197,7 +196,8 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
                             insuredObject.getPackageCode(),
                             coverCode,
                             deductibleNr.longValue());
-                    cover.setDeductible(new Deductible(deductibleNr.longValue(), deductibleText));
+                    cover.setDeductibleId(deductibleNr.longValue());
+                    cover.setDeductibleText(deductibleText);
                 }
             }
         }
@@ -254,9 +254,16 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         Commission commission = policyProcessSupport.resolveCommission(stdPolicy);
         policyProcessSupport.validateRequestedCommission(stdPolicy, commission, user, product);
         stepStartedAt = logProcessStep("quote", "validateCommission", stepStartedAt);
-
-        /* Заполнить контекст */
+ 
+/* start multi objects */        
         CalculatorContext varCtx = policyProcessSupport.initVarContext(stdPolicy, product);
+        //List<InsuredObject> copyOfInsuredObjects = stdPolicy.getInsuredObjects();
+        //List<InsuredObject>  newInsuredObjects = new ArrayList<>();
+
+        //for (InsuredObject insuredObject : copyOfInsuredObjects) {
+         //   stdPolicy.setInsuredObjects(List.of(insuredObject));
+        /* Заполнить контекст */
+        varCtx = policyProcessSupport.initVarContext(stdPolicy, product);
         stepStartedAt = logProcessStep("quote", "initVarContext", stepStartedAt);
 
         logger.debug("Validating policy for pre QUOTE");
@@ -277,7 +284,11 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         if (!postQuoteErrors.isEmpty()) { throwValidationErrors("POST_QUOTE_VALIDATION", postQuoteErrors); }
         stepStartedAt = logProcessStep("quote", "postQuoteValidation", stepStartedAt);
 
-        /* Применить digest'ы */
+        //newInsuredObjects.add(insuredObject);
+        //}
+/* end multi objects */        
+        //stdPolicy.setInsuredObjects(newInsuredObjects);
+/* Применить digest'ы */
         policyProcessSupport.applyDigests(stdPolicy, varCtx);
         stepStartedAt = logProcessStep("quote", "applyDigests", stepStartedAt);
 
@@ -680,7 +691,7 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         BigDecimal premium = BigDecimal.ZERO;
         InsuredObject insObject = stdPolicy.getInsuredObjects().get(0);
 
-        for (Cover cover : insObject.getCovers()) {
+        for (Cover cover : insObject.getCoverages()) {
             if (cover.getPremium() != null) {
                 premium = premium.add(cover.getPremium());
             }

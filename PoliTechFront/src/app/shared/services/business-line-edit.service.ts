@@ -125,4 +125,46 @@ export class BusinessLineEditService extends BaseApiService<BusinessLineEdit> {
     );
   }
 
+  listExtensionAttributes(lobId: number): Observable<BusinessLineVar[]> {
+    return this.http.get<BusinessLineVar[]>(
+      `${this.authService.baseApiUrl}/admin/lobs/${lobId}/attributes`,
+    );
+  }
+
+  createExtensionAttribute(
+    lobId: number,
+    body: LobExtensionAttributeRequest,
+  ): Observable<BusinessLineVar> {
+    return this.http.post<BusinessLineVar>(
+      `${this.authService.baseApiUrl}/admin/lobs/${lobId}/attributes`,
+      body,
+    );
+  }
+
+  updateExtensionAttribute(
+    lobId: number,
+    attrId: number,
+    body: LobExtensionAttributeRequest,
+  ): Observable<BusinessLineVar> {
+    return this.http.put<BusinessLineVar>(
+      `${this.authService.baseApiUrl}/admin/lobs/${lobId}/attributes/${attrId}`,
+      body,
+    );
+  }
+
+  deleteExtensionAttribute(lobId: number, attrId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.authService.baseApiUrl}/admin/lobs/${lobId}/attributes/${attrId}`,
+    );
+  }
+
+}
+
+/** parent: POLICY → pl_attr_*; INSOBJECT → io_attr_* */
+export interface LobExtensionAttributeRequest {
+  parent: 'POLICY' | 'INSOBJECT';
+  code: string;
+  varDataType: 'STRING' | 'NUMBER';
+  varName: string;
+  varList?: string | null;
 }

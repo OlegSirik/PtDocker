@@ -93,6 +93,20 @@ public class ProductVersionModel {
     @JsonProperty("contractCurrencyCode")
     private List<String> contractCurrencyCode;
 
+    /**
+     * Allowed payment currencies for the product (codes from refdict {@code currencyCode}).
+     * Optional; multi-select.
+     */
+    @JsonProperty("paymentCurrencyCode")
+    private List<String> paymentCurrencyCode;
+
+    /**
+     * Allowed insured-object currencies for the product (codes from refdict {@code currencyCode}).
+     * Optional; multi-select.
+     */
+    @JsonProperty("insuredObjectCurrencyCodes")
+    private List<String> insuredObjectCurrencyCodes;
+
     public Long getId() {
         return id;
     }
@@ -267,6 +281,22 @@ public class ProductVersionModel {
 
     public void setContractCurrencyCode(List<String> contractCurrencyCode) {
         this.contractCurrencyCode = contractCurrencyCode;
+    }
+
+    public List<String> getPaymentCurrencyCode() {
+        return paymentCurrencyCode;
+    }
+
+    public void setPaymentCurrencyCode(List<String> paymentCurrencyCode) {
+        this.paymentCurrencyCode = paymentCurrencyCode;
+    }
+
+    public List<String> getInsuredObjectCurrencyCodes() {
+        return insuredObjectCurrencyCodes;
+    }
+
+    public void setInsuredObjectCurrencyCodes(List<String> insuredObjectCurrencyCodes) {
+        this.insuredObjectCurrencyCodes = insuredObjectCurrencyCodes;
     }
 
 }

@@ -16,6 +16,7 @@ import ru.pt.api.dto.exception.BadRequestException;
 import ru.pt.api.dto.exception.ForbiddenException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.product.ContractModelDto;
+import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.LobVar;
 import ru.pt.api.dto.product.VarDataType;
 import ru.pt.api.dto.schema.AttributeDefaultState;
@@ -1191,5 +1192,23 @@ public class SchemaServiceImpl implements SchemaService {
                 }
             }
         }
+    }
+
+    @Override
+    @Transactional
+    public int push2Lobs(Long tenantId) {
+        AuthenticatedUser user = getCurrentUser();
+        authorizationService.check(user, AuthZ.ResourceType.TENANT, null, tenantId, AuthZ.Action.MANAGE);
+
+        LobService lobs = lobService.getObject();
+        int updated = 0;
+        for (LobModel summary : lobs.listActiveSummaries(tenantId)) {
+            if (summary == null || summary.getId() == null) {
+                continue;
+            }
+            lobs.reloadSchema(tenantId, summary.getId());
+            updated++;
+        }
+        return updated;
     }
 }

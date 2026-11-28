@@ -1,5 +1,6 @@
 package ru.pt.api.service.product;
 
+import ru.pt.api.dto.product.LobExtensionAttributeRequest;
 import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.LobVar;
 
@@ -104,4 +105,37 @@ public interface LobService {
      * и soft-delete в DEV-продуктах.
      */
     void syncSchemaAttributeDelete(Long tenantId, String varCode);
+
+    /**
+     * Список расширяемых атрибутов ({@code pl_attr_*} / {@code io_attr_*}) только из {@code mpVars} LOB.
+     * В {@code mt_attribute_def} не пишется.
+     */
+    List<LobVar> listExtensionAttributes(Long tenantId, Long lobId);
+
+    /**
+     * Добавить расширяемый атрибут только в {@code mpVars} данного LOB (под {@code pl_attr}/{@code io_attr}).
+     * В таблицу схемы ({@code mt_attribute_def}) не добавляется.
+     */
+    LobVar createExtensionAttribute(Long tenantId, Long lobId, LobExtensionAttributeRequest request);
+
+    /**
+     * Обновить {@code varName} / {@code varList} / {@code varDataType} атрибута в {@code mpVars} LOB.
+     * {@code code} и {@code parent} не меняются.
+     */
+    LobVar updateExtensionAttribute(Long tenantId, Long lobId, Long attrId, LobExtensionAttributeRequest request);
+
+    /**
+     * Удалить расширяемый атрибут из {@code mpVars} данного LOB.
+     */
+    void deleteExtensionAttribute(Long tenantId, Long lobId, Long attrId);
+
+    /**
+     * Пересобрать {@code mpVars} LOB из схемы договора:
+     * база — attrs схемы ({@code isDeleted=true}); из LOB переносятся поддеревья
+     * {@code pl_attr}/{@code io_attr} и все {@code TEXT}; затем из старых lob-vars
+     * накладываются {@code varList}, {@code varValue}, {@code isDeleted}.
+     *
+     * @return обновлённая модель LOB
+     */
+    LobModel reloadSchema(Long tenantId, Long lobId);
 }

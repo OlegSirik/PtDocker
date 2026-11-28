@@ -97,6 +97,18 @@
                   <mat-icon>add</mat-icon>
                 </button>
               } @else {
+                @if (isExtensionAttrContainer(item)) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    color="primary"
+                    matTooltip="Добавить параметр"
+                    [attr.aria-label]="'Добавить параметр: ' + item.varName"
+                    (click)="onExtensionAttrCreate(item); $event.stopPropagation()"
+                  >
+                    <mat-icon>add</mat-icon>
+                  </button>
+                }
                 <button
                   mat-icon-button
                   type="button"

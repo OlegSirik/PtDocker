@@ -11,8 +11,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import ru.pt.api.dto.product.ContractModelDto;
 import ru.pt.api.dto.product.LobModel;
+import ru.pt.api.dto.product.LobVar;
 import ru.pt.api.dto.product.ProductVersionModel;
 import ru.pt.api.dto.calculator.CoefficientDataRow;
 import ru.pt.api.dto.schema.ContractSchemaExportDto;
@@ -93,7 +93,9 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
     
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        runAsTenant(SYSTEM_TENANT_ID, () -> loadContractSchemaIfMissing(INSURANCE_CONTRACT_SCHEMA));
+        // Схема IC — из JSON (не из V3 INSERT), как продукты/LOB. Сначала sys (tid=1), затем demo.
+        runAsTenant(SYSTEM_TENANT_ID, () -> loadContractSchemaIfMissing(SYSTEM_TENANT_ID, INSURANCE_CONTRACT_SCHEMA));
+        runAsTenant(TENANT_ID, () -> loadContractSchemaIfMissing(TENANT_ID, INSURANCE_CONTRACT_SCHEMA));
         runAsSystem(() -> {
             loadLobs(LOB_FILES);
             loadProducts(PRODUCT_FILES);
@@ -183,10 +185,10 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
     }
 
     /**
-     * Загрузка схемы договора из JSON в системный тенант ({@link #SYSTEM_TENANT_ID}),
-     * только если модели с таким {@code code} ещё нет.
+     * Загрузка схемы договора из JSON в тенант, только если атрибутов для {@code code} ещё нет
+     * (наличие строки в {@code mt_contract_model} без attrs не считается загруженной схемой).
      */
-    private void loadContractSchemaIfMissing(String location) {
+    private void loadContractSchemaIfMissing(Long tenantId, String location) {
         try {
             ContractSchemaExportDto payload = readResource(location, ContractSchemaExportDto.class);
             if (payload.getCode() == null || payload.getCode().isBlank()) {
@@ -194,17 +196,19 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
                 return;
             }
             String code = payload.getCode().trim();
-            boolean exists = schemaService.listContractModels(SYSTEM_TENANT_ID).stream()
-                    .map(ContractModelDto::getCode)
-                    .anyMatch(code::equals);
-            if (exists) {
-                log.info("Contract schema already exists in system tenant, skip load: {} code={}", location, code);
+            List<LobVar> attrs = schemaService.getAttributes(tenantId, code);
+            if (attrs != null && !attrs.isEmpty()) {
+                log.info(
+                        "Contract schema attrs already present, skip load: tenantId={} code={} count={}",
+                        tenantId,
+                        code,
+                        attrs.size());
                 return;
             }
-            schemaService.importContractSchema(SYSTEM_TENANT_ID, payload);
-            log.info("Contract schema loaded into system tenant: {} code={}", location, code);
+            schemaService.importContractSchema(tenantId, payload);
+            log.info("Contract schema loaded: tenantId={} file={} code={}", tenantId, location, code);
         } catch (Exception e) {
-            log.warn("Contract schema cannot be loaded: {}", location);
+            log.warn("Contract schema cannot be loaded: tenantId={} file={}", tenantId, location);
             log.warn("Error: {}", e.getMessage());
         }
     }

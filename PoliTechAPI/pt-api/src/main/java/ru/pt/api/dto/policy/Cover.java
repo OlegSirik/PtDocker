@@ -6,44 +6,55 @@ import java.util.List;
 
 public class Cover {
 
-    private CoverInfo cover;
-    private List<String> risk;
+    private String coverageCode;
+    private String coverageName;
+    private List<String> risks;
     private ZonedDateTime startDate;
     private ZonedDateTime endDate;
     private BigDecimal sumInsured;
     private BigDecimal premium;
-    private Deductible deductible;
-    private BigDecimal limitMin;
-    private BigDecimal limitMax;
+    private Long deductibleId;
+    private String deductibleText;
 
     public Cover() {
     }
 
-    public Cover(CoverInfo cover, List<String> risk, ZonedDateTime startDate, ZonedDateTime endDate,
-                 BigDecimal sumInsured, BigDecimal premium, Deductible deductible) {
-        this.cover = cover;
-        this.risk = risk;
+    public Cover(String coverageCode, String coverageName, List<String> risks, ZonedDateTime startDate,
+                 ZonedDateTime endDate, BigDecimal sumInsured, BigDecimal premium,
+                 Long deductibleId, String deductibleText) {
+        this.coverageCode = coverageCode;
+        this.coverageName = coverageName;
+        this.risks = risks;
         this.startDate = startDate;
         this.endDate = endDate;
         this.sumInsured = sumInsured;
         this.premium = premium;
-        this.deductible = deductible;
+        this.deductibleId = deductibleId;
+        this.deductibleText = deductibleText;
     }
 
-    public CoverInfo getCover() {
-        return cover;
+    public String getCoverageCode() {
+        return coverageCode;
     }
 
-    public void setCover(CoverInfo cover) {
-        this.cover = cover;
+    public void setCoverageCode(String coverageCode) {
+        this.coverageCode = coverageCode;
     }
 
-    public List<String> getRisk() {
-        return risk;
+    public String getCoverageName() {
+        return coverageName;
     }
 
-    public void setRisk(List<String> risk) {
-        this.risk = risk;
+    public void setCoverageName(String coverageName) {
+        this.coverageName = coverageName;
+    }
+
+    public List<String> getRisks() {
+        return risks;
+    }
+
+    public void setRisks(List<String> risks) {
+        this.risks = risks;
     }
 
     public ZonedDateTime getStartDate() {
@@ -78,27 +89,19 @@ public class Cover {
         this.premium = premium;
     }
 
-    public Deductible getDeductible() {
-        return deductible;
+    public Long getDeductibleId() {
+        return deductibleId;
     }
 
-    public void setDeductible(Deductible deductible) {
-        this.deductible = deductible;
+    public void setDeductibleId(Long deductibleId) {
+        this.deductibleId = deductibleId;
     }
 
-    public BigDecimal getLimitMin() {
-        return limitMin;
+    public String getDeductibleText() {
+        return deductibleText;
     }
 
-    public void setLimitMin(BigDecimal limitMin) {
-        this.limitMin = limitMin;
-    }
-
-    public BigDecimal getLimitMax() {
-        return limitMax;
-    }
-
-    public void setLimitMax(BigDecimal limitMax) {
-        this.limitMax = limitMax;
+    public void setDeductibleText(String deductibleText) {
+        this.deductibleText = deductibleText;
     }
 }

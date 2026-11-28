@@ -2221,7 +2221,7 @@
   
         "varName": "Страховая сумма по  ACCIDENT_DEATH",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DEATH\")].sumInsured",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DEATH\")].sumInsured",
   
         "varType": "VAR",
   
@@ -2241,7 +2241,7 @@
   
         "varName": "Премия по  ACCIDENT_DEATH",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DEATH\")].premium",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DEATH\")].premium",
   
         "varType": "VAR",
   
@@ -2261,7 +2261,7 @@
   
         "varName": "Id франшизы по  ACCIDENT_DEATH",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DEATH\")].deductibleNr",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DEATH\")].deductibleId",
   
         "varType": "VAR",
   
@@ -2281,7 +2281,7 @@
   
         "varName": "Лимит ответственности (min) по  ACCIDENT_DEATH",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DEATH\")].limitMin",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DEATH\")].limitMin",
   
         "varType": "VAR",
   
@@ -2301,7 +2301,7 @@
   
         "varName": "Лимит ответственности (max) по  ACCIDENT_DEATH",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DEATH\")].limitMax",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DEATH\")].limitMax",
   
         "varType": "VAR",
   
@@ -2321,7 +2321,7 @@
   
         "varName": "Страховая сумма по  ACCIDENT_TEMP_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_TEMP_DISABILITY\")].sumInsured",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_TEMP_DISABILITY\")].sumInsured",
   
         "varType": "VAR",
   
@@ -2341,7 +2341,7 @@
   
         "varName": "Премия по  ACCIDENT_TEMP_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_TEMP_DISABILITY\")].premium",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_TEMP_DISABILITY\")].premium",
   
         "varType": "VAR",
   
@@ -2361,7 +2361,7 @@
   
         "varName": "Id франшизы по  ACCIDENT_TEMP_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_TEMP_DISABILITY\")].deductibleNr",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_TEMP_DISABILITY\")].deductibleId",
   
         "varType": "VAR",
   
@@ -2381,7 +2381,7 @@
   
         "varName": "Лимит ответственности (min) по  ACCIDENT_TEMP_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_TEMP_DISABILITY\")].limitMin",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_TEMP_DISABILITY\")].limitMin",
   
         "varType": "VAR",
   
@@ -2401,7 +2401,7 @@
   
         "varName": "Лимит ответственности (max) по  ACCIDENT_TEMP_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_TEMP_DISABILITY\")].limitMax",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_TEMP_DISABILITY\")].limitMax",
   
         "varType": "VAR",
   
@@ -2421,7 +2421,7 @@
   
         "varName": "Страховая сумма по  ACCIDENT_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DISABILITY\")].sumInsured",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DISABILITY\")].sumInsured",
   
         "varType": "VAR",
   
@@ -2441,7 +2441,7 @@
   
         "varName": "Премия по  ACCIDENT_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DISABILITY\")].premium",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DISABILITY\")].premium",
   
         "varType": "VAR",
   
@@ -2461,7 +2461,7 @@
   
         "varName": "Id франшизы по  ACCIDENT_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DISABILITY\")].deductibleNr",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DISABILITY\")].deductibleId",
   
         "varType": "VAR",
   
@@ -2481,7 +2481,7 @@
   
         "varName": "Лимит ответственности (min) по  ACCIDENT_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DISABILITY\")].limitMin",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DISABILITY\")].limitMin",
   
         "varType": "VAR",
   
@@ -2501,7 +2501,7 @@
   
         "varName": "Лимит ответственности (max) по  ACCIDENT_DISABILITY",
   
-        "varPath": "insuredObjects[0].covers[?(@.cover.code == \"ACCIDENT_DISABILITY\")].limitMax",
+        "varPath": "insuredObjects[0].coverages[?(@.coverageCode == \"ACCIDENT_DISABILITY\")].limitMax",
   
         "varType": "VAR",
   

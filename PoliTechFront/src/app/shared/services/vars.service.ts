@@ -223,4 +223,10 @@ export class VarsService {
     const url = `${this.authService.baseApiUrl}/admin/schema/import`;
     return this.http.post<ContractSchemaExport>(url, payload);
   }
+
+  /** Протолкнуть схему во все активные LOB тенанта. */
+  push2Lobs(): Observable<{ updated: number }> {
+    const url = `${this.authService.baseApiUrl}/admin/schema/push2Lobs`;
+    return this.http.post<{ updated: number }>(url, {});
+  }
 }

@@ -197,7 +197,7 @@ export class FormlyFormsComponent implements OnInit {
   policy: BoxPolicy = new BoxPolicy();
   
   coverageDataSource = new MatTableDataSource<any>([]);
-  coverageDisplayedColumns: string[] = ['code', 'risk', 'startDate', 'endDate', 'sumInsured', 'premium', 'deductibleType', 'deductibleText'];
+  coverageDisplayedColumns: string[] = ['code', 'risks', 'startDate', 'endDate', 'sumInsured', 'premium', 'deductibleType', 'deductibleText'];
   travelSegmentsDataSource = new MatTableDataSource<BoxTravelSegment>([]);
   travelSegmentsDisplayedColumns: string[] = [
     'ticketNr',
@@ -695,11 +695,11 @@ export class FormlyFormsComponent implements OnInit {
     }
   }
 
-  getRiskAsString(risk: string[] | undefined): string {
-    if (!risk || !Array.isArray(risk)) {
+  getRiskAsString(risks: string[] | undefined): string {
+    if (!risks || !Array.isArray(risks)) {
       return '';
     }
-    return risk.join(', ');
+    return risks.join(', ');
   }
 
 }

@@ -518,3 +518,35 @@ sequenceDiagram
 ```
 
 Не начинать фазу 3 до зелёных регрессионных сценариев quote+save+CASH callback после фазы 1–2.
+
+---
+
+## Миграция: policy wire Coverage flatten
+
+Wire JSON объекта страхования и JsonPath:
+
+- массив: `insuredObjects[].coverages` (каталог продукта `packages[].covers` **не** меняется);
+- элемент покрытия (flat): `coverageCode`, `coverageName`, `risks`, dates, `sumInsured`, `premium`, `deductibleId`, `deductibleText`  
+  (раньше: nested `cover.code` / `cover.description`, `deductible.id`/`text`, JsonPath `.deductibleNr`).
+
+После деплоя на живую БД обновить сохранённые `varPath` (продукты / LOB / калькуляторы), иначе quote/calc не найдёт поля:
+
+```sql
+-- пример: одноразовая замена фрагментов пути в jsonb-тексте
+-- уточните имена таблиц/колонок под вашу схему (pt_products / pt_lobs / calculator templates)
+UPDATE /* table */ SET /* jsonb_col */ =
+  replace(
+    replace(
+      replace(/* jsonb_col */::text,
+        'insuredObjects[0].covers', 'insuredObjects[0].coverages'),
+      '@.cover.code', '@.coverageCode'),
+    '].deductibleNr', '].deductibleId'
+  )::jsonb
+WHERE /* jsonb_col */::text LIKE '%insuredObjects[0].cover%'
+   OR /* jsonb_col */::text LIKE '%@.cover.code%'
+   OR /* jsonb_col */::text LIKE '%].deductibleNr%';
+```
+
+`varCode` вида `co_*_deductibleNr` **не** менять (формулы калькулятора). Меняется только `varPath`.
+
+Альтернатива: перезалить demo-bootstrap. `SchemaService.push2Lobs` / `reloadSchema` **не** переписывает product/calculator paths — только mpVars LOB из схемы.

@@ -48,6 +48,10 @@ export interface Product {
   installmentTypeCode?: string[];
   /** Allowed contract currencies (refdict contractCurrencyCode); multi-select */
   contractCurrencyCode?: string[];
+  /** Allowed payment currencies (refdict currencyCode); multi-select */
+  paymentCurrencyCode?: string[];
+  /** Allowed insured-object currencies (refdict currencyCode); multi-select */
+  insuredObjectCurrencyCodes?: string[];
 }
 
 export interface ProductDocumentation {

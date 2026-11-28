@@ -1,8 +1,7 @@
-import { BoxCoverDetails } from './cover-details-box.model';
-
 export class BoxCover {
-  cover: BoxCoverDetails = new BoxCoverDetails();
-  risk: string[] = [];
+  coverageCode: string = '';
+  coverageName: string = '';
+  risks: string[] = [];
   startDate: string = '';
   endDate: string = '';
   sumInsured: string = '';
@@ -16,15 +15,12 @@ export class BoxCover {
   deductibleMin: string = '';
   deductibleUnit: string = '';
   deductibleSpecific: string = '';
-  deductibleNr: string = '';
+  deductibleId: string = '';
   deductibleText: string = '';
 
   constructor(data?: Partial<BoxCover>) {
     if (data) {
       Object.assign(this, data);
-      if (data.cover) {
-        this.cover = new BoxCoverDetails(data.cover);
-      }
     }
   }
 }

@@ -5,11 +5,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.http.HttpStatus;
+
 import ru.pt.api.dto.exception.BadRequestException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.llm.LlmAssistRequest;
 import ru.pt.api.dto.llm.LlmAssistResponse;
 import ru.pt.api.dto.llm.LlmLobAssistRequest;
+import ru.pt.api.dto.product.LobExtensionAttributeRequest;
 import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.LobVar;
 import ru.pt.api.service.product.LlmAssistantService;
@@ -54,6 +57,48 @@ public class LobController {
             @AuthenticationPrincipal UserDetailsImpl user) {
 
         return lobService.listActiveSummaries(user.getTenantId());
+    }
+
+    /**
+     * CRUD расширяемых атрибутов только в {@code mpVars} LOB (не в {@code mt_attribute_def}).
+     */
+    @GetMapping("/{lobId}/attributes")
+    public List<LobVar> listExtensionAttributes(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user,
+            @PathVariable("lobId") Long lobId) {
+        return lobService.listExtensionAttributes(user.getTenantId(), lobId);
+    }
+
+    @PostMapping("/{lobId}/attributes")
+    public ResponseEntity<LobVar> createExtensionAttribute(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user,
+            @PathVariable("lobId") Long lobId,
+            @RequestBody LobExtensionAttributeRequest request) {
+        LobVar created = lobService.createExtensionAttribute(user.getTenantId(), lobId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PutMapping("/{lobId}/attributes/{attrId}")
+    public ResponseEntity<LobVar> updateExtensionAttribute(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user,
+            @PathVariable("lobId") Long lobId,
+            @PathVariable("attrId") Long attrId,
+            @RequestBody LobExtensionAttributeRequest request) {
+        return ResponseEntity.ok(
+                lobService.updateExtensionAttribute(user.getTenantId(), lobId, attrId, request));
+    }
+
+    @DeleteMapping("/{lobId}/attributes/{attrId}")
+    public ResponseEntity<Void> deleteExtensionAttribute(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user,
+            @PathVariable("lobId") Long lobId,
+            @PathVariable("attrId") Long attrId) {
+        lobService.deleteExtensionAttribute(user.getTenantId(), lobId, attrId);
+        return ResponseEntity.noContent().build();
     }
 
     // get /admin/lobs/{lob_code} returns json

@@ -86,7 +86,8 @@ public final class CalculatorVarMigration {
         out.setVarName(in.getVarName() != null && !in.getVarName().isBlank() ? in.getVarName() : code);
         out.setVarKind(varKind);
         out.setVarDataType(in.getVarDataType() != null ? in.getVarDataType() : defaultDataType(varKind));
-        if (varKind == CalcVarKind.CONST) {
+        // COVER — константа из настроек продукта (id франшизы и т.п.); value сохраняем как у CONST
+        if (varKind == CalcVarKind.CONST || varKind == CalcVarKind.COVER) {
             out.setVarValue(in.getVarValue());
         }
         if (varKind == CalcVarKind.COVER || Boolean.TRUE.equals(in.getSystem())) {
