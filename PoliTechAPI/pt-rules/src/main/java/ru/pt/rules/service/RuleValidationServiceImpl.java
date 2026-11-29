@@ -43,10 +43,11 @@ public class RuleValidationServiceImpl implements RuleValidationService {
         }
 
         logger.debug(
-                "Starting rule validation. ruleType={}, tid={}, productCode={}, lobCode={}, tenantCode={}, clientId={}, variableCount={}",
+                "Starting rule validation. ruleType={}, tid={}, productCode={}, packageCode={}, lobCode={}, tenantCode={}, clientId={}, variableCount={}",
                 ruleType,
                 context.getTid(),
                 context.getProductCode(),
+                context.getPackageCode(),
                 context.getLobCode(),
                 context.getTenantCode(),
                 context.getClientId(),
@@ -57,15 +58,20 @@ public class RuleValidationServiceImpl implements RuleValidationService {
                 ? context.getVariables()
                 : Map.of();
 
-        executeLayer(context, ruleType, "PRODUCT", context.getProductCode(), variables, messages);
-        if (context.getLobCode() != null && !context.getLobCode().isBlank()) {
-            executeLayer(context, ruleType, "LOB", context.getLobCode(), variables, messages);
-        }
+        // Единый порядок: TENANT → CLIENT → LOB → PRODUCT → PACKAGE
         if (context.getTenantCode() != null && !context.getTenantCode().isBlank()) {
             executeLayer(context, ruleType, "TENANT", context.getTenantCode(), variables, messages);
         }
         if (context.getClientId() != null && !context.getClientId().isBlank()) {
             executeLayer(context, ruleType, "CLIENT", context.getClientId(), variables, messages);
+        }
+        if (context.getLobCode() != null && !context.getLobCode().isBlank()) {
+            executeLayer(context, ruleType, "LOB", context.getLobCode(), variables, messages);
+        }
+        executeLayer(context, ruleType, "PRODUCT", context.getProductCode(), variables, messages);
+        String packageScopeCode = context.packageScopeCode();
+        if (packageScopeCode != null) {
+            executeLayer(context, ruleType, "PACKAGE", packageScopeCode, variables, messages);
         }
 
         if (messages.isEmpty()) {
@@ -160,7 +166,7 @@ public class RuleValidationServiceImpl implements RuleValidationService {
             return "Макрос has() не включён — пересоберите backend; для varCode используйте сравнение с null/\"\"";
         }
         if (msg.contains("less_int64") || msg.contains("No matching overload")) {
-            return "Ошибка сравнения в CEL: для NUMBER (в т.ч. MAGIC io_age_issue, ph_age_issue) "
+            return "Ошибка сравнения в CEL: для NUMBER (в т.ч. io_age_issue, ph_age_issue) "
                     + "используйте num(\"varCode\") >= 18. "
                     + "Если поле может отсутствовать: num(\"varCode\") == null || num(\"varCode\") >= 18. "
                     + "Не сравнивайте num() со строкой и не используйте голый varCode для pl_premium.";

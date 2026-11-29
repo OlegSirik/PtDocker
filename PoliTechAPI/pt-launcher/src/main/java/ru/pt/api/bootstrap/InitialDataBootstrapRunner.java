@@ -59,8 +59,13 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
             "classpath:bootstrap/CRG/product_CARGO_GENERAL.json"
     );
 
-    private static final String INSURANCE_CONTRACT_SCHEMA =
-            "classpath:bootstrap/Metadata/Insurance_contract.json";
+    /** Мастер-документы и IC: порядок важен (embeddings ссылаются на PARTY/ADDRESS/DOCUMENT). */
+    private static final List<String> CONTRACT_SCHEMA_FILES = List.of(
+            "classpath:bootstrap/Metadata/Address.json",
+            "classpath:bootstrap/Metadata/Document.json",
+            "classpath:bootstrap/Metadata/Party.json",
+            "classpath:bootstrap/Metadata/Insurance_contract.json"
+    );
 
     private final ObjectMapper objectMapper;
     private final ResourceLoader resourceLoader;
@@ -93,9 +98,9 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
     
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        // Схема IC — из JSON (не из V3 INSERT), как продукты/LOB. Сначала sys (tid=1), затем demo.
-        runAsTenant(SYSTEM_TENANT_ID, () -> loadContractSchemaIfMissing(SYSTEM_TENANT_ID, INSURANCE_CONTRACT_SCHEMA));
-        runAsTenant(TENANT_ID, () -> loadContractSchemaIfMissing(TENANT_ID, INSURANCE_CONTRACT_SCHEMA));
+        // Схемы договора / master docs — из JSON (не из SQL INSERT в mt_attribute_def).
+        runAsTenant(SYSTEM_TENANT_ID, () -> loadContractSchemasIfMissing(SYSTEM_TENANT_ID));
+        runAsTenant(TENANT_ID, () -> loadContractSchemasIfMissing(TENANT_ID));
         runAsSystem(() -> {
             loadLobs(LOB_FILES);
             loadProducts(PRODUCT_FILES);
@@ -182,6 +187,12 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
                 quoteJsonFile,
                 policyJsonFile
         );
+    }
+
+    private void loadContractSchemasIfMissing(Long tenantId) {
+        for (String location : CONTRACT_SCHEMA_FILES) {
+            loadContractSchemaIfMissing(tenantId, location);
+        }
     }
 
     /**

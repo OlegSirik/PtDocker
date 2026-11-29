@@ -1,0 +1,172 @@
+{
+  "code": "ADDRESS",
+  "name": "Адрес",
+  "attributes": [
+    {
+      "varDataType": "OBJECT",
+      "varCode": "address",
+      "varName": "Адрес",
+      "varPath": "*",
+      "varType": "OBJECT",
+      "varNr": "1",
+      "isSystem": false,
+      "defaultState": "ENABLED",
+      "children": [
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_typeCode",
+          "varName": "Тип адреса",
+          "varPath": "typeCode",
+          "varType": "IN",
+          "varNr": "1",
+          "isSystem": false,
+          "defaultState": "ENABLED",
+          "varValue": "REGISTRATION",
+          "varList": "addressType"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_countryCode",
+          "varName": "Код страны",
+          "varPath": "countryCode",
+          "varType": "IN",
+          "varNr": "2",
+          "isSystem": false,
+          "defaultState": "ENABLED",
+          "varValue": "RU",
+          "varList": "country2"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_region",
+          "varName": "Регион",
+          "varPath": "region",
+          "varType": "IN",
+          "varNr": "3",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_city",
+          "varName": "Город",
+          "varPath": "city",
+          "varType": "IN",
+          "varNr": "4",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_street",
+          "varName": "Улица",
+          "varPath": "street",
+          "varType": "IN",
+          "varNr": "5",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_house",
+          "varName": "Дом",
+          "varPath": "house",
+          "varType": "IN",
+          "varNr": "6",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_building",
+          "varName": "Строение",
+          "varPath": "building",
+          "varType": "IN",
+          "varNr": "7",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_flat",
+          "varName": "Квартира",
+          "varPath": "flat",
+          "varType": "IN",
+          "varNr": "8",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_room",
+          "varName": "Комната",
+          "varPath": "room",
+          "varType": "IN",
+          "varNr": "9",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_zipCode",
+          "varName": "Индекс",
+          "varPath": "zipCode",
+          "varType": "IN",
+          "varNr": "10",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_kladrId",
+          "varName": "Код КЛАДР",
+          "varPath": "kladrId",
+          "varType": "IN",
+          "varNr": "11",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_fiasId",
+          "varName": "Код ФИАС",
+          "varPath": "fiasId",
+          "varType": "IN",
+          "varNr": "12",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_addressStr",
+          "varName": "Адресная строка",
+          "varPath": "addressStr",
+          "varType": "IN",
+          "varNr": "13",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_addressStrEn",
+          "varName": "Адресная строка (EN)",
+          "varPath": "addressStrEn",
+          "varType": "IN",
+          "varNr": "14",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "addr_ext_id",
+          "varName": "Внешний id",
+          "varPath": "ext_id",
+          "varType": "IN",
+          "varNr": "15",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        }
+      ]
+    }
+  ]
+}

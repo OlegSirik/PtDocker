@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 /**
  * Tolerant read: старый элемент {@code PvVar} / {@code kind} в calculator JSON → {@link CalculatorVar}.
- * Product-only типы (IN/MAGIC/OBJECT/TEXT без cover-кода) отбрасываются.
+ * Product-only типы (IN/OBJECT/TEXT без cover-кода) отбрасываются. Legacy MAGIC тоже.
  */
 public final class CalculatorVarMigration {
 

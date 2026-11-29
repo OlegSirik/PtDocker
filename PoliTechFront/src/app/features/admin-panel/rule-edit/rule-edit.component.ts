@@ -87,7 +87,7 @@ export class RuleEditComponent implements OnInit {
 //    'ISSUANCE',
 //    'RENEWAL',
   ];
-  readonly scopeTypes: RuleScopeType[] = ['PRODUCT', 'LOB', 'TENANT', 'CLIENT'];
+  readonly scopeTypes: RuleScopeType[] = ['PRODUCT', 'PACKAGE', 'LOB', 'TENANT', 'CLIENT'];
 
   ngOnInit(): void {
     this.loadLlmStatus();
@@ -219,7 +219,22 @@ export class RuleEditComponent implements OnInit {
       return;
     }
 
-    this.resolveProductLlmContext(scopeCode).subscribe({
+    // PRODUCT: scopeCode = productCode; PACKAGE: productCode/packageCode
+    const productCode =
+      this.rule.scopeType === 'PACKAGE'
+        ? this.productCodeFromPackageScope(scopeCode)
+        : scopeCode;
+    if (!productCode) {
+      this.askingLlm = false;
+      this.snack.open(
+        'Для PACKAGE укажите scope code как productCode/packageCode',
+        'OK',
+        { duration: 4000 },
+      );
+      return;
+    }
+
+    this.resolveProductLlmContext(productCode).subscribe({
       next: (ctx) => {
         if (!ctx) {
           return;
@@ -237,6 +252,15 @@ export class RuleEditComponent implements OnInit {
         this.snack.open('Не удалось подготовить контекст для LLM', 'OK', { duration: 3000 });
       },
     });
+  }
+
+  /** PACKAGE scopeCode = "{productCode}/{packageCode}" → productCode */
+  private productCodeFromPackageScope(scopeCode: string): string | null {
+    const slash = scopeCode.indexOf('/');
+    if (slash <= 0 || slash === scopeCode.length - 1) {
+      return null;
+    }
+    return scopeCode.slice(0, slash).trim() || null;
   }
 
   private resolveProductLlmContext(
@@ -322,7 +346,10 @@ export class RuleEditComponent implements OnInit {
       return;
     }
 
-    if (contextScopeType === 'PRODUCT' && this.contextProductId) {
+    if (
+      (contextScopeType === 'PRODUCT' || contextScopeType === 'PACKAGE') &&
+      this.contextProductId
+    ) {
       const queryParams: Record<string, string> = {};
       if (this.contextTab) {
         queryParams['tab'] = this.contextTab;

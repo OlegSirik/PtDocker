@@ -98,3 +98,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM acc_account_logins
     WHERE tid = 10 AND user_login = 'demo' AND account_id = 16
 );
+
+
+INSERT INTO pt_insurance_company VALUES (112, 1, 'sk', 'SK', 'active', '{}', 'ACTIVE', '2026-04-06 14:59:36.107812', '2026-04-06 14:59:36.107812');
+

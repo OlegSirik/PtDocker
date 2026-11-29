@@ -1,8 +1,9 @@
 {
   "code": "INSURANCE_CONTRACT",
-  "name": "Договор страхования",
+  "name": "INSURANCE_CONTRACT",
   "attributes": [
     {
+      "system": true,
       "varDataType": "OBJECT",
       "varCode": "policy",
       "varName": "Договор страхования",
@@ -13,36 +14,18 @@
       "defaultState": "ENABLED",
       "children": [
         {
-          "varDataType": "STRING",
-          "varCode": "pl_id",
-          "varName": "ID договора",
-          "varPath": "id",
-          "varType": "VAR",
-          "varNr": "1",
-          "isSystem": true,
-          "defaultState": "DISABLED"
-        },
-        {
-          "varDataType": "STRING",
-          "varCode": "pl_publicId",
-          "varName": "UID договора",
-          "varPath": "publicId",
-          "varType": "VAR",
-          "varNr": "1",
-          "isSystem": true,
-          "defaultState": "DISABLED"
-        },
-        {
+          "system": true,
           "varDataType": "STRING",
           "varCode": "pl_productCode",
           "varName": "Код продукта",
           "varPath": "productCode",
           "varType": "IN",
-          "varNr": "2",
+          "varNr": "1",
           "isSystem": true,
           "defaultState": "ENABLED"
         },
         {
+          "system": true,
           "varDataType": "STRING",
           "varCode": "pl_productName",
           "varName": "Название продукта",
@@ -50,9 +33,10 @@
           "varType": "VAR",
           "varNr": "2",
           "isSystem": true,
-          "defaultState": "DISABLED"
+          "defaultState": "ENABLED"
         },
         {
+          "system": true,
           "varDataType": "STRING",
           "varCode": "pl_policyNumber",
           "varName": "Номер договора",
@@ -60,172 +44,212 @@
           "varType": "VAR",
           "varNr": "5",
           "isSystem": true,
-          "defaultState": "DISABLED"
-        },
-        {
-          "varDataType": "STRING",
-          "varCode": "pl_startDate",
-          "varName": "Дата начала действия договора",
-          "varPath": "startDate",
-          "varType": "IN",
-          "varNr": "5",
-          "isSystem": true,
           "defaultState": "ENABLED"
         },
         {
-          "varDataType": "STRING",
-          "varCode": "pl_endDate",
-          "varName": "Дата окончания договора",
-          "varPath": "endDate",
-          "varType": "IN",
-          "varNr": "6",
-          "isSystem": true,
-          "defaultState": "ENABLED"
-        },
-        {
-          "varDataType": "STRING",
-          "varCode": "pl_issueDate",
-          "varName": "Дата выпуска договора",
-          "varPath": "issueDate",
-          "varType": "IN",
-          "varNr": "10",
-          "isSystem": true,
-          "defaultState": "ENABLED"
-        },
-        {
-          "varDataType": "STRING",
-          "varCode": "pl_installmentType",
-          "varName": "Периодичность оплаты",
-          "varPath": "installmentType",
-          "varType": "IN",
-          "varNr": "10",
-          "varList": "installmentType",
-          "isSystem": true,
-          "defaultState": "ENABLED"
-        },
-        {
-          "varDataType": "STRING",
-          "varCode": "pl_waitingPeriod",
-          "varName": "Период охлаждения",
-          "varPath": "waitingPeriod",
-          "varType": "IN",
-          "varNr": "11",
-          "isSystem": true,
-          "defaultState": "ENABLED"
-        },
-        {
-          "varDataType": "STRING",
-          "varCode": "pl_policyTerm",
-          "varName": "Срок страхования",
-          "varPath": "policyTerm",
-          "varType": "IN",
-          "varNr": "12",
-          "isSystem": true,
-          "defaultState": "ENABLED"
-        },
-        {
-          "varDataType": "STRING",
-          "varCode": "pl_currencyCode",
-          "varName": "Валюта договора",
-          "varPath": "currencyCode",
-          "varType": "IN",
-          "varNr": "20",
-          "varList": "currencyCode",
-          "isSystem": true,
-          "defaultState": "DISABLED"
-        },
-        {
-          "varDataType": "NUMBER",
-          "varCode": "pl_premiumCur",
-          "varName": "Премия в валюте договора (не рубли )",
-          "varPath": "premiumCur",
-          "varType": "VAR",
-          "varNr": "20",
-          "isSystem": true,
-          "defaultState": "DISABLED"
-        },
-        {
-          "varDataType": "NUMBER",
-          "varCode": "pl_currencyRate",
-          "varName": "Курс на дату расчета премии",
-          "varPath": "currencyRate",
-          "varType": "VAR",
-          "varNr": "25",
-          "isSystem": true,
-          "defaultState": "DISABLED"
-        },
-        {
-          "varDataType": "NUMBER",
-          "varCode": "pl_premium",
-          "varName": "Премия по договору",
-          "varPath": "premium",
-          "varType": "VAR",
-          "varNr": "32",
-          "isSystem": true,
-          "defaultState": "DISABLED"
-        },
-        {
-          "varDataType": "STRING",
-          "varCode": "pl_paymentDate",
-          "varName": "Дата оплаты",
-          "varPath": "paymentDate",
-          "varType": "IN",
-          "varNr": "125",
-          "isSystem": true,
-          "defaultState": "DISABLED"
-        },
-        {
+          "system": true,
           "varDataType": "OBJECT",
-          "varCode": "pl_attr",
-          "varName": "Дополнительные параметры договора",
-          "varPath": "attributes",
+          "varCode": "grp_dates",
+          "varName": "Даты договора",
           "varType": "OBJECT",
-          "varNr": "450",
+          "varNr": "100",
           "isSystem": true,
           "defaultState": "ENABLED",
-          "children": []
+          "children": [
+            {
+              "system": true,
+              "varDataType": "STRING",
+              "varCode": "pl_issueDate",
+              "varName": "Дата выпуска договора",
+              "varPath": "issueDate",
+              "varType": "IN",
+              "varNr": "10",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "STRING",
+              "varCode": "pl_startDate",
+              "varName": "Дата начала действия договора",
+              "varPath": "startDate",
+              "varType": "IN",
+              "varNr": "23",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "STRING",
+              "varCode": "pl_endDate",
+              "varName": "Дата окончания договора",
+              "varPath": "endDate",
+              "varType": "IN",
+              "varNr": "29",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "STRING",
+              "varCode": "pl_paymentDate",
+              "varName": "Дата оплаты",
+              "varPath": "paymentDate",
+              "varType": "IN",
+              "varNr": "125",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "NUMBER",
+              "varCode": "pl_termMonths",
+              "varName": "Срок полиса в месяцах",
+              "varPath": "termMonths",
+              "varType": "VAR",
+              "varNr": "143",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "NUMBER",
+              "varCode": "pl_termDays",
+              "varName": "Срок полиса в днях",
+              "varPath": "termDays",
+              "varType": "VAR",
+              "varNr": "144",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "NUMBER",
+              "varCode": "pl_TermYears",
+              "varName": "Срок полиса в годах",
+              "varPath": "termYears",
+              "varType": "VAR",
+              "varNr": "145",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "NUMBER",
+              "varCode": "pl_waitingPeriod",
+              "varName": "Период ожидания",
+              "varPath": "waitingPeriod",
+              "varType": "IN",
+              "varNr": "146",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "NUMBER",
+              "varCode": "pl_policyTerm",
+              "varName": "Срок страхования полных лет",
+              "varPath": "policyTerm",
+              "varType": "IN",
+              "varNr": "147",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            }
+          ]
         },
         {
-          "varDataType": "NUMBER",
-          "varCode": "gross_up_factor",
-          "varName": "Gross_up_factor 1/(1-kv)",
-          "varPath": "null",
-          "varType": "MAGIC",
-          "varNr": "138",
-          "isSystem": false,
-          "defaultState": "DISABLED"
-        },
-        {
-          "varDataType": "NUMBER",
-          "varCode": "pl_TermMonths",
-          "varName": "Срок полиса в месяцах",
-          "varPath": "null",
-          "varType": "MAGIC",
-          "varNr": "143",
+          "system": true,
+          "varDataType": "OBJECT",
+          "varCode": "grp_premium",
+          "varName": "Премия по договору",
+          "varType": "OBJECT",
+          "varNr": "200",
           "isSystem": true,
-          "defaultState": "ENABLED"
+          "defaultState": "ENABLED",
+          "children": [
+            {
+              "system": true,
+              "varDataType": "STRING",
+              "varCode": "pl_currencyCode",
+              "varName": "Валюта договора",
+              "varPath": "currencyCode",
+              "varType": "IN",
+              "varNr": "0",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "NUMBER",
+              "varCode": "pl_premiumCur",
+              "varName": "Премия в валюте договора (не рубли )",
+              "varPath": "premiumCur",
+              "varType": "VAR",
+              "varNr": "20",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "NUMBER",
+              "varCode": "pl_currencyRate",
+              "varName": "Курс на дату расчета премии",
+              "varPath": "currencyRate",
+              "varType": "VAR",
+              "varNr": "25",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            }
+          ]
         },
         {
-          "varDataType": "NUMBER",
-          "varCode": "pl_TermDays",
-          "varName": "Срок полиса в днях",
-          "varPath": "null",
-          "varType": "MAGIC",
-          "varNr": "144",
+          "system": true,
+          "varDataType": "OBJECT",
+          "varCode": "grp_payments",
+          "varName": "Оплата договора",
+          "varType": "OBJECT",
+          "varNr": "300",
           "isSystem": true,
-          "defaultState": "DISABLED"
+          "defaultState": "ENABLED",
+          "children": [
+            {
+              "system": true,
+              "varDataType": "STRING",
+              "varCode": "pl_installmentType",
+              "varName": "Периодичность оплаты",
+              "varPath": "installmentType",
+              "varType": "IN",
+              "varNr": "10",
+              "varList": "installmentType",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": true,
+              "varDataType": "NUMBER",
+              "varCode": "pl_premium",
+              "varName": "Премия по договору",
+              "varPath": "premium",
+              "varType": "VAR",
+              "varNr": "32",
+              "isSystem": true,
+              "defaultState": "ENABLED"
+            }
+          ]
         },
         {
+          "system": true,
           "varDataType": "OBJECT",
           "varCode": "commission",
           "varName": "Агентская комиссия",
           "varPath": "commission",
           "varType": "OBJECT",
-          "varNr": "1100",
+          "varNr": "400",
           "isSystem": true,
           "defaultState": "ENABLED",
           "children": [
             {
+              "system": true,
               "varDataType": "NUMBER",
               "varCode": "pl_commRate",
               "varName": "Процент кв по договору",
@@ -233,9 +257,10 @@
               "varType": "VAR",
               "varNr": "1",
               "isSystem": true,
-              "defaultState": "DISABLED"
+              "defaultState": "ENABLED"
             },
             {
+              "system": true,
               "varDataType": "NUMBER",
               "varCode": "pl_commission",
               "varName": "Комиссия по договору",
@@ -243,9 +268,10 @@
               "varType": "VAR",
               "varNr": "2",
               "isSystem": true,
-              "defaultState": "DISABLED"
+              "defaultState": "ENABLED"
             },
             {
+              "system": true,
               "varDataType": "NUMBER",
               "varCode": "pl_reqCommDiscount",
               "varName": "Запрошенная скидка за счет комиссии",
@@ -256,6 +282,7 @@
               "defaultState": "ENABLED"
             },
             {
+              "system": true,
               "varDataType": "NUMBER",
               "varCode": "pl_reqCommRate",
               "varName": "Запрошенный размер комиссии",
@@ -264,20 +291,34 @@
               "varNr": "4",
               "isSystem": true,
               "defaultState": "ENABLED"
+            },
+            {
+              "system": false,
+              "varDataType": "NUMBER",
+              "varCode": "gross_up_factor",
+              "varName": "Gross_up_factor 1/(1-kv)",
+              "varPath": "null",
+              "varType": "MAGIC",
+              "varNr": "138",
+              "isSystem": false,
+              "defaultState": "ENABLED"
             }
           ]
         },
         {
+          "system": true,
           "varDataType": "OBJECT",
           "varCode": "insurer",
           "varName": "Страховщик",
           "varPath": "insurer",
           "varType": "OBJECT",
-          "varNr": "1200",
+          "varNr": "1000",
           "isSystem": true,
-          "defaultState": "DISABLED",
+          "defaultState": "ENABLED",
+          "masterDocumentId": "PARTY",
           "children": [
             {
+              "system": true,
               "varDataType": "STRING",
               "varCode": "ic_code",
               "varName": "код СК",
@@ -285,9 +326,10 @@
               "varType": "VAR",
               "varNr": "1",
               "isSystem": true,
-              "defaultState": "DISABLED"
+              "defaultState": "ENABLED"
             },
             {
+              "system": true,
               "varDataType": "STRING",
               "varCode": "ic_name",
               "varName": "название СК",
@@ -295,9 +337,10 @@
               "varType": "VAR",
               "varNr": "2",
               "isSystem": true,
-              "defaultState": "DISABLED"
+              "defaultState": "ENABLED"
             },
             {
+              "system": true,
               "varDataType": "STRING",
               "varCode": "ic_representative",
               "varName": "Представитель, кто подписывает",
@@ -305,9 +348,10 @@
               "varType": "VAR",
               "varNr": "10",
               "isSystem": true,
-              "defaultState": "DISABLED"
+              "defaultState": "ENABLED"
             },
             {
+              "system": true,
               "varDataType": "STRING",
               "varCode": "ic_displayName",
               "varName": "Строка для страхового договора",
@@ -315,22 +359,24 @@
               "varType": "VAR",
               "varNr": "12",
               "isSystem": true,
-              "defaultState": "DISABLED"
+              "defaultState": "ENABLED"
             }
-          ],
-          "masterDocumentId": "PARTY"
+          ]
         },
         {
+          "system": false,
           "varDataType": "OBJECT",
           "varCode": "policyHolder",
           "varName": "Страхователь",
           "varPath": "policyHolder",
           "varType": "OBJECT",
-          "varNr": "1300",
+          "varNr": "2000",
           "isSystem": false,
           "defaultState": "ENABLED",
+          "masterDocumentId": "PARTY",
           "children": [
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "ph_person",
               "varName": "Физ.лицо",
@@ -339,8 +385,10 @@
               "varNr": "10",
               "isSystem": false,
               "defaultState": "ENABLED",
+              "masterDocumentId": "PARTY",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_firstName",
                   "varName": "Страхователь.имя",
@@ -351,6 +399,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_lastName",
                   "varName": "Страхователь.фамилия",
@@ -361,6 +410,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_middleName",
                   "varName": "Страхователь.отчество",
@@ -371,6 +421,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_birthDate",
                   "varName": "Страхователь.дата рождения",
@@ -381,6 +432,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_fullName",
                   "varName": "Страхователь.полное фио",
@@ -391,6 +443,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_fullNameEn",
                   "varName": "Страхователь.полное фио англ",
@@ -401,6 +454,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_birthPlace",
                   "varName": "Страхователь.место рождения",
@@ -411,6 +465,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_citizenship",
                   "varName": "Страхователь.гражданство",
@@ -423,6 +478,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_gender",
                   "varName": "Пол",
@@ -431,9 +487,10 @@
                   "varNr": "18",
                   "varList": "gender",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_familyState",
                   "varName": "Страхователь.семейное положение",
@@ -446,6 +503,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_isPublicOfficial",
                   "varName": "Страхователь.признак пдл",
@@ -457,6 +515,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_isResident",
                   "varName": "Страхователь.резидент рф",
@@ -469,6 +528,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_ext_id",
                   "varName": "Страхователь.внешний id",
@@ -479,16 +539,18 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "ph_age_end",
                   "varName": "Страхователь.возраст на дату окончания договора",
-                  "varPath": "null",
-                  "varType": "MAGIC",
+                  "varPath": "policyHolder.person.ageAtIssueDate",
+                  "varType": "VAR",
                   "varNr": "141",
                   "isSystem": false,
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "ph_age_issue",
                   "varName": "Страхователь.возраст на дату выпуска договора",
@@ -498,10 +560,10 @@
                   "isSystem": false,
                   "defaultState": "DISABLED"
                 }
-              ],
-              "masterDocumentId": "PARTY"
+              ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "ph_contacts",
               "varName": "Контакты",
@@ -512,6 +574,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_phone",
                   "varName": "Страхователь.телефон",
@@ -522,6 +585,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_email",
                   "varName": "Страхователь.email",
@@ -534,6 +598,7 @@
               ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "ph_organization",
               "varName": "Юр.лицо",
@@ -542,8 +607,10 @@
               "varNr": "12",
               "isSystem": false,
               "defaultState": "ENABLED",
+              "masterDocumentId": "PARTY",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_country",
                   "varName": "Страхователь.код страны регистрации",
@@ -552,9 +619,10 @@
                   "varNr": "35",
                   "varList": "country2",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_inn",
                   "varName": "Страхователь.инн юр.лица",
@@ -565,6 +633,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_fullName",
                   "varName": "Страхователь.полное наименование юр.лица",
@@ -575,6 +644,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_fullNameEn",
                   "varName": "Страхователь.полное наименование  юр.лица англ",
@@ -582,9 +652,10 @@
                   "varType": "IN",
                   "varNr": "38",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_shortName",
                   "varName": "Страхователь.краткое наименование юр.лица",
@@ -592,9 +663,10 @@
                   "varType": "IN",
                   "varNr": "39",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_legalForm",
                   "varName": "Страхователь.организационно-правовая форма",
@@ -602,9 +674,10 @@
                   "varType": "IN",
                   "varNr": "40",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_kpp",
                   "varName": "Страхователь.кпп",
@@ -612,9 +685,10 @@
                   "varType": "IN",
                   "varNr": "41",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_ogrn",
                   "varName": "Страхователь.огрн",
@@ -622,9 +696,10 @@
                   "varType": "IN",
                   "varNr": "42",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_okpo",
                   "varName": "Страхователь.окпо",
@@ -632,9 +707,10 @@
                   "varType": "IN",
                   "varNr": "43",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_bic",
                   "varName": "Страхователь.бик",
@@ -642,9 +718,10 @@
                   "varType": "IN",
                   "varNr": "44",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_isResident",
                   "varName": "Страхователь.резидент рф юр.лица",
@@ -654,9 +731,10 @@
                   "varNr": "45",
                   "varList": "yesNo",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_group",
                   "varName": "Страхователь.gруппа страхователя юл",
@@ -664,9 +742,10 @@
                   "varType": "IN",
                   "varNr": "46",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_ext_id",
                   "varName": "Страхователь.внешний id (юрик)",
@@ -674,9 +753,10 @@
                   "varType": "IN",
                   "varNr": "47",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_org_nciCode",
                   "varName": "Страхователь.нси код",
@@ -684,12 +764,12 @@
                   "varType": "IN",
                   "varNr": "48",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 }
-              ],
-              "masterDocumentId": "PARTY"
+              ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "ph_identifiers",
               "varName": "Документ",
@@ -698,8 +778,10 @@
               "varNr": "13",
               "isSystem": false,
               "defaultState": "ENABLED",
+              "masterDocumentId": "DOCUMENT",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_doc_typeCode",
                   "varName": "Ph.документ.код типа документа",
@@ -711,6 +793,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_doc_serial",
                   "varName": "Ph.документ.серия документа",
@@ -718,9 +801,10 @@
                   "varType": "IN",
                   "varNr": "57",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_doc_number",
                   "varName": "Ph.документ.номер документа",
@@ -731,6 +815,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_doc_dateIssue",
                   "varName": "Ph.документ.дата выдачи",
@@ -741,6 +826,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_doc_validUntil",
                   "varName": "Ph.документ.действительно до",
@@ -748,9 +834,10 @@
                   "varType": "IN",
                   "varNr": "64",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_doc_whom",
                   "varName": "Ph.документ.кем выдан",
@@ -758,9 +845,10 @@
                   "varType": "IN",
                   "varNr": "65",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_doc_divisionCode",
                   "varName": "Ph.документ.код подразделения",
@@ -768,9 +856,10 @@
                   "varType": "IN",
                   "varNr": "67",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_doc_ext_id",
                   "varName": "Ph.документ.внешний id",
@@ -778,9 +867,10 @@
                   "varType": "IN",
                   "varNr": "70",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_doc_countryCode",
                   "varName": "Ph.документ.страна выдачи документа",
@@ -790,12 +880,12 @@
                   "varNr": "72",
                   "varList": "country2",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 }
-              ],
-              "masterDocumentId": "DOCUMENT"
+              ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "ph_addresses",
               "varName": "Адрес",
@@ -804,8 +894,10 @@
               "varNr": "14",
               "isSystem": false,
               "defaultState": "ENABLED",
+              "masterDocumentId": "ADDRESS",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_typeCode",
                   "varName": "Ph.адрес.тип адреса",
@@ -818,6 +910,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_countryCode",
                   "varName": "Ph.адрес.код страны",
@@ -830,6 +923,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_region",
                   "varName": "Ph.адрес.регион",
@@ -840,6 +934,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_city",
                   "varName": "Ph.адрес.город",
@@ -850,6 +945,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_street",
                   "varName": "Ph.адрес.улица",
@@ -860,6 +956,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_house",
                   "varName": "Ph.адрес.дом",
@@ -870,6 +967,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_building",
                   "varName": "Ph.адрес.строение",
@@ -880,6 +978,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_flat",
                   "varName": "Ph.адрес.квартира",
@@ -890,6 +989,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_room",
                   "varName": "Ph.адрес.комната",
@@ -900,6 +1000,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_zipCode",
                   "varName": "Ph.адрес.индекс",
@@ -910,6 +1011,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_kladrId",
                   "varName": "Ph.адрес.код кладр",
@@ -920,6 +1022,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_fiasId",
                   "varName": "Ph.адрес.код фиас",
@@ -930,6 +1033,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_addressStr",
                   "varName": "Ph.адрес.адресная строка",
@@ -940,6 +1044,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_addressStrEn",
                   "varName": "Ph.адрес.адресная строка англ",
@@ -950,6 +1055,7 @@
                   "defaultState": "DISABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "ph_addr_ext_id",
                   "varName": "Ph.адрес.внешний id",
@@ -959,107 +1065,23 @@
                   "isSystem": false,
                   "defaultState": "DISABLED"
                 }
-              ],
-              "masterDocumentId": "ADDRESS"
+              ]
             }
-          ],
-          "masterDocumentId": "PARTY"
+          ]
         },
         {
+          "system": false,
           "varDataType": "OBJECT",
           "varCode": "insuredObject",
           "varName": "Объект страхования",
           "varPath": "insuredObjects[0]",
           "varType": "OBJECT",
-          "varNr": "1400",
+          "varNr": "3000",
           "isSystem": false,
           "defaultState": "ENABLED",
           "children": [
             {
-              "varDataType": "OBJECT",
-              "varCode": "io_attr",
-              "varName": "Дополнительные параметры объекта",
-              "varPath": "insuredObjects[0].attributes",
-              "varType": "OBJECT",
-              "varNr": "20",
-              "isSystem": false,
-              "defaultState": "ENABLED",
-              "children": []
-            },
-            {
-              "varDataType": "OBJECT",
-              "varCode": "io_animal",
-              "varName": "Животное",
-              "varPath": "insuredObjects[0].animal",
-              "varType": "OBJECT",
-              "varNr": "0",
-              "isSystem": false,
-              "defaultState": "ENABLED",
-              "children": [
-                {
-                  "varDataType": "STRING",
-                  "varCode": "io_animal_typeCode",
-                  "varName": "Тип животного",
-                  "varPath": "insuredObjects[0].animal.typeCode",
-                  "varType": "IN",
-                  "varNr": "0",
-                  "varList": "animalType",
-                  "isSystem": false,
-                  "defaultState": "ENABLED"
-                },
-                {
-                  "varDataType": "STRING",
-                  "varCode": "io_animal_breed",
-                  "varName": "Порода",
-                  "varPath": "insuredObjects[0].animal.breed",
-                  "varType": "IN",
-                  "varNr": "0",
-                  "isSystem": false,
-                  "defaultState": "ENABLED"
-                },
-                {
-                  "varDataType": "STRING",
-                  "varCode": "io_animal_name",
-                  "varName": "Кличка",
-                  "varPath": "insuredObjects[0].animal.name",
-                  "varType": "IN",
-                  "varNr": "0",
-                  "isSystem": false,
-                  "defaultState": "ENABLED"
-                },
-                {
-                  "varDataType": "NUMBER",
-                  "varCode": "io_animal_cost",
-                  "varName": "Стоимость",
-                  "varPath": "insuredObjects[0].animal.cost",
-                  "varType": "IN",
-                  "varNr": "0",
-                  "isSystem": false,
-                  "defaultState": "ENABLED"
-                },
-                {
-                  "varDataType": "NUMBER",
-                  "varCode": "io_animal_age",
-                  "varName": "Возраст",
-                  "varPath": "insuredObjects[0].animal.age",
-                  "varType": "IN",
-                  "varNr": "0",
-                  "isSystem": false,
-                  "defaultState": "ENABLED"
-                },
-                {
-                  "varDataType": "STRING",
-                  "varCode": "io_animal_chipNumber",
-                  "varName": "Уникальный номер чипа",
-                  "varPath": "insuredObjects[0].animal.chipNumber",
-                  "varType": "IN",
-                  "varNr": "0",
-                  "isSystem": false,
-                  "defaultState": "ENABLED"
-                }
-              ]
-            },
-            {
+              "system": false,
               "varDataType": "STRING",
               "varCode": "io_packageCode",
               "varName": "Код пакета",
@@ -1071,6 +1093,7 @@
               "defaultState": "ENABLED"
             },
             {
+              "system": false,
               "varDataType": "NUMBER",
               "varCode": "io_sumInsured",
               "varName": "Страховая сумма объекта страхования",
@@ -1082,6 +1105,7 @@
               "defaultState": "ENABLED"
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_person",
               "varName": "Физ.лицо",
@@ -1090,8 +1114,10 @@
               "varNr": "20",
               "isSystem": false,
               "defaultState": "ENABLED",
+              "masterDocumentId": "PARTY",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_firstName",
                   "varName": "Застрахованный.имя",
@@ -1102,6 +1128,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_lastName",
                   "varName": "Застрахованный.фамилия",
@@ -1112,6 +1139,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_middleName",
                   "varName": "Застрахованный.отчество",
@@ -1122,6 +1150,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_birthDate",
                   "varName": "Застрахованный.дата рождения",
@@ -1132,6 +1161,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_fullName",
                   "varName": "Застрахованный.полное фио",
@@ -1139,9 +1169,10 @@
                   "varType": "IN",
                   "varNr": "10",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_fullNameEn",
                   "varName": "Застрахованный.полное фио англ",
@@ -1149,9 +1180,10 @@
                   "varType": "IN",
                   "varNr": "11",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_birthPlace",
                   "varName": "Застрахованный.место рождения",
@@ -1159,9 +1191,10 @@
                   "varType": "IN",
                   "varNr": "14",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_citizenship",
                   "varName": "Застрахованный.гражданство",
@@ -1171,9 +1204,10 @@
                   "varNr": "15",
                   "varList": "country2",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_gender",
                   "varName": "Застрахованный.пол",
@@ -1182,9 +1216,10 @@
                   "varNr": "17",
                   "varList": "gender",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_familyState",
                   "varName": "Застрахованный.семейное положение",
@@ -1194,9 +1229,10 @@
                   "varNr": "21",
                   "varList": "familyState",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_isPublicOfficial",
                   "varName": "Застрахованный.признак пдл",
@@ -1205,9 +1241,10 @@
                   "varNr": "25",
                   "varList": "yesNo",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_isResident",
                   "varName": "Застрахованный.резидент рф",
@@ -1217,9 +1254,10 @@
                   "varNr": "27",
                   "varList": "yesNo",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_ext_id",
                   "varName": "Застрахованный.внешний id",
@@ -1227,32 +1265,34 @@
                   "varType": "IN",
                   "varNr": "33",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_age_issue",
                   "varName": "Возраст застрахованного на дату выпуска полиса",
-                  "varPath": "null",
-                  "varType": "MAGIC",
+                  "varPath": "insuredObjects[0].person.ageAtIssueDate",
+                  "varType": "VAR",
                   "varNr": "139",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_age_end",
                   "varName": "Возраст застрахованного на дату окончания полиса",
-                  "varPath": "null",
-                  "varType": "MAGIC",
+                  "varPath": "insuredObjects[0].person.ageAtEndDate",
+                  "varType": "VAR",
                   "varNr": "140",
                   "isSystem": false,
-                  "defaultState": "DISABLED"
+                  "defaultState": "ENABLED"
                 }
-              ],
-              "masterDocumentId": "PARTY"
+              ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_contacts",
               "varName": "Контакты",
@@ -1263,6 +1303,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_phone",
                   "varName": "Застрахованный.телефон",
@@ -1273,6 +1314,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_email",
                   "varName": "Застрахованный.email",
@@ -1285,6 +1327,7 @@
               ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_organization",
               "varName": "Юр.лицо",
@@ -1296,6 +1339,7 @@
               "masterDocumentId": "PARTY"
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_identifier",
               "varName": "Документ основной",
@@ -1304,8 +1348,10 @@
               "varNr": "23",
               "isSystem": false,
               "defaultState": "ENABLED",
+              "masterDocumentId": "DOCUMENT",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_doc_typeCode",
                   "varName": "io.документ.код типа документа",
@@ -1317,6 +1363,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_doc_serial",
                   "varName": "io.документ.серия документа",
@@ -1327,6 +1374,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_doc_number",
                   "varName": "io.документ.номер документа",
@@ -1337,6 +1385,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_doc_dateIssue",
                   "varName": "io.документ.дата выдачи",
@@ -1347,6 +1396,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_doc_validUntil",
                   "varName": "io.документ.действительно до",
@@ -1357,6 +1407,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_doc_whom",
                   "varName": "io.документ.кем выдан",
@@ -1367,6 +1418,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_doc_divisionCode",
                   "varName": "io.документ.код подразделения",
@@ -1377,6 +1429,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_doc_ext_id",
                   "varName": "io.документ.внешний id",
@@ -1387,6 +1440,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_doc_countryCode",
                   "varName": "io.документ.страна выдачи документа",
@@ -1398,10 +1452,10 @@
                   "isSystem": false,
                   "defaultState": "ENABLED"
                 }
-              ],
-              "masterDocumentId": "DOCUMENT"
+              ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_address",
               "varName": "Адрес основной",
@@ -1410,8 +1464,10 @@
               "varNr": "24",
               "isSystem": false,
               "defaultState": "ENABLED",
+              "masterDocumentId": "ADDRESS",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_typeCode",
                   "varName": "Io.адрес.тип адреса",
@@ -1424,6 +1480,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_countryCode",
                   "varName": "Io.адрес.код страны",
@@ -1436,6 +1493,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_region",
                   "varName": "Io.адрес.регион",
@@ -1446,6 +1504,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_city",
                   "varName": "Io.адрес.город",
@@ -1456,6 +1515,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_street",
                   "varName": "Io.адрес.улица",
@@ -1466,6 +1526,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_house",
                   "varName": "Io.адрес.дом",
@@ -1476,6 +1537,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_building",
                   "varName": "Io.адрес.строение",
@@ -1486,6 +1548,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_flat",
                   "varName": "Io.адрес.квартира",
@@ -1496,6 +1559,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_room",
                   "varName": "Io.адрес.комната",
@@ -1506,6 +1570,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_zipCode",
                   "varName": "Io.адрес.индекс",
@@ -1516,6 +1581,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_kladrId",
                   "varName": "Io.адрес.код кладр",
@@ -1526,6 +1592,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_fiasId",
                   "varName": "Io.адрес.код фиас",
@@ -1536,6 +1603,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_addressStr",
                   "varName": "Io.адрес.адресная строка",
@@ -1546,6 +1614,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_addressStrEn",
                   "varName": "Io.адрес.адресная строка англ",
@@ -1556,6 +1625,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_addr_ext_id",
                   "varName": "Io.адрес.внешний id",
@@ -1565,10 +1635,10 @@
                   "isSystem": false,
                   "defaultState": "ENABLED"
                 }
-              ],
-              "masterDocumentId": "ADDRESS"
+              ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_device",
               "varName": "Электронное устройство",
@@ -1579,6 +1649,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_name",
                   "varName": "Застрахованное ус-во. название",
@@ -1590,6 +1661,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_typeCode",
                   "varName": "Застрахованное ус-во. код типа",
@@ -1602,6 +1674,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_tradeMark",
                   "varName": "Застрахованное ус-во. торговая марка",
@@ -1613,6 +1686,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_model",
                   "varName": "Застрахованное ус-во. модель",
@@ -1624,6 +1698,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_serialNr",
                   "varName": "Застрахованное ус-во. серийный номер",
@@ -1635,6 +1710,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_licenseKey",
                   "varName": "Застрахованное ус-во. ключ лицензии",
@@ -1646,6 +1722,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_imei",
                   "varName": "Застрахованное ус-во. imei",
@@ -1657,6 +1734,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_osVersion",
                   "varName": "Застрахованное ус-во. версия ос",
@@ -1668,6 +1746,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_osName",
                   "varName": "Застрахованное ус-во. название ос",
@@ -1679,6 +1758,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_device_countryCode",
                   "varName": "Застрахованное ус-во. код страны",
@@ -1691,6 +1771,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_device_devicePrice",
                   "varName": "Застрахованное ус-во. цена",
@@ -1704,6 +1785,7 @@
               ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_property",
               "varName": "Недвижимость",
@@ -1714,6 +1796,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_propertyTypeCode",
                   "varName": "Имущество.тип имущества код",
@@ -1724,6 +1807,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cadastrNr",
                   "varName": "Имущество.кадастровый номер",
@@ -1735,6 +1819,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_wallsMaterial",
                   "varName": "Имущество.материал стен",
@@ -1746,6 +1831,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_wallsMaterialOther",
                   "varName": "Имущество.материал стен другой",
@@ -1757,6 +1843,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_ceilingMaterial",
                   "varName": "Имущество.материал перекрытий",
@@ -1768,6 +1855,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_ceilingMaterialOther",
                   "varName": "Имущество.материал перекрытий другой",
@@ -1779,6 +1867,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_constructionYear",
                   "varName": "Имущество.год постройки",
@@ -1789,6 +1878,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_repairYear",
                   "varName": "Имущество.год ремонта",
@@ -1799,6 +1889,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_buildingArea",
                   "varName": "Имущество.площадь здания",
@@ -1810,6 +1901,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_landArea",
                   "varName": "Имущество.площадь участка",
@@ -1821,6 +1913,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_buildingValue",
                   "varName": "Имущество.стоимость здания",
@@ -1832,6 +1925,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_wearCoefficient",
                   "varName": "Имущество.коэффициент износа",
@@ -1843,6 +1937,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_numberOfFloors",
                   "varName": "Имущество.количество этажей",
@@ -1854,6 +1949,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_propertyLocation",
                   "varName": "Имущество.расположение имущества",
@@ -1865,6 +1961,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_isNewBuilding",
                   "varName": "Имущество.новостройка",
@@ -1875,6 +1972,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_propertyValue",
                   "varName": "Имущество.стоимость имущества",
@@ -1886,6 +1984,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_commissioningDate",
                   "varName": "Имущество.дата ввода в эксплуатацию",
@@ -1896,6 +1995,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_floor",
                   "varName": "Имущество.этаж",
@@ -1909,6 +2009,7 @@
               ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_travelSegments",
               "varName": "Сегмент авиаперевозки",
@@ -1919,6 +2020,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_ticketPrice",
                   "varName": "Стоимость билета",
@@ -1929,6 +2031,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_legs",
                   "varName": "Количество перелетов",
@@ -1939,6 +2042,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_ticketNr",
                   "varName": "Номер билета",
@@ -1949,6 +2053,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_departureDate",
                   "varName": "Дата вылета",
@@ -1959,6 +2064,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_departureTime",
                   "varName": "Время вылета",
@@ -1969,6 +2075,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_departureCity",
                   "varName": "Город вылета",
@@ -1979,6 +2086,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_arrivalCity",
                   "varName": "Город прилета",
@@ -1989,6 +2097,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_flightNr",
                   "varName": "Номер рейса",
@@ -1999,6 +2108,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_departureAirportIATA",
                   "varName": "Аэропорт вылета IATA",
@@ -2009,6 +2119,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_departureAirportICAO",
                   "varName": "Аэропорт вылета ICAO\"",
@@ -2019,6 +2130,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_arrivalAirportIATA",
                   "varName": "Аэропорт прилета IATA",
@@ -2029,6 +2141,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_arrivalAirportICAO",
                   "varName": "Аэропорт прилета ICAO",
@@ -2039,6 +2152,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_travelRoutes",
                   "varName": "таблица вылет-прилет",
@@ -2049,6 +2163,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_travelTimetable",
                   "varName": "таблица - время вылета - прилета",
@@ -2061,6 +2176,7 @@
               ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_riskFactors",
               "varName": "Доп. риски",
@@ -2071,6 +2187,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "rf_sport1",
                   "varName": "Доп.риск спорт #1",
@@ -2082,17 +2199,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
-                  "varDataType": "STRING",
-                  "varCode": "rf_sport2",
-                  "varName": "Доп.риск спорт #2",
-                  "varPath": "insuredObjects[0].riskFactors.sport2",
-                  "varType": "IN",
-                  "varValue": "0",
-                  "varNr": "146",
-                  "isSystem": false,
-                  "defaultState": "ENABLED"
-                },
-                {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "rf_sport3",
                   "varName": "Доп.риск спорт #3",
@@ -2104,6 +2211,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "rf_sport4",
                   "varName": "Доп.риск спорт #4",
@@ -2115,6 +2223,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "rf_sport5",
                   "varName": "Доп.риск спорт #5",
@@ -2126,6 +2235,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "rf_profSport",
                   "varName": "Профессиональный спорт",
@@ -2139,6 +2249,7 @@
               ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_vehicle",
               "varName": "Транспортное средство",
@@ -2149,6 +2260,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicle_vin",
                   "varName": "VIN",
@@ -2159,6 +2271,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicle_bodyNumber",
                   "varName": "Номер кузова",
@@ -2169,6 +2282,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicle_chassisNumber",
                   "varName": "Номер шасси",
@@ -2179,6 +2293,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicle_usedSince",
                   "varName": "Дата начала эксплуатации",
@@ -2189,6 +2304,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_vehicle_mileage",
                   "varName": "Пробег",
@@ -2199,6 +2315,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "NUMBER",
                   "varCode": "io_vehicle_cost",
                   "varName": "Стоимость транспортного средства",
@@ -2209,6 +2326,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicle_manufactureDate",
                   "varName": "Дата выпуска",
@@ -2219,6 +2337,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicle_isRegistered",
                   "varName": "Признак регистрации",
@@ -2230,6 +2349,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicle_categoryCode",
                   "varName": "Категория транспортного средства",
@@ -2240,6 +2360,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicle_typeCode",
                   "varName": "Тип транспортного средства",
@@ -2250,6 +2371,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "OBJECT",
                   "varCode": "io_vehicle_model",
                   "varName": "Модель ТС",
@@ -2260,6 +2382,7 @@
                   "defaultState": "ENABLED",
                   "children": [
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_vehicle_model_brand",
                       "varName": "Марка",
@@ -2270,6 +2393,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_vehicle_model_model",
                       "varName": "Модель",
@@ -2280,6 +2404,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "NUMBER",
                       "varCode": "io_vehicle_model_horsePower",
                       "varName": "Мощность",
@@ -2290,6 +2415,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_vehicle_model_engineTypeCode",
                       "varName": "Тип двигателя",
@@ -2300,6 +2426,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "NUMBER",
                       "varCode": "io_vehicle_model_engineVolume",
                       "varName": "Объём двигателя",
@@ -2310,6 +2437,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "NUMBER",
                       "varCode": "io_vehicle_model_doors",
                       "varName": "Количество дверей",
@@ -2320,6 +2448,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_vehicle_model_bodyTypeCode",
                       "varName": "Тип кузова",
@@ -2330,6 +2459,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_vehicle_model_gearTypeCode",
                       "varName": "Тип коробки передач",
@@ -2344,6 +2474,7 @@
               ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_vehicleDocument",
               "varName": "Документ ТС",
@@ -2354,6 +2485,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicleDocument_typeCode",
                   "varName": "Тип документа",
@@ -2364,6 +2496,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicleDocument_serial",
                   "varName": "Серия",
@@ -2374,6 +2507,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicleDocument_number",
                   "varName": "Номер",
@@ -2384,6 +2518,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicleDocument_dateIssue",
                   "varName": "Дата выдачи",
@@ -2394,6 +2529,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicleDocument_whom",
                   "varName": "Кем выдан",
@@ -2404,6 +2540,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_vehicleDocument_countryCode",
                   "varName": "Страна выдачи",
@@ -2415,10 +2552,10 @@
                   "isSystem": false,
                   "defaultState": "ENABLED"
                 }
-              ],
-              "masterDocumentId": "DOCUMENT"
+              ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_cargo",
               "varName": "Груз",
@@ -2429,6 +2566,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_cargoType",
                   "varName": "Наименование груза",
@@ -2439,6 +2577,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_cargoTypeEn",
                   "varName": "Наименование груза (EN)",
@@ -2449,6 +2588,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_cargoCategory",
                   "varName": "Категория груза",
@@ -2460,6 +2600,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_cargoCondition",
                   "varName": "Состояние груза",
@@ -2471,6 +2612,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_weight",
                   "varName": "Масса груза",
@@ -2481,6 +2623,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_quantity",
                   "varName": "Количество мест",
@@ -2491,6 +2634,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_packaging",
                   "varName": "Упаковка",
@@ -2501,6 +2645,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_packagingEn",
                   "varName": "Упаковка (EN)",
@@ -2511,6 +2656,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_containerNumbers",
                   "varName": "Номера контейнеров",
@@ -2521,6 +2667,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_containerAmount",
                   "varName": "Количество контейнеров",
@@ -2531,6 +2678,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_containerType",
                   "varName": "Тип контейнера",
@@ -2541,6 +2689,7 @@
                   "defaultState": "ENABLED"
                 },
                 {
+                  "system": false,
                   "varDataType": "STRING",
                   "varCode": "io_cargo_containerTypeEn",
                   "varName": "Тип контейнера (EN)",
@@ -2553,6 +2702,7 @@
               ]
             },
             {
+              "system": false,
               "varDataType": "OBJECT",
               "varCode": "io_shipment",
               "varName": "Перевозка",
@@ -2563,6 +2713,7 @@
               "defaultState": "ENABLED",
               "children": [
                 {
+                  "system": false,
                   "varDataType": "OBJECT",
                   "varCode": "io_cd_transport",
                   "varName": "Транспорт",
@@ -2573,6 +2724,7 @@
                   "defaultState": "ENABLED",
                   "children": [
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_cd_transport_nameRu",
                       "varName": "Наименование транспорта (RU)",
@@ -2583,6 +2735,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_cd_transport_nameEn",
                       "varName": "Наименование транспорта (EN)",
@@ -2593,6 +2746,18 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
+                      "varDataType": "STRING",
+                      "varCode": "io_cd_transport_registrationNumber",
+                      "varName": "Регистрационный номер",
+                      "varPath": "insuredObjects[0].cargoDelivery.transports[*].registrationNumber",
+                      "varType": "IN",
+                      "varNr": "4",
+                      "isSystem": false,
+                      "defaultState": "ENABLED"
+                    },
+                    {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_cd_conditionCarriage",
                       "varName": "Условия перевозки",
@@ -2603,6 +2768,7 @@
                       "defaultState": "ENABLED",
                       "children": [
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_requirementTransport",
                           "varName": "Доп. требование к ТС",
@@ -2613,6 +2779,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_temperatureControlled",
                           "varName": "Контролируемая температура",
@@ -2623,6 +2790,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_fragile",
                           "varName": "Хрупкий",
@@ -2635,16 +2803,7 @@
                       ]
                     },
                     {
-                      "varDataType": "STRING",
-                      "varCode": "io_cd_transport_registrationNumber",
-                      "varName": "Регистрационный номер",
-                      "varPath": "insuredObjects[0].cargoDelivery.transports[*].registrationNumber",
-                      "varType": "IN",
-                      "varNr": "4",
-                      "isSystem": false,
-                      "defaultState": "ENABLED"
-                    },
-                    {
+                      "system": false,
                       "varDataType": "OBJECT",
                       "varCode": "io_cd_transport_organization",
                       "varName": "Организация перевозчика",
@@ -2656,6 +2815,7 @@
                       "masterDocumentId": "PARTY"
                     },
                     {
+                      "system": false,
                       "varDataType": "OBJECT",
                       "varCode": "io_cd_transport_ship",
                       "varName": "Судно",
@@ -2666,6 +2826,7 @@
                       "defaultState": "ENABLED",
                       "children": [
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_ship_nameRu",
                           "varName": "Наименование судна (RU)",
@@ -2676,6 +2837,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_ship_nameEn",
                           "varName": "Наименование судна (EN)",
@@ -2686,6 +2848,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_ship_class",
                           "varName": "Класс судна",
@@ -2696,6 +2859,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_ship_imo",
                           "varName": "Номер IMO",
@@ -2706,6 +2870,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_ship_flag",
                           "varName": "Флаг судна",
@@ -2716,6 +2881,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_ship_constructionDate",
                           "varName": "Дата постройки",
@@ -2726,6 +2892,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_ship_ownerCountryCode",
                           "varName": "Страна судовладельца",
@@ -2737,6 +2904,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_ship_managerCountryCode",
                           "varName": "Страна менеджера",
@@ -2748,6 +2916,7 @@
                           "defaultState": "ENABLED"
                         },
                         {
+                          "system": false,
                           "varDataType": "STRING",
                           "varCode": "io_cd_ship_operatorCountryCode",
                           "varName": "Страна оператора",
@@ -2763,6 +2932,7 @@
                   ]
                 },
                 {
+                  "system": false,
                   "varDataType": "OBJECT",
                   "varCode": "io_address_departure",
                   "varName": "Адрес отправления",
@@ -2771,8 +2941,10 @@
                   "varNr": "142",
                   "isSystem": false,
                   "defaultState": "ENABLED",
+                  "masterDocumentId": "ADDRESS",
                   "children": [
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_address_departure_countryCode",
                       "varName": "Страна",
@@ -2783,6 +2955,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_address_departure_addressStr",
                       "varName": "Адрес",
@@ -2792,10 +2965,10 @@
                       "isSystem": false,
                       "defaultState": "ENABLED"
                     }
-                  ],
-                  "masterDocumentId": "ADDRESS"
+                  ]
                 },
                 {
+                  "system": false,
                   "varDataType": "OBJECT",
                   "varCode": "io_address_transit",
                   "varName": "Адрес транзита",
@@ -2804,8 +2977,10 @@
                   "varNr": "143",
                   "isSystem": false,
                   "defaultState": "ENABLED",
+                  "masterDocumentId": "ADDRESS",
                   "children": [
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_address_transit_countryCode",
                       "varName": "Страна",
@@ -2816,6 +2991,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_address_transit_addressStr",
                       "varName": "Адрес",
@@ -2825,10 +3001,10 @@
                       "isSystem": false,
                       "defaultState": "ENABLED"
                     }
-                  ],
-                  "masterDocumentId": "ADDRESS"
+                  ]
                 },
                 {
+                  "system": false,
                   "varDataType": "OBJECT",
                   "varCode": "io_address_arrival",
                   "varName": "Адрес прибытия",
@@ -2837,8 +3013,10 @@
                   "varNr": "144",
                   "isSystem": false,
                   "defaultState": "ENABLED",
+                  "masterDocumentId": "ADDRESS",
                   "children": [
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_address_arrival_countryCode",
                       "varName": "Страна",
@@ -2849,6 +3027,7 @@
                       "defaultState": "ENABLED"
                     },
                     {
+                      "system": false,
                       "varDataType": "STRING",
                       "varCode": "io_address_arrival_addressStr",
                       "varName": "Адрес",
@@ -2858,16 +3037,74 @@
                       "isSystem": false,
                       "defaultState": "ENABLED"
                     }
-                  ],
-                  "masterDocumentId": "ADDRESS"
+                  ]
                 }
               ]
+            },
+            {
+              "system": false,
+              "varDataType": "OBJECT",
+              "varCode": "acc_attributes",
+              "varName": "доп атрибуты для НС",
+              "varPath": "insuredObjects[0].acc_attributes",
+              "varType": "OBJECT",
+              "varNr": "133",
+              "isSystem": false,
+              "defaultState": "ENABLED",
+              "children": [
+                {
+                  "system": false,
+                  "varDataType": "STRING",
+                  "varCode": "sport1",
+                  "varName": "Вид спорта 1",
+                  "varPath": "insuredObjects[0].acc_attributes.sport1",
+                  "varType": "IN",
+                  "varNr": "1",
+                  "varList": "sport",
+                  "isSystem": false,
+                  "defaultState": "ENABLED"
+                }
+              ]
+            },
+            {
+              "system": false,
+              "varDataType": "NUMBER",
+              "varCode": "io_size",
+              "varName": "Количество объектов страхования",
+              "varPath": "insuredObjects[*].count()",
+              "varType": "VAR",
+              "varNr": "134",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "system": false,
+              "varDataType": "OBJECT",
+              "varCode": "io_attr",
+              "varName": "Дополнительные параметры объекта",
+              "varPath": "insuredObjects[0].attributes",
+              "varType": "OBJECT",
+              "varNr": "20",
+              "isSystem": false,
+              "defaultState": "ENABLED"
             }
           ]
+        },
+        {
+          "system": true,
+          "varDataType": "OBJECT",
+          "varCode": "pl_attr",
+          "varName": "Дополнительные параметры договора",
+          "varPath": "attributes",
+          "varType": "OBJECT",
+          "varNr": "450",
+          "isSystem": true,
+          "defaultState": "ENABLED"
         }
       ]
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_policy_number",
       "varName": "Номер договора",
@@ -2878,6 +3115,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_dob",
       "varName": "Страхователь дата рождения",
@@ -2888,6 +3126,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_address",
       "varName": "Страхователь адрес регистрации",
@@ -2898,6 +3137,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_phone",
       "varName": "Страхователь телефон",
@@ -2908,6 +3148,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_email",
       "varName": "Страхователь адрес электронной почты",
@@ -2918,6 +3159,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_id",
       "varName": "Страхователь документ, удостоверяющий личность наименование",
@@ -2928,6 +3170,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_id_serial",
       "varName": "Страхователь документ серия",
@@ -2938,6 +3181,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_id_number",
       "varName": "Страхователь документ номер",
@@ -2948,6 +3192,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_id_date",
       "varName": "Страхователь документ дата выдачи",
@@ -2958,6 +3203,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_id_whom",
       "varName": "Страхователь документ кем выдан",
@@ -2968,6 +3214,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_insurer",
       "varName": "Страховщик",
@@ -2978,6 +3225,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_header",
       "varName": "Шапка номер от дата",
@@ -2988,6 +3236,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_sumInsured",
       "varName": "Страховая сумма",
@@ -2998,6 +3247,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph_citizenship",
       "varName": "Страхователь гражданство",
@@ -3008,6 +3258,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_premium",
       "varName": "Страховая премия",
@@ -3018,6 +3269,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_paymentDate",
       "varName": "Страховая премия уплачена",
@@ -3028,6 +3280,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_period_text",
       "varName": "Период ответственности Страховщика",
@@ -3038,6 +3291,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_issueDate",
       "varName": "Дата заключения договора",
@@ -3048,6 +3302,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_start_period",
       "varName": "Срок действия договора с",
@@ -3058,6 +3313,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_end_period",
       "varName": "Срок действия договора по",
@@ -3068,6 +3324,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "io_digest",
       "varName": "Объект страхования",
@@ -3078,6 +3335,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_sports",
       "varName": "Все виды спорта",
@@ -3088,6 +3346,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "ph_digest",
       "varName": "Страхователь ( для ЛК)",
@@ -3098,6 +3357,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_pl_territory",
       "varName": "Территория страхования",
@@ -3108,6 +3368,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_pl_payment_frequency",
       "varName": "Порядок уплаты премии",
@@ -3118,6 +3379,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt_ph",
       "varName": "Страхователь",
@@ -3128,6 +3390,7 @@
       "defaultState": "ENABLED"
     },
     {
+      "system": false,
       "varDataType": "STRING",
       "varCode": "txt",
       "varName": "txt",

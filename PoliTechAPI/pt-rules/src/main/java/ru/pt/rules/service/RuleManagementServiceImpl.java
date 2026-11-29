@@ -81,6 +81,13 @@ public class RuleManagementServiceImpl implements RuleManagementService {
         if (RuleScopeType.PRODUCT.name().equals(scopeType)) {
             return productCode != null && productCode.equals(scopeCode);
         }
+        if (RuleScopeType.PACKAGE.name().equals(scopeType)) {
+            // scopeCode = productCode/packageCode
+            return productCode != null
+                    && !productCode.isBlank()
+                    && scopeCode != null
+                    && scopeCode.startsWith(productCode + "/");
+        }
         if (RuleScopeType.LOB.name().equals(scopeType)) {
             return lobCode != null && !lobCode.isBlank() && lobCode.equals(scopeCode);
         }

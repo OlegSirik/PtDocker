@@ -75,9 +75,6 @@ public final class VariableContextImpl implements CalculatorContext {
 
             int materializedCount = 0;
             for (PvVarDefinition def : defs) {
-                if (def.getSourceType() == PvVarDefinition.VarSourceType.MAGIC) {
-                    continue;
-                }
                 if (def.getJsonPath() != null && !def.getJsonPath().isBlank()) {
                     Object value = ctx.resolveFromJson(jsonDocument, def);
                     ctx.putValueInternal(def.getCode(), value);
@@ -130,7 +127,6 @@ public final class VariableContextImpl implements CalculatorContext {
     }
 
     public Map<String, Object> getValues() {
-        materializeMagicVars();
         Map<String, Object> decoded = new HashMap<>();
         values.forEach((k, v) -> decoded.put(k, decodeNullValue(v)));
         return decoded;
@@ -198,24 +194,11 @@ public final class VariableContextImpl implements CalculatorContext {
         return new ArrayList<>(definitions.values());
     }
 
-    private void materializeMagicVars() {
-        definitions.values().stream()
-                .filter(def -> def.getSourceType() == PvVarDefinition.VarSourceType.MAGIC)
-                .forEach(def -> get(def.getCode()));
-    }
-
     @Override
     public Object get(Object key) {
         if (!(key instanceof String code)) {
             return null;
         }
-        PvVarDefinition def = definitions.get(code);
-        if (def != null && def.getSourceType() == PvVarDefinition.VarSourceType.MAGIC) {
-            Object value = ComputedVars.getMagicValue(this, code);
-            putValueInternal(code, value);
-            return value;
-        }
-
         Object cached = values.get(code);
         if (cached == null && !values.containsKey(code)) {
             return null;

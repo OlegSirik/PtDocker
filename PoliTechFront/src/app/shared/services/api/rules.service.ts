@@ -5,7 +5,7 @@ import { EnvService } from '../env.service';
 import { AuthService } from '../auth.service';
 import { BaseApiService } from './base-api.service';
 
-export type RuleScopeType = 'PRODUCT' | 'LOB' | 'TENANT' | 'CLIENT';
+export type RuleScopeType = 'PRODUCT' | 'PACKAGE' | 'LOB' | 'TENANT' | 'CLIENT';
 
 export type RuleType =
   | 'PRE_QUOTE_VALIDATION'

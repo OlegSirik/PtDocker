@@ -1,0 +1,109 @@
+<div class="page-head">
+  <h1 tuiTitle>Продукты</h1>
+</div>
+
+<div class="section-head">
+  <h2 tuiTitle="m">Страховые компании</h2>
+  @if (insComp() != null) {
+    <button appearance="flat" tuiButton type="button" (click)="toggleCompany(insComp()!)">Сбросить фильтр</button>
+  }
+</div>
+<p class="hint">Клик по строке фильтрует продукты.</p>
+<div class="table-wrap">
+  <table tuiTable>
+    <thead>
+      <tr>
+        <th tuiTh>ID</th>
+        <th tuiTh>Название</th>
+        <th tuiTh>Код</th>
+        <th tuiTh>Статус</th>
+      </tr>
+    </thead>
+    <tbody tuiTbody>
+      @for (company of companies(); track company.id) {
+        <tr class="clickable" [class.selected]="insComp() === company.id" (click)="toggleCompany(company.id)">
+          <td tuiTd>{{ company.id }}</td>
+          <td tuiTd>{{ company.name }}</td>
+          <td tuiTd>{{ company.code }}</td>
+          <td tuiTd>{{ company.status || '—' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<div class="section-head">
+  <h2 tuiTitle="m">Список продуктов</h2>
+  <button tuiButton type="button" (click)="openCreate(createDialog)">Добавить</button>
+</div>
+<div class="page-head">
+  <tui-textfield>
+    <label tuiLabel>Поиск</label>
+    <input tuiInput placeholder="Код, название или линия" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+  </tui-textfield>
+  <span class="hint">{{ status() }}</span>
+</div>
+<div class="table-wrap">
+  <table tuiTable>
+    <thead>
+      <tr>
+        <th tuiTh>ID</th>
+        <th tuiTh>Линия бизнеса</th>
+        <th tuiTh>Код</th>
+        <th tuiTh>Название</th>
+        <th tuiTh>Версия prod</th>
+        <th tuiTh>Версия dev</th>
+        <th tuiTh></th>
+      </tr>
+    </thead>
+    <tbody tuiTbody>
+      @for (row of pageRows(); track row.id) {
+        <tr class="clickable" (click)="open(row)">
+          <td tuiTd>{{ row.id }}</td>
+          <td tuiTd>{{ row.lob }}</td>
+          <td tuiTd>{{ row.code }}</td>
+          <td tuiTd>{{ row.name }}</td>
+          <td tuiTd>{{ row.prodVersionNo }}</td>
+          <td tuiTd>{{ row.devVersionNo }}</td>
+          <td tuiTd>
+            <div class="row-actions">
+              <button appearance="flat" tuiButton type="button" (click)="open(row)">Править</button>
+              <button appearance="secondary" tuiButton type="button" (click)="remove(row, $event)">Удалить</button>
+            </div>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<div class="pager">
+  <button appearance="secondary" tuiButton type="button" [disabled]="!canPrev()" (click)="page.set(page() - 1)">Назад</button>
+  <span class="hint">{{ pageLabel() }}</span>
+  <button appearance="secondary" tuiButton type="button" [disabled]="!canNext()" (click)="page.set(page() + 1)">Дальше</button>
+</div>
+
+<ng-template #createDialog let-observer>
+  <h2 tuiTitle="m">Новый продукт</h2>
+  <div class="fields">
+    <tui-textfield tuiChevron [stringify]="lobLabel">
+      <label tuiLabel>Линия бизнеса</label>
+      <input tuiSelect [(ngModel)]="createLob" />
+      <tui-data-list-wrapper *tuiDropdown [items]="lobCodes()" />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Код</label>
+      <input tuiInput [(ngModel)]="createCode" />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Название</label>
+      <input tuiInput [(ngModel)]="createName" />
+    </tui-textfield>
+  </div>
+  @if (createError) {
+    <p class="hint">{{ createError }}</p>
+  }
+  <div class="dialog-actions">
+    <button appearance="flat" tuiButton type="button" (click)="observer.complete()">Отмена</button>
+    <button tuiButton type="button" (click)="create(observer)">Создать</button>
+  </div>
+</ng-template>

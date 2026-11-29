@@ -1880,6 +1880,41 @@ export class ProductComponent implements OnInit {
     });
   }
 
+  addCelPackageRule(ruleType: RuleType): void {
+    if (!this.product.code?.trim()) {
+      this.snackBar.open('Сначала укажите код продукта', 'Закрыть', { duration: 3000 });
+      return;
+    }
+    const packages = this.product.packages ?? [];
+    if (packages.length === 0) {
+      this.snackBar.open('Сначала добавьте пакет продукта', 'Закрыть', { duration: 3000 });
+      return;
+    }
+    let packageCode = packages[0].code ?? '';
+    if (packages.length > 1) {
+      const options = packages.map((p) => p.code).filter((c): c is string => !!c?.trim());
+      const chosen = window.prompt(
+        `Код пакета (${options.join(', ')}):`,
+        options[0] ?? '',
+      );
+      if (chosen == null) {
+        return;
+      }
+      packageCode = chosen.trim();
+      if (!packageCode || !options.includes(packageCode)) {
+        this.snackBar.open('Неизвестный код пакета', 'Закрыть', { duration: 3000 });
+        return;
+      }
+    }
+    this.router.navigate(['/', this.authService.tenant, 'admin', 'rules', 'edit'], {
+      queryParams: this.buildCelRuleNavigationQueryParams({
+        ruleType,
+        scopeType: 'PACKAGE',
+        scopeCode: `${this.product.code}/${packageCode}`,
+      }),
+    });
+  }
+
   editCelRule(rule: Rule): void {
     if (!rule.id) {
       return;

@@ -52,7 +52,7 @@ export class RulesPageComponent implements OnInit {
     'PRE_SAVE_VALIDATION',
 //    'POST_SAVE_VALIDATION',
   ];
-  readonly scopeTypes: RuleScopeType[] = ['PRODUCT', 'LOB', 'TENANT', 'CLIENT'];
+  readonly scopeTypes: RuleScopeType[] = ['PRODUCT', 'PACKAGE', 'LOB', 'TENANT', 'CLIENT'];
 
   ngOnInit(): void {
     this.loadRules();

@@ -1,0 +1,12 @@
+.DS_Store
+*.log
+.gradle/
+build/
+out/
+.idea/
+*.iml
+bin/
+ui/node_modules/
+ui/dist/
+ui/.angular/
+src/main/resources/static/

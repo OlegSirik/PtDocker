@@ -1,0 +1,111 @@
+{
+  "code": "DOCUMENT",
+  "name": "Документ",
+  "attributes": [
+    {
+      "varDataType": "OBJECT",
+      "varCode": "document",
+      "varName": "Документ",
+      "varPath": "*",
+      "varType": "OBJECT",
+      "varNr": "1",
+      "isSystem": false,
+      "defaultState": "ENABLED",
+      "children": [
+        {
+          "varDataType": "STRING",
+          "varCode": "doc_typeCode",
+          "varName": "Тип документа",
+          "varPath": "typeCode",
+          "varType": "IN",
+          "varNr": "1",
+          "isSystem": false,
+          "defaultState": "ENABLED",
+          "varList": "identifierType"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "doc_serial",
+          "varName": "Серия",
+          "varPath": "serial",
+          "varType": "IN",
+          "varNr": "2",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "doc_number",
+          "varName": "Номер",
+          "varPath": "number",
+          "varType": "IN",
+          "varNr": "3",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "doc_dateIssue",
+          "varName": "Дата выдачи",
+          "varPath": "dateIssue",
+          "varType": "IN",
+          "varNr": "4",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "doc_validUntil",
+          "varName": "Действительно до",
+          "varPath": "validUntil",
+          "varType": "IN",
+          "varNr": "5",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "doc_whom",
+          "varName": "Кем выдан",
+          "varPath": "whom",
+          "varType": "IN",
+          "varNr": "6",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "doc_divisionCode",
+          "varName": "Код подразделения",
+          "varPath": "divisionCode",
+          "varType": "IN",
+          "varNr": "7",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "doc_countryCode",
+          "varName": "Страна выдачи",
+          "varPath": "countryCode",
+          "varType": "IN",
+          "varNr": "8",
+          "isSystem": false,
+          "defaultState": "ENABLED",
+          "varValue": "RU",
+          "varList": "country2"
+        },
+        {
+          "varDataType": "STRING",
+          "varCode": "doc_ext_id",
+          "varName": "Внешний id",
+          "varPath": "ext_id",
+          "varType": "IN",
+          "varNr": "9",
+          "isSystem": false,
+          "defaultState": "ENABLED"
+        }
+      ]
+    }
+  ]
+}

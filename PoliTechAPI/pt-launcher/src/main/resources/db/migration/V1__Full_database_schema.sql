@@ -1,3 +1,6 @@
+-- Squashed greenfield schema (former V1 + DDL from V4..V8, V15, V22).
+-- mt_attribute_def rows are NOT seeded here; loaded from bootstrap/Metadata/*.json
+
 -- V24: Greenfield baseline — full DDL for a new database (structure only, no reference/seed data).
 -- Consolidates logical schema from V1 through V22 after application of V23 archival renames on an existing DB;
 -- can also be executed alone on an empty database (baseline Flyway separately if needed).
@@ -493,4 +496,185 @@ CREATE TABLE pt_refdata (
     CONSTRAINT pt_refdata_refdicts_fk FOREIGN KEY (tid, ref_code) REFERENCES pt_refdicts (tid, code)
 );
 
+-- === former V4__calculator_templates.sql ===
+create table if not exists pt_lob_calculators (
+    id bigint primary key default nextval('pt_seq'),
+    tid bigint not null,
+    lob_code varchar(30) not null,
+    calculator_name varchar(300) not null,
+    calculator_id bigint not null,
+    calculator_formula_json jsonb not null,
+    calculator_json jsonb not null
+);
+
+create index if not exists idx_pt_lob_calculators_tid_lob
+    on pt_lob_calculators (tid, lob_code);
+
+-- === former V5__currency_rates.sql ===
+create table if not exists pt_currency_rate (
+    id bigint primary key default nextval('pt_seq'),
+    tid bigint,
+    from_currency varchar(3) not null,
+    to_currency varchar(3) not null,
+    rate numeric(19, 8) not null,
+    valid_from date,
+    valid_to date,
+    source varchar(100),
+    created_at timestamp default current_timestamp,
+    updated_at timestamp default current_timestamp,
+    constraint chk_pt_currency_rate_pair check (from_currency <> to_currency),
+    constraint chk_pt_currency_rate_dates check (valid_to is null or valid_from is null or valid_to >= valid_from)
+);
+
+create index if not exists idx_pt_currency_rate_pair_date
+    on pt_currency_rate (from_currency, to_currency, valid_from, valid_to);
+
+create index if not exists idx_pt_currency_rate_tid
+    on pt_currency_rate (tid);
+
+-- === former V6__payments.sql ===
+create table if not exists pt_payment_installment (
+    id bigint primary key default nextval('pt_seq'),
+    tid bigint not null,
+    policy_id bigint not null,
+    installment_nr bigint not null,
+    due_date date not null,
+    amount numeric(19, 2) not null,
+    currency varchar(3) not null default 'RUB',
+    status varchar(20) not null,
+    created_at timestamp not null default current_timestamp,
+    updated_at timestamp not null default current_timestamp
+);
+
+create unique index if not exists ux_pt_payment_installment_tid_policy_nr
+    on pt_payment_installment (tid, policy_id, installment_nr);
+
+create table if not exists pt_payment (
+    id bigint primary key default nextval('pt_seq'),
+    tid bigint not null,
+    installment_id bigint not null references pt_payment_installment(id),
+    amount numeric(19, 2) not null,
+    currency varchar(3) not null default 'RUB',
+    method varchar(20) not null,
+    status varchar(20) not null,
+    operator_id bigint,
+    provider_reference varchar(120),
+    provider_payload text,
+    created_at timestamp not null default current_timestamp,
+    paid_at timestamp,
+    updated_at timestamp not null default current_timestamp
+);
+
+create index if not exists idx_pt_payment_tid_installment
+    on pt_payment (tid, installment_id);
+
+create table if not exists pt_payment_allocation (
+    id bigint primary key default nextval('pt_seq'),
+    tid bigint not null,
+    payment_id bigint not null references pt_payment(id),
+    installment_id bigint not null references pt_payment_installment(id),
+    allocated_amount numeric(19, 2) not null,
+    installment_balance_after numeric(19, 2) not null,
+    created_at timestamp not null default current_timestamp
+);
+
+create index if not exists idx_pt_payment_alloc_tid_inst
+    on pt_payment_allocation (tid, installment_id);
+
+create table if not exists pt_installment_templates (
+    id bigint primary key default nextval('pt_seq'),
+    tid bigint not null default 0,
+    installment_type varchar(30) not null,
+    installment_template jsonb not null,
+    created_at timestamp not null default current_timestamp,
+    updated_at timestamp not null default current_timestamp,
+    constraint ux_pt_installment_templates_tid_type unique (tid, installment_type)
+);
+
+insert into pt_installment_templates (tid, installment_type, installment_template) values
+(0, 'SINGLE', $j$[{"installment_nr":1,"percent":100,"period_months":12}]$j$::jsonb),
+(0, 'ANNUAL', $j$[{"installment_nr":1,"percent":100,"period_months":12}]$j$::jsonb),
+(0, 'SEMI_ANNUAL', $j$[{"installment_nr":1,"percent":50,"period_months":6},{"installment_nr":2,"percent":50,"period_months":6}]$j$::jsonb),
+(0, 'QUARTERLY', $j$[{"installment_nr":1,"percent":25,"period_months":3},{"installment_nr":2,"percent":25,"period_months":3},{"installment_nr":3,"percent":25,"period_months":3},{"installment_nr":4,"percent":25,"period_months":3}]$j$::jsonb),
+(0, 'BI_MONTHLY', $j$[{"installment_nr":1,"percent":16.67,"period_months":2},{"installment_nr":2,"percent":16.67,"period_months":2},{"installment_nr":3,"percent":16.67,"period_months":2},{"installment_nr":4,"percent":16.67,"period_months":2},{"installment_nr":5,"percent":16.67,"period_months":2},{"installment_nr":6,"percent":16.65,"period_months":2}]$j$::jsonb),
+(0, 'MONTHLY', $j$[{"installment_nr":1,"percent":8.33,"period_months":1},{"installment_nr":2,"percent":8.33,"period_months":1},{"installment_nr":3,"percent":8.33,"period_months":1},{"installment_nr":4,"percent":8.33,"period_months":1},{"installment_nr":5,"percent":8.33,"period_months":1},{"installment_nr":6,"percent":8.33,"period_months":1},{"installment_nr":7,"percent":8.33,"period_months":1},{"installment_nr":8,"percent":8.33,"period_months":1},{"installment_nr":9,"percent":8.33,"period_months":1},{"installment_nr":10,"percent":8.33,"period_months":1},{"installment_nr":11,"percent":8.33,"period_months":1},{"installment_nr":12,"percent":8.37,"period_months":1}]$j$::jsonb);
+
+-- === former V7__rules.sql + V22 PACKAGE scope ===
+create table if not exists pt_rules (
+    id                  bigint primary key default nextval('pt_seq'),
+    tid                 bigint not null,
+    code                varchar(64) not null,
+    name                varchar(300) not null,
+    scope_type          varchar(16) not null,
+    scope_code          varchar(128) not null,
+    rule_type           varchar(32) not null,
+    priority            int not null default 100,
+    record_status       varchar(16) not null default 'ACTIVE',
+    expression_language varchar(16) not null default 'CEL',
+    expression          text not null,
+    message             varchar(500) not null,
+    llm_text            text,
+    created_at          timestamptz not null default now(),
+    updated_at          timestamptz not null default now(),
+    constraint chk_pt_rules_scope check (scope_type in ('PRODUCT','PACKAGE','LOB','TENANT','CLIENT')),
+    constraint chk_pt_rules_status check (record_status in ('ACTIVE','INACTIVE','DELETED'))
+);
+
+create unique index if not exists ux_pt_rules_tid_code_active
+    on pt_rules (tid, code)
+    where record_status = 'ACTIVE';
+
+create index if not exists idx_pt_rules_lookup
+    on pt_rules (tid, rule_type, scope_type, scope_code, record_status, priority);
+
+-- === former V8__llm_exchange.sql ===
+create table if not exists llm_exchange (
+    id                  bigint primary key default nextval('pt_seq'),
+    tid                 bigint not null,
+    user_account_id     bigint,
+    task_type           varchar(32) not null,
+    product_id          bigint,
+    version_no          bigint,
+    product_code        varchar(64),
+    provider_code       varchar(32),
+    model               varchar(64),
+    success             boolean not null default false,
+    status              varchar(32) not null,
+    prompt_tokens       int,
+    completion_tokens   int,
+    latency_ms          bigint,
+    request             text not null,
+    response            text,
+    created_at          timestamptz not null default now()
+);
+
+create index if not exists idx_llm_exchange_tid_created
+    on llm_exchange (tid, created_at desc);
+
+create index if not exists idx_llm_exchange_product
+    on llm_exchange (product_id, version_no);
+
+-- === former V15__policy_forms.sql ===
+-- Глобальный каталог LK policy-entry pages (tid=1).
+-- Итог бывших V15 + V16 + V17: без pt_lob_policy_forms, формы только у системного tenant.
+
+CREATE TABLE pt_policy_forms (
+    id            BIGINT PRIMARY KEY DEFAULT nextval('pt_seq'),
+    tid           BIGINT       NOT NULL REFERENCES acc_tenants (id),
+    page_id       VARCHAR(80)  NOT NULL,
+    title         VARCHAR(250) NOT NULL,
+    io_type       VARCHAR(30),
+    record_status VARCHAR(30)  NOT NULL DEFAULT 'ACTIVE' REFERENCES ref_record_statuses (code),
+    created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TIMESTAMP             DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX pt_policy_forms_tid_page_uk
+    ON pt_policy_forms (tid, page_id)
+    WHERE record_status = 'ACTIVE';
+
+INSERT INTO pt_policy_forms (tid, page_id, title, io_type, record_status)
+VALUES
+    (1, 'ns-policy', 'Несчастный случай', 'PERSON', 'ACTIVE'),
+    (1, 'policy_gad001', 'Страхование техники', 'DEVICE', 'ACTIVE');
 

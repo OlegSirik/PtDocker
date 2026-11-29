@@ -1,0 +1,19 @@
+services:
+  front-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      PORT: 8081
+      # Upstream PoliTechAPI — только Spring Boot ходит сюда
+      POLITECH_API_URL: ${POLITECH_API_URL:-http://host.docker.internal:8080}
+    ports:
+      - "${PT_FRONT_TEST_PORT:-8081}:8081"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/bff/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s

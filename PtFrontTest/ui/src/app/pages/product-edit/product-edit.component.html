@@ -1,0 +1,106 @@
+@if (product; as item) {
+  <div class="page-head">
+    <h1 tuiTitle>Настройка продукта: {{ item.name || 'Новый продукт' }}</h1>
+    <div class="pager">
+      <button appearance="secondary" tuiButton type="button" (click)="back()">Назад</button>
+      @if (locked) {
+        <button tuiButton type="button" (click)="createVersion()">Создать новую версию</button>
+      } @else {
+        <button appearance="secondary" tuiButton type="button" (click)="removeVersion()">Удалить версию</button>
+        <button appearance="secondary" tuiButton type="button" (click)="publish()">Вывести в прод</button>
+        <button tuiButton type="button" [disabled]="!dirty()" (click)="save()">Сохранить</button>
+      }
+    </div>
+  </div>
+  <p class="hint">{{ status() }}</p>
+
+  <h2 tuiTitle="m">Версия продукта</h2>
+  <div class="fields">
+    <tui-textfield>
+      <label tuiLabel>LOB</label>
+      <input tuiInput [ngModel]="item.lob" readonly />
+    </tui-textfield>
+    <tui-textfield tuiChevron [stringify]="companyLabel">
+      <label tuiLabel>Страховая компания</label>
+      <input tuiSelect [disabled]="locked" [(ngModel)]="item.insCompanyId" (ngModelChange)="markDirty()" />
+      <tui-data-list-wrapper *tuiDropdown [items]="companyIds()" />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Кодировка</label>
+      <input tuiInput [disabled]="locked" [(ngModel)]="item.code" (ngModelChange)="markDirty()" />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Наименование продукта</label>
+      <input tuiInput [disabled]="locked" [(ngModel)]="item.name" (ngModelChange)="markDirty()" />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Номер версии</label>
+      <input tuiInput [ngModel]="item.versionNo" readonly />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Статус версии</label>
+      <input tuiInput [ngModel]="item.versionStatus" readonly />
+    </tui-textfield>
+    <tui-textfield tuiChevron [stringify]="formLabel">
+      <label tuiLabel>Форма LK</label>
+      <input tuiSelect [disabled]="locked" [(ngModel)]="item.policyFormPageId" (ngModelChange)="markDirty()" />
+      <tui-data-list-wrapper *tuiDropdown [items]="formIds()" />
+    </tui-textfield>
+  </div>
+
+  <h2 tuiTitle="m">Период до начала действия договора</h2>
+  <p class="hint">Период между выпуском договора и датой начала его действия.</p>
+  <div class="fields">
+    <tui-textfield tuiChevron [stringify]="waitLabel">
+      <label tuiLabel>Способ задания срока</label>
+      <input tuiSelect [disabled]="locked" [(ngModel)]="item.waitingPeriod!.validatorType" (ngModelChange)="markDirty()" />
+      <tui-data-list-wrapper *tuiDropdown [items]="waitTypes" />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Допустимые значения срока</label>
+      <input tuiInput placeholder="P1D-P30D" [disabled]="locked" [(ngModel)]="item.waitingPeriod!.validatorValue" (ngModelChange)="markDirty()" />
+    </tui-textfield>
+  </div>
+
+  <h2 tuiTitle="m">Срок действия договора</h2>
+  <div class="fields">
+    <tui-textfield tuiChevron [stringify]="waitLabel">
+      <label tuiLabel>Способ задания срока</label>
+      <input tuiSelect [disabled]="locked" [(ngModel)]="item.policyTerm!.validatorType" (ngModelChange)="markDirty()" />
+      <tui-data-list-wrapper *tuiDropdown [items]="termTypes" />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Допустимые значения срока</label>
+      <input tuiInput placeholder="P1M,P3M,P6M,P1Y" [disabled]="locked" [(ngModel)]="item.policyTerm!.validatorValue" (ngModelChange)="markDirty()" />
+    </tui-textfield>
+  </div>
+
+  <h2 tuiTitle="m">Генератор номеров</h2>
+  <div class="fields">
+    <tui-textfield>
+      <label tuiLabel>Маска номера договора</label>
+      <input tuiInput placeholder="POL-{YYYY}-{MM}-{NNNN}" [disabled]="locked" [(ngModel)]="item.numberGenerator!.mask" (ngModelChange)="markDirty()" />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Максимальное значение номера</label>
+      <input tuiInput type="number" [disabled]="locked" [(ngModel)]="item.numberGenerator!.maxValue" (ngModelChange)="markDirty()" />
+    </tui-textfield>
+    <tui-textfield tuiChevron>
+      <label tuiLabel>Период нумерации</label>
+      <input tuiSelect [disabled]="locked" [(ngModel)]="item.numberGenerator!.resetPolicy" (ngModelChange)="markDirty()" />
+      <tui-data-list-wrapper *tuiDropdown [items]="resetPolicies" />
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Перемешивание порядкового номера (XOR)</label>
+      <input tuiInput placeholder="0xABCD" [disabled]="locked" [(ngModel)]="item.numberGenerator!.xorMask" (ngModelChange)="markDirty()" />
+    </tui-textfield>
+  </div>
+
+  <h2 tuiTitle="m">Правила договора</h2>
+  <label tuiLabel>
+    <input tuiCheckbox type="checkbox" [disabled]="locked || typesDiffer" [(ngModel)]="item.rules!.insuredEqualsPolicyHolder" (ngModelChange)="markDirty()" />
+    Страхователь = Застрахованный
+  </label>
+} @else {
+  <p class="hint">{{ status() }}</p>
+}

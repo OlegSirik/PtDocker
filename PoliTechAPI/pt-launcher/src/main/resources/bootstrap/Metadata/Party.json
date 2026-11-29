@@ -1,0 +1,377 @@
+{
+  "code": "PARTY",
+  "name": "Участник договора",
+  "attributes": [
+    {
+      "varDataType": "OBJECT",
+      "varCode": "party",
+      "varName": "Участник договора",
+      "varPath": "*",
+      "varType": "OBJECT",
+      "varNr": "1",
+      "isSystem": false,
+      "defaultState": "ENABLED",
+      "children": [
+        {
+          "varDataType": "OBJECT",
+          "varCode": "person",
+          "varName": "Физ.лицо",
+          "varPath": "person",
+          "varType": "OBJECT",
+          "varNr": "10",
+          "isSystem": false,
+          "defaultState": "ENABLED",
+          "children": [
+            {
+              "varDataType": "STRING",
+              "varCode": "person_lastName",
+              "varName": "Фамилия",
+              "varPath": "person.lastName",
+              "varType": "IN",
+              "varNr": "1",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_firstName",
+              "varName": "Имя",
+              "varPath": "person.firstName",
+              "varType": "IN",
+              "varNr": "2",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_middleName",
+              "varName": "Отчество",
+              "varPath": "person.middleName",
+              "varType": "IN",
+              "varNr": "3",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_fullName",
+              "varName": "Полное ФИО",
+              "varPath": "person.fullName",
+              "varType": "IN",
+              "varNr": "4",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_fullNameEn",
+              "varName": "Полное ФИО (EN)",
+              "varPath": "person.fullNameEn",
+              "varType": "IN",
+              "varNr": "5",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_birthDate",
+              "varName": "Дата рождения",
+              "varPath": "person.birthDate",
+              "varType": "IN",
+              "varNr": "6",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_birthPlace",
+              "varName": "Место рождения",
+              "varPath": "person.birthPlace",
+              "varType": "IN",
+              "varNr": "7",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_citizenship",
+              "varName": "Гражданство",
+              "varPath": "person.citizenship",
+              "varType": "IN",
+              "varNr": "8",
+              "isSystem": false,
+              "defaultState": "ENABLED",
+              "varValue": "RU",
+              "varList": "country2"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_gender",
+              "varName": "Пол",
+              "varPath": "person.gender",
+              "varType": "IN",
+              "varNr": "9",
+              "isSystem": false,
+              "defaultState": "ENABLED",
+              "varList": "gender"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_familyState",
+              "varName": "Семейное положение",
+              "varPath": "person.familyState",
+              "varType": "IN",
+              "varNr": "10",
+              "isSystem": false,
+              "defaultState": "ENABLED",
+              "varValue": "SINGLE",
+              "varList": "familyState"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_isResident",
+              "varName": "Резидент РФ",
+              "varPath": "person.isResident",
+              "varType": "IN",
+              "varNr": "11",
+              "isSystem": false,
+              "defaultState": "ENABLED",
+              "varValue": "true",
+              "varList": "yesNo"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_isPublicOfficial",
+              "varName": "Признак ПДЛ",
+              "varPath": "person.isPublicOfficial",
+              "varType": "IN",
+              "varNr": "12",
+              "isSystem": false,
+              "defaultState": "ENABLED",
+              "varList": "yesNo"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "person_ext_id",
+              "varName": "Внешний id",
+              "varPath": "person.ext_id",
+              "varType": "IN",
+              "varNr": "13",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            }
+          ]
+        },
+        {
+          "varDataType": "OBJECT",
+          "varCode": "organization",
+          "varName": "Юр.лицо",
+          "varPath": "organization",
+          "varType": "OBJECT",
+          "varNr": "12",
+          "isSystem": false,
+          "defaultState": "ENABLED",
+          "children": [
+            {
+              "varDataType": "STRING",
+              "varCode": "org_country",
+              "varName": "Код страны регистрации",
+              "varPath": "organization.country",
+              "varType": "IN",
+              "varNr": "1",
+              "isSystem": false,
+              "defaultState": "ENABLED",
+              "varList": "country2"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_inn",
+              "varName": "ИНН",
+              "varPath": "organization.inn",
+              "varType": "IN",
+              "varNr": "2",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_fullName",
+              "varName": "Полное наименование",
+              "varPath": "organization.fullName",
+              "varType": "IN",
+              "varNr": "3",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_fullNameEn",
+              "varName": "Полное наименование (EN)",
+              "varPath": "organization.fullNameEn",
+              "varType": "IN",
+              "varNr": "4",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_shortName",
+              "varName": "Краткое наименование",
+              "varPath": "organization.shortName",
+              "varType": "IN",
+              "varNr": "5",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_ogrn",
+              "varName": "ОГРН",
+              "varPath": "organization.ogrn",
+              "varType": "IN",
+              "varNr": "6",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_kpp",
+              "varName": "КПП",
+              "varPath": "organization.kpp",
+              "varType": "IN",
+              "varNr": "7",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_okved",
+              "varName": "ОКВЭД",
+              "varPath": "organization.okved",
+              "varType": "IN",
+              "varNr": "8",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_okpo",
+              "varName": "ОКПО",
+              "varPath": "organization.okpo",
+              "varType": "IN",
+              "varNr": "9",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_legalForm",
+              "varName": "ОПФ",
+              "varPath": "organization.legalForm",
+              "varType": "IN",
+              "varNr": "10",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_isResident",
+              "varName": "Резидент РФ",
+              "varPath": "organization.isResident",
+              "varType": "IN",
+              "varNr": "11",
+              "isSystem": false,
+              "defaultState": "ENABLED",
+              "varValue": "true",
+              "varList": "yesNo"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_group",
+              "varName": "Группа",
+              "varPath": "organization.group",
+              "varType": "IN",
+              "varNr": "12",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_ext_id",
+              "varName": "Внешний id",
+              "varPath": "organization.ext_id",
+              "varType": "IN",
+              "varNr": "13",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "org_nciCode",
+              "varName": "НСИ код",
+              "varPath": "organization.nciCode",
+              "varType": "IN",
+              "varNr": "14",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            }
+          ]
+        },
+        {
+          "varDataType": "OBJECT",
+          "varCode": "contacts",
+          "varName": "Контакты",
+          "varPath": "contacts",
+          "varType": "OBJECT",
+          "varNr": "11",
+          "isSystem": false,
+          "defaultState": "ENABLED",
+          "children": [
+            {
+              "varDataType": "STRING",
+              "varCode": "contacts_phone",
+              "varName": "Телефон",
+              "varPath": "contacts.phone",
+              "varType": "IN",
+              "varNr": "1",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            },
+            {
+              "varDataType": "STRING",
+              "varCode": "contacts_email",
+              "varName": "Email",
+              "varPath": "contacts.email",
+              "varType": "IN",
+              "varNr": "2",
+              "isSystem": false,
+              "defaultState": "ENABLED"
+            }
+          ]
+        },
+        {
+          "varDataType": "OBJECT",
+          "varCode": "addresses",
+          "varName": "Адрес",
+          "varPath": "addresses[?(@.isPrimary)]",
+          "varType": "OBJECT",
+          "varNr": "14",
+          "isSystem": false,
+          "defaultState": "ENABLED",
+          "masterDocumentId": "ADDRESS"
+        },
+        {
+          "varDataType": "OBJECT",
+          "varCode": "identifiers",
+          "varName": "Документ",
+          "varPath": "identifiers[?(@.isPrimary)]",
+          "varType": "OBJECT",
+          "varNr": "13",
+          "isSystem": false,
+          "defaultState": "ENABLED",
+          "masterDocumentId": "DOCUMENT"
+        }
+      ]
+    }
+  ]
+}

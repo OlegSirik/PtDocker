@@ -206,7 +206,7 @@ export class BusinessLineEditComponent implements OnInit {
     return this.businessLine.mpVars.filter(
       (v) =>
         !this.isSchemaTreeMpVar(v) &&
-        (v.varType == 'MAGIC' || v.varType == 'VAR' || v.varType == 'CONST'),
+        (v.varType == 'VAR' || v.varType == 'CONST'),
     );
   }
 
@@ -1611,7 +1611,6 @@ export class BusinessLineEditComponent implements OnInit {
         <mat-option value="IN">IN</mat-option>
         <mat-option value="VAR">VAR</mat-option>
         <mat-option value="CONST">OUT</mat-option>
-        <mat-option value="MAGIC">MAGIC</mat-option>
       </mat-select>
     </mat-form-field>
     <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">

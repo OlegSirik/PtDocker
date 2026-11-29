@@ -25,7 +25,7 @@ export interface TreeTableRowEditDialogData {
   editableFields?: TreeTableRowEditFields;
 }
 
-const VAR_TYPES = ['IN', 'VAR', 'MAGIC', 'CONST', 'OBJECT'] as const;
+const VAR_TYPES = ['IN', 'VAR', 'CONST', 'OBJECT'] as const;
 const VAR_DATA_TYPES = ['STRING', 'NUMBER', 'OBJECT'] as const;
 const DEFAULT_STATES = ['ENABLED', 'DISABLED'] as const;
 

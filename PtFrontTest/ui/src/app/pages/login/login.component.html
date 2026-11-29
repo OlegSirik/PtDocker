@@ -1,0 +1,26 @@
+<h1 tuiTitle>Вход</h1>
+<p class="hint">Сессия на сервере. Запросы к PoliTechAPI идут через <code>/bff</code>.</p>
+
+<form class="fields" (ngSubmit)="submit()">
+  <tui-textfield>
+    <label tuiLabel>Tenant code</label>
+    <input tuiInput name="tenant" autocomplete="organization" [(ngModel)]="tenant" required />
+  </tui-textfield>
+  <tui-textfield>
+    <label tuiLabel>Client ID</label>
+    <input tuiInput name="clientId" autocomplete="off" [(ngModel)]="clientId" />
+  </tui-textfield>
+  <tui-textfield>
+    <label tuiLabel>Логин</label>
+    <input tuiInput name="userLogin" autocomplete="username" [(ngModel)]="userLogin" required />
+  </tui-textfield>
+  <tui-textfield>
+    <label tuiLabel>Пароль</label>
+    <input tuiInput name="password" type="password" autocomplete="current-password" [(ngModel)]="password" required />
+  </tui-textfield>
+  <button tuiButton type="submit" [disabled]="pending()">Войти</button>
+</form>
+
+@if (error()) {
+  <p class="hint">{{ error() }}</p>
+}
