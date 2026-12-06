@@ -96,11 +96,6 @@
     </tui-textfield>
   </div>
 
-  <h2 tuiTitle="m">Правила договора</h2>
-  <label tuiLabel>
-    <input tuiCheckbox type="checkbox" [disabled]="locked || typesDiffer" [(ngModel)]="item.rules!.insuredEqualsPolicyHolder" (ngModelChange)="markDirty()" />
-    Страхователь = Застрахованный
-  </label>
 } @else {
   <p class="hint">{{ status() }}</p>
 }

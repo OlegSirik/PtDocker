@@ -174,7 +174,7 @@ export class ProductsComponent implements OnInit {
       saveValidator: [],
       packages: [],
       vars: [],
-      rules: { insuredEqualsPolicyHolder: false },
+      rules: {},
     };
     if (!payload.lob || !payload.code || !payload.name) {
       this.createError = 'Заполните линию, код и название';

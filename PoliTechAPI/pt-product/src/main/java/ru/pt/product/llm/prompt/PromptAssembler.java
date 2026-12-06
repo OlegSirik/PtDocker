@@ -153,6 +153,42 @@ public class PromptAssembler {
                 new LlmMessage("user", user));
     }
 
+    public List<LlmMessage> assembleForRefdict(
+            String userMessage,
+            String existingRefdictsText,
+            String selectedDictCode,
+            String selectedDictItemsText) {
+        String system = loadPrompt(LlmTaskType.REFDICT);
+        String selectedHint = (selectedDictCode != null && !selectedDictCode.isBlank())
+                ? """
+                  Выбранный на странице справочник: %s
+                  Текущие значения выбранного справочника (code | name):
+                  %s
+                  """.formatted(
+                        selectedDictCode.trim(),
+                        selectedDictItemsText == null || selectedDictItemsText.isBlank()
+                                ? "(пусто)"
+                                : selectedDictItemsText)
+                : "Выбранный справочник: (нет)\n";
+        String user = """
+                Запрос пользователя:
+                %s
+
+                Существующие справочники тенанта (code | name):
+                %s
+
+                %s
+                """.formatted(
+                userMessage,
+                existingRefdictsText == null || existingRefdictsText.isBlank()
+                        ? "(нет)"
+                        : existingRefdictsText,
+                selectedHint);
+        return List.of(
+                new LlmMessage("system", system),
+                new LlmMessage("user", user));
+    }
+
     public List<LlmMessage> assembleCalculator(String userMessage, CalculatorModel currentCalculator) {
         String system = loadPrompt(LlmTaskType.CALCULATOR);
         String calculatorJson = serializeCalculatorContext(currentCalculator);

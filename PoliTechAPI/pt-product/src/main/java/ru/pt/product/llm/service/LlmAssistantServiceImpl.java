@@ -9,6 +9,7 @@ import ru.pt.api.dto.llm.LlmAssistResponse;
 import ru.pt.api.dto.llm.LlmCalculatorAssistRequest;
 import ru.pt.api.dto.llm.LlmCalculatorAssistResponse;
 import ru.pt.api.dto.llm.LlmLobAssistRequest;
+import ru.pt.api.dto.llm.LlmRefDictAssistRequest;
 import ru.pt.api.dto.llm.LlmSchemaAssistRequest;
 import ru.pt.api.dto.llm.LlmTaskType;
 import ru.pt.api.dto.llm.LlmUsage;
@@ -17,7 +18,10 @@ import ru.pt.api.dto.product.LobVar;
 import ru.pt.api.dto.product.ProductVersionModel;
 import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.llm.TenantLlmRuntimeConfig;
+import ru.pt.api.dto.refdict.RefDataItemDto;
+import ru.pt.api.dto.refdict.RefDictDto;
 import ru.pt.api.security.AuthenticatedUser;
+import ru.pt.api.service.db.RefDictAdminService;
 import ru.pt.api.service.llm.TenantLlmConfigService;
 import ru.pt.api.service.product.LlmAssistantService;
 import ru.pt.api.service.product.LobService;
@@ -32,8 +36,6 @@ import ru.pt.product.llm.provider.LlmCompletionRequest;
 import ru.pt.product.llm.provider.LlmCompletionResult;
 import ru.pt.product.llm.provider.LlmGateway;
 import ru.pt.product.llm.provider.LlmMessage;
-import ru.pt.api.dto.refdict.RefDictDto;
-import ru.pt.api.service.db.RefDictAdminService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -166,6 +168,33 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
                 .map(PvVar::new)
                 .toList();
         return completeAndProcessSchema(request, contractCode, messages, knownVarCodes, asPvVars, user);
+    }
+
+    @Override
+    public LlmAssistResponse assistRefdict(LlmRefDictAssistRequest request, AuthenticatedUser user) {
+        validateRefdictRequest(request);
+        List<RefDictDto> dicts = refDictAdminService.listDicts(user.getTenantId());
+        if (dicts == null) {
+            dicts = List.of();
+        }
+        String existingRefdictsText = varsContextFormatter.formatRefdictsWithNames(dicts);
+
+        String selectedDictCode = request.getSelectedDictCode() != null
+                ? request.getSelectedDictCode().trim()
+                : "";
+        String selectedItemsText = "";
+        if (!selectedDictCode.isBlank()) {
+            List<RefDataItemDto> items = refDictAdminService.listData(user.getTenantId(), selectedDictCode);
+            selectedItemsText = varsContextFormatter.formatRefdictItems(items);
+        }
+
+        List<LlmMessage> messages = promptAssembler.assembleForRefdict(
+                request.getUserMessage().trim(),
+                existingRefdictsText,
+                selectedDictCode.isBlank() ? null : selectedDictCode,
+                selectedItemsText);
+
+        return completeAndProcessRefdict(request, messages, user);
     }
 
     @Override
@@ -387,6 +416,47 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
         return response;
     }
 
+    private LlmAssistResponse completeAndProcessRefdict(
+            LlmRefDictAssistRequest request,
+            List<LlmMessage> messages,
+            AuthenticatedUser user) {
+        TenantLlmRuntimeConfig tenantConfig = tenantLlmConfigService.resolve(user.getTenantId());
+        String providerCode = resolveRefdictProviderCode(request, tenantConfig);
+        LlmCompletionResult completion;
+        try {
+            completion = llmGateway.complete(
+                    new LlmCompletionRequest(messages, null, 0.1, 4096, true),
+                    tenantConfig,
+                    request.getProviderCode(),
+                    request.getModel());
+        } catch (RuntimeException ex) {
+            exchangeLogService.logRefdictFailure(request, messages, providerCode, user, ex.getMessage());
+            throw ex;
+        }
+
+        LlmResponseProcessor processor = processorRegistry.get(LlmTaskType.REFDICT);
+        LlmProcessedResult processed = processor.process(completion.content(), Set.of(), List.of());
+
+        LlmAssistResponse response = new LlmAssistResponse();
+        response.setTaskType(LlmTaskType.REFDICT);
+        response.setRawContent(completion.content());
+        response.setSuccess(processed.isSuccess());
+        response.setResult(processed.getResult());
+        response.setWarnings(processed.getWarnings());
+        response.setErrors(processed.getErrors());
+
+        LlmUsage usage = new LlmUsage();
+        usage.setProvider(providerCode);
+        usage.setModel(completion.model());
+        usage.setPromptTokens(completion.promptTokens());
+        usage.setCompletionTokens(completion.completionTokens());
+        usage.setLatencyMs(completion.latencyMs());
+        response.setUsage(usage);
+
+        exchangeLogService.logRefdictExchange(request, messages, response, completion, providerCode, user);
+        return response;
+    }
+
     private List<PvVar> lobVarsToPvVars(LobModel lob) {
         if (lob.getMpVars() == null || lob.getMpVars().isEmpty()) {
             return List.of();
@@ -453,6 +523,13 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
         return tenantConfig.getDefaultProvider();
     }
 
+    private String resolveRefdictProviderCode(LlmRefDictAssistRequest request, TenantLlmRuntimeConfig tenantConfig) {
+        if (request.getProviderCode() != null && !request.getProviderCode().isBlank()) {
+            return request.getProviderCode();
+        }
+        return tenantConfig.getDefaultProvider();
+    }
+
     private void validateRequest(LlmAssistRequest request) {
         if (request == null) {
             throw new BadRequestException("Request body is required");
@@ -504,6 +581,18 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
         }
         if (request.getContractCode() == null || request.getContractCode().isBlank()) {
             throw new BadRequestException("contractCode is required");
+        }
+    }
+
+    private void validateRefdictRequest(LlmRefDictAssistRequest request) {
+        if (request == null) {
+            throw new BadRequestException("Request body is required");
+        }
+        if (request.getTaskType() != null && request.getTaskType() != LlmTaskType.REFDICT) {
+            throw new BadRequestException("Only REFDICT taskType is supported for refdict assist");
+        }
+        if (request.getUserMessage() == null || request.getUserMessage().isBlank()) {
+            throw new BadRequestException("userMessage is required");
         }
     }
 

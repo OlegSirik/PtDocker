@@ -94,8 +94,8 @@ public class PvVar {
         this.id = lobVar.getId();
         this.parent_id = lobVar.getParent_id();
         this.varList = lobVar.getVarList() != null ? lobVar.getVarList() : "";
-        this.isSystem = true;
-        this.isDeleted = false;
+        this.isSystem = lobVar.getIsSystem();
+        this.isDeleted = lobVar.getIsDeleted();
         this.name = lobVar.getName();
     }
     // Getters and Setters

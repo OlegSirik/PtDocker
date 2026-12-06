@@ -76,7 +76,7 @@ paths:
       summary: Создание страхового полиса.
       description: |
         Выполняет расчет стоимости страхового полиса по переданным параметрам и создает страховой полис.
-        Полис в статусе ISSUED. Номер сгенерен.
+        Полис в статусе NEW. Номер сгенерен.
         Его можно оплатить
         Можно получить киды и черновик ПФ
       parameters:
@@ -405,9 +405,6 @@ components:
         draftId:
           type: string
           description: код проекта договора
-        previousPolicyNumber:
-          type: string
-          description: номер пред договора
         productCode:
           type: string
           description: код страхового продукта (accident_1, acident_2 )
@@ -665,10 +662,10 @@ components:
         name:
           type: string
           description: наименование СК
-        contractName:
+        contractText:
           type: string
           description: Текст для договора, раздел страховщик
-        contractResponsible:
+        contractRepresentative:
           type: string
           description: представитель СК для подписи в договоре.
 
@@ -890,7 +887,7 @@ components:
           description: описание
         risks:
           type: array
-          description: список покрываемых рисков, коды
+          description: список покрываемых рисков, коды 
           items:
             type: string
         startDate:
@@ -911,9 +908,9 @@ components:
           type: number
           description: id по справочнику, применим только в контексте текущего покрытия. Будет валидироваться по настройкам продукта.
         deductibleText:
-          type: string
-          description: описание франшизы как в ПФ
-
+              type: string
+              description: описание франшизы как в ПФ
+ 
     InsuredObject:
       description: объект страхования. В зависимости от типа объекта, ioType, собирается набор из вложенных объектов.
       type: object
@@ -1165,8 +1162,7 @@ components:
               description: уникальный в рамках договора идентефикатор учатника договора
             masterPartyId: 
               type: string
-              description: ссылка на идентефикатор учатника договора данные с которого нужно скопировать
-          
+              description: ссылка на идентефикатор учатника договора данные с которого нужно скопировать 
         person:
           $ref: '#/components/schemas/Person'
         contacts:
@@ -1183,24 +1179,24 @@ components:
           $ref: '#/components/schemas/Organization'
  
     Subject:
-      type: object
-      properties:
-        party:
-          $ref: '#/components/schemas/PolicyParty'
-        roles:
-          type: array
-          items:  
-            type: object
-            properties:
-                role:
-                  type: string
-                attributes:
-                  type: object
+      allOf:
+        - $ref: '#/components/schemas/PolicyParty'
+        - type: object
+          properties:
+            roles:
+              type: array
+              items:  
+                type: object
+                properties:
+                  role:
+                    type: string
+                  attributes:
+                    type: object
     Property:
       type: object
       description: Объект недвижимости.
       properties:
-        propertyType:
+        propertyTypeCode:
           type: string
           description: значение из справочника
         cadastrNr:

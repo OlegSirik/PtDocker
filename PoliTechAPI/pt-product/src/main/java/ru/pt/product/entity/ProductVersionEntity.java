@@ -28,8 +28,20 @@ public class ProductVersionEntity {
     @Column(name = "product", columnDefinition = "jsonb", nullable = false)
     private String product;
 
+    @Version
+    @Column(name = "lock_version", nullable = false)
+    private Long lockVersion = 0L;
+
     public Long getId() {
         return id;
+    }
+
+    public Long getLockVersion() {
+        return lockVersion;
+    }
+
+    public void setLockVersion(Long lockVersion) {
+        this.lockVersion = lockVersion;
     }
 
     public void setId(Long id) {

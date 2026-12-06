@@ -34,13 +34,6 @@ import { SqlDialogComponent } from '../calculator/sql-dialog/sql-dialog.componen
 import {JsonPipe} from '@angular/common';
 import { VarsService, type LobVar } from '../../shared/services/vars.service';
 import {
-  Observable,
-  of,
-  forkJoin,
-  from,
-} from 'rxjs';
-import { switchMap, concatMap, last, map, tap, defaultIfEmpty } from 'rxjs/operators';
-import {
   TreeTableComponent,
   isObjectVarTypeRow,
 } from '../../shared/components/tree-table';
@@ -415,162 +408,6 @@ export class BusinessLineEditComponent implements OnInit {
     return c.startsWith('pl_attr_') || c.startsWith('io_attr_');
   }
 
-  /** Узлы схемы с локальными правками, которые нужно отправить в API перед сохранением ЛС. */
-  private schemaVarsPendingApiSync(): BusinessLineVar[] {
-    return this.businessLine.mpVars.filter(
-      (v) =>
-        this.isSchemaTreeMpVar(v) &&
-        !this.isLobExtensionAttrVar(v) &&
-        (v.unsavedSchemaRow === 'new' || v.unsavedSchemaRow === 'modified') &&
-        !v.isDeleted,
-    );
-  }
-
-  private businessLineVarToSchemaLobVarForApi(
-    v: BusinessLineVar,
-    idRemap: Map<number, number>,
-    mode: 'create' | 'update',
-  ): LobVar {
-    const p = v.parent_id;
-    const parent_id: number | null =
-      p == null || p === undefined ? null : (idRemap.get(p) ?? p);
-
-    return {
-      varCode: v.varCode,
-      varName: v.varName,
-      varPath: v.varPath ?? '',
-      varType: v.varType ?? 'STRING',
-      varDataType: v.varDataType ?? 'STRING',
-      varValue: v.varValue ?? '',
-      varNr: String(v.varNr ?? 0),
-      id: mode === 'update' ? v.id! : 0,
-      parent_id,
-      varList: v.varList ?? null,
-      isSystem: !!v.isSystem,
-      isDeleted: false,
-    };
-  }
-
-  private mergeLobVarResponseIntoSchemaMpVar(target: BusinessLineVar, lob: LobVar): void {
-    const rawNr = lob.varNr;
-    const nr =
-      rawNr != null && rawNr !== ''
-        ? Number(String(rawNr).trim())
-        : NaN;
-    const vdt = lob.varDataType as unknown;
-    const varDataType =
-      typeof vdt === 'string' ? vdt : target.varDataType ?? 'STRING';
-
-    target.id = lob.id;
-    target.parent_id = lob.parent_id ?? undefined;
-    target.varCode = lob.varCode;
-    target.varName = lob.varName;
-    target.varType = lob.varType ?? target.varType;
-    target.varPath = lob.varPath ?? '';
-    target.varDataType = varDataType;
-    target.varValue = lob.varValue ?? '';
-    target.varNr = Number.isFinite(nr) ? nr : target.varNr ?? 0;
-    target.varList = lob.varList ?? undefined;
-    target.isSystem = lob.isSystem;
-    target.unsavedSchemaRow = undefined;
-    target.name = lob.varName ?? '';
-  }
-
-  private remapSchemaParentIds(oldId: number, newId: number): void {
-    for (const w of this.businessLine.mpVars) {
-      if (this.isSchemaTreeMpVar(w) && w.parent_id === oldId) {
-        w.parent_id = newId;
-      }
-    }
-  }
-
-  /**
-   * Родители перед детьми: у дочернего {@code parent_id} либо уже в БД, либо уже обработан в этом списке.
-   */
-  private topologicalNewSchemaVars(vars: BusinessLineVar[]): BusinessLineVar[] {
-    const newIds = new Set(vars.map((v) => v.id!).filter((id): id is number => id != null));
-    const processedIds = new Set<number>();
-    const order: BusinessLineVar[] = [];
-    for (let step = 0; step < vars.length + 2; step++) {
-      let progressed = false;
-      for (const v of vars) {
-        const vid = v.id;
-        if (vid == null || processedIds.has(vid)) continue;
-        const p = v.parent_id;
-        const parentReady =
-          p == null || p === undefined || !newIds.has(p) || processedIds.has(p);
-        if (parentReady) {
-          order.push(v);
-          processedIds.add(vid);
-          progressed = true;
-        }
-      }
-      if (order.length === vars.length) {
-        return order;
-      }
-      if (!progressed) {
-        throw new Error('schema tree: cannot order new nodes (parent chain)');
-      }
-    }
-    throw new Error('schema tree: topological sort failed');
-  }
-
-  /**
-   * POST/PUT атрибутов схемы для помеченных mpVars, ответы мержим в {@link businessLine.mpVars}.
-   */
-  private syncSchemaAttributesBeforeSave(): Observable<void> {
-    const pending = this.schemaVarsPendingApiSync();
-    if (!pending.length) {
-      return of(void 0);
-    }
-
-    const newOnes = pending.filter((v) => v.unsavedSchemaRow === 'new');
-    const modifiedOnes = pending.filter((v) => v.unsavedSchemaRow === 'modified');
-    const idRemap = new Map<number, number>();
-    const code = this.schemaDocumentId;
-
-    const afterCreates: Observable<void> =
-      newOnes.length === 0
-        ? of(void 0)
-        : from(this.topologicalNewSchemaVars(newOnes)).pipe(
-            concatMap((v) =>
-              this.varService
-                .createAttribute(code, this.businessLineVarToSchemaLobVarForApi(v, idRemap, 'create'))
-                .pipe(
-                  tap((lob) => {
-                    const oldId = v.id!;
-                    this.mergeLobVarResponseIntoSchemaMpVar(v, lob);
-                    if (oldId !== lob.id) {
-                      this.remapSchemaParentIds(oldId, lob.id);
-                    }
-                    idRemap.set(oldId, lob.id);
-                  }),
-                ),
-            ),
-            last(),
-            map(() => void 0),
-            defaultIfEmpty(void 0),
-          );
-
-    return afterCreates.pipe(
-      switchMap(() =>
-        modifiedOnes.length === 0
-          ? of(void 0)
-          : forkJoin(
-              modifiedOnes.map((v) =>
-                this.varService
-                  .updateAttribute(
-                    code,
-                    this.businessLineVarToSchemaLobVarForApi(v, idRemap, 'update'),
-                  )
-                  .pipe(tap((lob) => this.mergeLobVarResponseIntoSchemaMpVar(v, lob))),
-              ),
-            ).pipe(map(() => void 0)),
-      ),
-      tap(() => this.syncTreeTableFromMpVars()),
-    );
-  }
-
   /** Новый документ: GET attributes → все строки кладём в mpVars как узлы схемы. */
   private loadSchemaTreeIntoMpVarsForNewRecord(): void {
     this.varService.loadAttributes(this.schemaDocumentId).subscribe({
@@ -654,9 +491,6 @@ export class BusinessLineEditComponent implements OnInit {
       if (!v) break;
       if (this.isSchemaTreeMpVar(v)) {
         v.isDeleted = false;
-        if (v.unsavedSchemaRow !== 'new') {
-          v.unsavedSchemaRow = 'modified';
-        }
       }
       id = v.parent_id ?? null;
     }
@@ -713,16 +547,36 @@ export class BusinessLineEditComponent implements OnInit {
         return;
       }
 
-      this.svc.createExtensionAttribute(this.businessLine.id, body).subscribe({
-        next: (created) => applyLocal(created),
-        error: (err: unknown) => {
-          const msg =
-            err && typeof err === 'object' && 'error' in err
-              ? (err as { error?: { message?: string } }).error?.message
-              : undefined;
-          this.snack.open(msg ?? 'Не удалось добавить параметр', 'OK', { duration: 4000 });
-        },
-      });
+      this.svc
+        .createExtensionAttribute(this.businessLine.id, body, this.businessLine.lockVersion)
+        .subscribe({
+          next: (created) => {
+            applyLocal(created);
+            this.refreshLobLockVersion();
+          },
+          error: (err: unknown) => {
+            const msg =
+              err && typeof err === 'object' && 'error' in err
+                ? (err as { error?: { message?: string } }).error?.message
+                : undefined;
+            this.snack.open(msg ?? 'Не удалось добавить параметр', 'OK', { duration: 4000 });
+          },
+        });
+    });
+  }
+
+  /** After LOB partial mutation: pick up new ETag/lockVersion for next If-Match. */
+  private refreshLobLockVersion(): void {
+    const code = this.businessLine?.mpCode;
+    if (!code) {
+      return;
+    }
+    this.svc.getBusinessLineByCode(code).subscribe({
+      next: (lob) => {
+        if (lob?.lockVersion != null) {
+          this.businessLine.lockVersion = lob.lockVersion;
+        }
+      },
     });
   }
 
@@ -835,18 +689,12 @@ export class BusinessLineEditComponent implements OnInit {
       for (const x of this.businessLine.mpVars) {
         if (!this.isSchemaTreeMpVar(x) || x.parent_id !== parentId) continue;
         x.isDeleted = true;
-        if (x.unsavedSchemaRow !== 'new') {
-          x.unsavedSchemaRow = 'modified';
-        }
         if (x.id != null) markSchemaBranchDeleted(x.id);
       }
     };
     const v = this.businessLine.mpVars.find((x) => x.id === node.id);
     if (v && this.isSchemaTreeMpVar(v)) {
       v.isDeleted = true;
-      if (v.unsavedSchemaRow !== 'new') {
-        v.unsavedSchemaRow = 'modified';
-      }
     }
     markSchemaBranchDeleted(node.id);
     this.syncTreeTableFromMpVars();
@@ -864,35 +712,27 @@ export class BusinessLineEditComponent implements OnInit {
       return;
     }
 
-    this.syncSchemaAttributesBeforeSave()
-      .pipe(
-        switchMap(() =>
-          this.isNewRecord
-            ? this.svc.create(this.businessLine)
-            : this.svc.update(this.businessLine.id, this.businessLine),
-        ),
-      )
-      .subscribe({
-        next: (saved) => {
-          this.businessLine = saved;
-          this.normalizeMpCoefficients();
-          this.isNewRecord = false;
-          this.clearSchemaTreeUnsavedFlags();
-          this.loadCalculatorTemplatesForLob();
-          this.updateChanges();
-          this.snack.open('Сохранено', 'OK', { duration: 2000 });
-        },
-        error: (err: unknown) => {
-          console.error(err);
-          const msg =
-            err && typeof err === 'object' && 'error' in err
-              ? (err as { error?: { message?: string } }).error?.message
-              : undefined;
-          this.snack.open(msg ?? 'Ошибка синхронизации схемы или сохранения документа', 'OK', {
-            duration: 4500,
-          });
-        },
-      });
+    this.svc.saveBusinessLine(this.businessLine).subscribe({
+      next: (saved) => {
+        this.businessLine = saved;
+        this.normalizeMpCoefficients();
+        this.isNewRecord = false;
+        this.clearSchemaTreeUnsavedFlags();
+        this.loadCalculatorTemplatesForLob();
+        this.updateChanges();
+        this.snack.open('Сохранено', 'OK', { duration: 2000 });
+      },
+      error: (err: unknown) => {
+        console.error(err);
+        const msg =
+          err && typeof err === 'object' && 'error' in err
+            ? (err as { error?: { message?: string } }).error?.message
+            : undefined;
+        this.snack.open(msg ?? 'Ошибка сохранения LOB', 'OK', {
+          duration: 4500,
+        });
+      },
+    });
   }
 
   addVar(): void {

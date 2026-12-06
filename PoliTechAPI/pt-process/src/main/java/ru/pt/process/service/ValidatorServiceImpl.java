@@ -81,30 +81,32 @@ public class ValidatorServiceImpl implements ValidatorService {
                 isValid = false;
             }
 
-            if (validatorRule.getErrorText().equals("AND")) {
+            String errorText = validatorRule.getErrorText();
+            if ("AND".equals(errorText)) {
                 isValidAnd = isValidAnd && isValid;
                 logger.debug("AND condition at rule {}: current AND result={}, rule result={}, combined={}", 
                         ruleIndex, isValidAnd, isValid, isValidAnd);
             } else {
                 if (isValidAnd) {
                     if (!isValid) {
-                        String errorMessage = String.format("%s %s %s %s", 
-                                validatorRule.getKeyLeft(),
-                                validatorRule.getKeyRight(),"",
-                                //validatorRule.getValueRight(),
+                        String field = validatorRule.getKeyLeft();
+                        String message = resolveErrorMessage(validatorRule);
+                        String errorMessage = String.format("%s %s %s",
+                                field,
+                                validatorRule.getKeyRight() != null ? validatorRule.getKeyRight() : "",
                                 validatorRule.getRuleType());
-                        
+
                         ValidationError error = new ValidationError(
                                 errorMessage,
-                                validatorRule.getErrorText(),
-                                "validation"
+                                message,
+                                field
                         );
                         result.add(error);
                         
                         logger.warn("Validation failed for rule {}: {} - {}", 
                                 ruleIndex, 
-                                validatorRule.getKeyLeft(),
-                                validatorRule.getErrorText());
+                                field,
+                                message);
                     } else {
                         logger.debug("Validation passed for rule {}: {}", ruleIndex, validatorRule.getKeyLeft());
                     }
@@ -123,6 +125,26 @@ public class ValidatorServiceImpl implements ValidatorService {
         }
 
         return result;
+    }
+
+    /**
+     * Prefer stored errorText; if it was generated with a null display name
+     * ("Поле null должно быть..."), fall back to keyLeft (attribute code).
+     */
+    private static String resolveErrorMessage(ValidatorRule rule) {
+        String field = rule.getKeyLeft();
+        String errorText = rule.getErrorText();
+        if (errorText == null || errorText.isBlank() || errorText.contains(" null ")) {
+            if ("NOT_NULL".equals(rule.getRuleType())) {
+                return "Поле " + field + " должно быть заполнено";
+            }
+            if ("IN_LIST".equals(rule.getRuleType())) {
+                return "Допустимые значения для поля " + field
+                        + (rule.getValueRight() != null ? " - " + rule.getValueRight() : "");
+            }
+            return field != null ? field : "validation failed";
+        }
+        return errorText;
     }
 
 }

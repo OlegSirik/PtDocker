@@ -4060,6 +4060,5 @@
     "xorMask": ""
   },
   "rules": {
-    "insuredEqualsPolicyHolder": false
-  }
+    }
 }

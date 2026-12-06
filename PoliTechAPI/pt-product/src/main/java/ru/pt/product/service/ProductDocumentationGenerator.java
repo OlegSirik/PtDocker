@@ -9,7 +9,6 @@ import ru.pt.api.dto.product.ProductVersionModel;
 import ru.pt.api.dto.product.PvCover;
 import ru.pt.api.dto.product.PvDeductible;
 import ru.pt.api.dto.product.PvPackage;
-import ru.pt.api.dto.product.PvProductRules;
 import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.product.ValidatorRule;
 import ru.pt.api.dto.rules.RuleDto;
@@ -45,7 +44,6 @@ public class ProductDocumentationGenerator {
         appendLine(md, "");
         appendGeneralInfo(md, product);
         appendPeriodRules(md, product);
-        appendProductRules(md, product);
         appendValidators(md, "Проверки котировки (QUOTE)", product.getQuoteValidator());
         appendValidators(md, "Проверки сохранения (SAVE)", product.getSaveValidator());
         appendCelRules(md, product.getCelRules());
@@ -86,17 +84,6 @@ public class ProductDocumentationGenerator {
         appendLine(md, "");
         appendTableRow(md, "Тип", rule.getValidatorType());
         appendTableRow(md, "Значение", rule.getValidatorValue());
-        appendLine(md, "");
-    }
-
-    private void appendProductRules(StringBuilder md, ProductVersionModel product) {
-        PvProductRules rules = product.getRules();
-        if (rules == null) {
-            return;
-        }
-        appendLine(md, "## Продуктовые настройки");
-        appendLine(md, "");
-        appendTableRow(md, "Застрахованный = страхователь", rules.isInsuredEqualsPolicyHolder() ? "да" : "нет");
         appendLine(md, "");
     }
 

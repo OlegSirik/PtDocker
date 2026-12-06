@@ -41,4 +41,8 @@ public class LobModel {
     @JsonProperty("mpCoefficients")
     private List<LobCoefficientDef> mpCoefficients;
 
+    /** Optimistic lock ({@code pt_lobs.lock_version}). */
+    @JsonProperty("lockVersion")
+    private Long lockVersion;
+
 }

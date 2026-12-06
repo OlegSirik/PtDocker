@@ -28,6 +28,8 @@ import ru.pt.api.service.product.ProductService;
 import ru.pt.domain.model.CalculatorContext;
 import ru.pt.api.dto.policyv3.PolicyDTO;
 import ru.pt.api.dto.policyv3.PolicyHolder;
+import ru.pt.api.dto.policyv3.Subject;
+import ru.pt.api.dto.policyv3.SubjectRole;
 import ru.pt.files.template.TextDocumentView;
 import ru.pt.domain.process.document.ProcessList;
 
@@ -35,6 +37,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -174,7 +177,7 @@ public class PolicyProcessSupport {
     }
 
     /**
-     * Обогащение договора: term*, ages на страхователе, grossUpFactor, gender flags.
+     * Обогащение договора: parties, term*, ages на страхователе, grossUpFactor.
      * Пишет в object-модель (JSON).
      */
     public void enrichContractData(StdPolicy policy) {
@@ -183,6 +186,7 @@ public class PolicyProcessSupport {
         }
 
         PolicyDTO dto = InsuranceContractPolicy.requireDto(policy);
+        enrichContractParties(policy);
         applyPolicyTermAttrs(dto);
         applyGrossUpFactor(dto, policy);
 
@@ -199,13 +203,169 @@ public class PolicyProcessSupport {
     }
 
     /**
-     * Обогащение объекта страхования: ages, travelRoutes/Timetable.
+     * Страхователь: partyId=PH, без masterPartyId.
+     * Subjects: валидация/нормализация ссылок на PH.
+     */
+    public void enrichContractParties(StdPolicy policy) {
+        if (!(policy instanceof InsuranceContractPolicy)) {
+            return;
+        }
+        PolicyDTO dto = InsuranceContractPolicy.requireDto(policy);
+
+        PolicyHolder policyHolder = dto.getPolicyHolder();
+        if (policyHolder == null) {
+            policyHolder = new PolicyHolder();
+            dto.setPolicyHolder(policyHolder);
+        }
+        Map<String, Object> holderParty = ensurePartyMap(policyHolder);
+        setPartyId(holderParty, "PH");
+        clearMasterPartyId(holderParty);
+
+        List<Subject> subjects = dto.getSubjects();
+        if (subjects == null || subjects.isEmpty()) {
+            return;
+        }
+
+        int masterPhCount = 0;
+        Subject masterPhSubject = null;
+        for (Subject subject : subjects) {
+            if (subject == null) {
+                continue;
+            }
+            Map<String, Object> party = getPartyMap(subject);
+            String masterPartyId = getMasterPartyId(party);
+            boolean linksToPh = "PH".equals(masterPartyId);
+            String partyId = getPartyId(party);
+            // После нормализации subject с masterPartyId=PH получает partyId/role PH;
+            // повторный enrich (per-IO + finalVarCtx) не должен это отклонять.
+            if ("PH".equals(partyId) && !linksToPh) {
+                throw new BadRequestException("subjects: partyId=PH запрещён");
+            }
+            if (hasRole(subject, "PH") && !linksToPh) {
+                throw new BadRequestException("subjects: роль PH запрещена");
+            }
+            if (masterPartyId != null && !masterPartyId.isEmpty() && !linksToPh) {
+                throw new BadRequestException("subjects: masterPartyId должен быть пустым или PH");
+            }
+            if (linksToPh) {
+                masterPhCount++;
+                masterPhSubject = subject;
+            }
+        }
+        if (masterPhCount > 1) {
+            throw new BadRequestException("subjects: несколько ссылок masterPartyId=PH");
+        }
+        if (masterPhCount == 1 && masterPhSubject != null) {
+            Map<String, Object> party = ensurePartyMap(masterPhSubject);
+            setPartyId(party, "PH");
+            if (!hasRole(masterPhSubject, "PH")) {
+                addRole(masterPhSubject, "PH");
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> getPartyMap(Subject subject) {
+        Map<String, Object> attrs = subject.getAdditionalAttributes();
+        if (attrs == null) {
+            return null;
+        }
+        Object party = attrs.get("party");
+        if (party instanceof Map<?, ?> partyMap) {
+            return (Map<String, Object>) partyMap;
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> ensurePartyMap(PolicyHolder holder) {
+        Map<String, Object> attrs = holder.getAdditionalAttributes();
+        if (attrs == null) {
+            attrs = new HashMap<>();
+            holder.setAdditionalAttributes(attrs);
+        }
+        Object party = attrs.get("party");
+        if (party instanceof Map<?, ?> partyMap) {
+            return (Map<String, Object>) partyMap;
+        }
+        Map<String, Object> created = new HashMap<>();
+        attrs.put("party", created);
+        return created;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> ensurePartyMap(Subject subject) {
+        Map<String, Object> attrs = subject.getAdditionalAttributes();
+        if (attrs == null) {
+            attrs = new HashMap<>();
+            subject.setAdditionalAttributes(attrs);
+        }
+        Object party = attrs.get("party");
+        if (party instanceof Map<?, ?> partyMap) {
+            return (Map<String, Object>) partyMap;
+        }
+        Map<String, Object> created = new HashMap<>();
+        attrs.put("party", created);
+        return created;
+    }
+
+    private String getPartyId(Map<String, Object> party) {
+        if (party == null) {
+            return null;
+        }
+        Object value = party.get("partyId");
+        return value == null ? null : value.toString().trim();
+    }
+
+    private void setPartyId(Map<String, Object> party, String partyId) {
+        party.put("partyId", partyId);
+    }
+
+    private String getMasterPartyId(Map<String, Object> party) {
+        if (party == null) {
+            return null;
+        }
+        Object value = party.get("masterPartyId");
+        if (value == null) {
+            return null;
+        }
+        return value.toString().trim();
+    }
+
+    private void clearMasterPartyId(Map<String, Object> party) {
+        party.remove("masterPartyId");
+    }
+
+    private boolean hasRole(Subject subject, String role) {
+        if (subject == null || subject.getRoles() == null) {
+            return false;
+        }
+        for (SubjectRole r : subject.getRoles()) {
+            if (r != null && role.equals(r.getRole())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void addRole(Subject subject, String role) {
+        List<SubjectRole> roles = subject.getRoles();
+        if (roles == null) {
+            roles = new ArrayList<>();
+            subject.setRoles(roles);
+        }
+        roles.add(new SubjectRole(role));
+    }
+
+    /**
+     * Обогащение объекта страхования: parties, ages, travelRoutes/Timetable.
      * Пишет в object-модель (JSON).
      */
     public void enrichInsuredObjectData(StdPolicy policy, ru.pt.api.dto.policy.InsuredObject insuredObject) {
         if (insuredObject == null) {
             return;
         }
+        enrichInsuredObjectParties(policy, insuredObject);
         Map<String, Object> ioAttrs = insuredObject.getAdditionalAttributes();
         if (ioAttrs == null) {
             ioAttrs = new HashMap<>();
@@ -214,6 +374,315 @@ public class PolicyProcessSupport {
         Map<String, Object> ioPerson = ensurePersonAttrs(ioAttrs);
         applyAgeAttrs(ioPerson, policy.getIssueDate(), policy.getStartDate(), policy.getEndDate());
         applyTravelPrintAttrs(ioAttrs);
+    }
+
+    /**
+     * IO party/subjects: partyId=IO, опционально копия с PH при masterPartyId=PH,
+     * нормализация subjects и группировка по partyId.
+     */
+    public void enrichInsuredObjectParties(StdPolicy policy, ru.pt.api.dto.policy.InsuredObject insuredObject) {
+        if (insuredObject == null) {
+            return;
+        }
+        Map<String, Object> ioAttrs = insuredObject.getAdditionalAttributes();
+        if (ioAttrs == null) {
+            ioAttrs = new HashMap<>();
+            insuredObject.setAdditionalAttributes(ioAttrs);
+        }
+
+        List<Subject> subjects = readIoSubjects(ioAttrs);
+        boolean hadSubjects = subjects != null && !subjects.isEmpty();
+        if (hadSubjects) {
+            validateIoSubjectsInput(subjects);
+        }
+
+        Map<String, Object> ioParty = ensurePartyMap(ioAttrs);
+        String partyId = getPartyId(ioParty);
+        if (partyId != null && !partyId.isEmpty() && !"IO".equals(partyId)) {
+            throw new BadRequestException("insuredObject: partyId должен быть пустым или IO");
+        }
+        setPartyId(ioParty, "IO");
+
+        String masterPartyId = getMasterPartyId(ioParty);
+        if (masterPartyId != null && !masterPartyId.isEmpty() && !"PH".equals(masterPartyId)) {
+            throw new BadRequestException("insuredObject: masterPartyId должен быть пустым или PH");
+        }
+
+        if ("PH".equals(masterPartyId)) {
+            copyPolicyHolderToInsuredObject(policy, insuredObject, hadSubjects, subjects);
+            ioAttrs = insuredObject.getAdditionalAttributes();
+            subjects = readIoSubjects(ioAttrs);
+        }
+
+        if (subjects != null && !subjects.isEmpty()) {
+            normalizeIoSubjects(subjects);
+            subjects = mergeIoSubjectsByPartyId(subjects);
+            writeIoSubjects(ioAttrs, subjects);
+        }
+    }
+
+    private void validateIoSubjectsInput(List<Subject> subjects) {
+        for (Subject subject : subjects) {
+            if (subject == null) {
+                continue;
+            }
+            Map<String, Object> party = getPartyMap(subject);
+            String master = getMasterPartyId(party);
+            boolean linksToPh = "PH".equals(master);
+            boolean linksToIo = "IO".equals(master);
+            String partyId = getPartyId(party);
+            // Идемпотентность: после normalize partyId/role PH|IO допустимы при matching masterPartyId.
+            if (("PH".equals(partyId) && !linksToPh) || ("IO".equals(partyId) && !linksToIo)) {
+                throw new BadRequestException("insuredObject.subjects: partyId=PH/IO запрещён");
+            }
+            if (hasRole(subject, "PH") && !linksToPh && !linksToIo) {
+                throw new BadRequestException("insuredObject.subjects: роль PH/IO запрещена");
+            }
+            if (hasRole(subject, "IO") && !linksToPh && !linksToIo) {
+                throw new BadRequestException("insuredObject.subjects: роль PH/IO запрещена");
+            }
+        }
+    }
+
+    private void normalizeIoSubjects(List<Subject> subjects) {
+        for (Subject subject : subjects) {
+            if (subject == null) {
+                continue;
+            }
+            Map<String, Object> party = getPartyMap(subject);
+            String partyId = getPartyId(party);
+            String master = getMasterPartyId(party);
+            boolean linksToPh = "PH".equals(master);
+            boolean linksToIo = "IO".equals(master);
+            if (("PH".equals(partyId) && !linksToPh) || ("IO".equals(partyId) && !linksToIo)) {
+                throw new BadRequestException("insuredObject.subjects: partyId=PH/IO запрещён");
+            }
+            if (linksToIo) {
+                Map<String, Object> ensured = ensurePartyMap(subject);
+                setPartyId(ensured, "IO");
+                if (!hasRole(subject, "IO")) {
+                    addRole(subject, "IO");
+                }
+            }
+            if (linksToPh) {
+                Map<String, Object> ensured = ensurePartyMap(subject);
+                setPartyId(ensured, "PH");
+                if (!hasRole(subject, "PH")) {
+                    addRole(subject, "PH");
+                }
+            }
+        }
+    }
+
+    private List<Subject> mergeIoSubjectsByPartyId(List<Subject> subjects) {
+        Map<String, Subject> merged = new java.util.LinkedHashMap<>();
+        List<Subject> withoutPartyId = new ArrayList<>();
+        for (Subject subject : subjects) {
+            if (subject == null) {
+                continue;
+            }
+            String partyId = getPartyId(getPartyMap(subject));
+            if (partyId == null || partyId.isEmpty()) {
+                withoutPartyId.add(subject);
+                continue;
+            }
+            Subject existing = merged.get(partyId);
+            if (existing == null) {
+                merged.put(partyId, subject);
+                continue;
+            }
+            mergeSubjectRoles(existing, subject);
+        }
+        List<Subject> result = new ArrayList<>(merged.values());
+        result.addAll(withoutPartyId);
+        return result;
+    }
+
+    private void mergeSubjectRoles(Subject target, Subject source) {
+        if (source.getRoles() == null) {
+            return;
+        }
+        for (SubjectRole role : source.getRoles()) {
+            if (role == null || role.getRole() == null || role.getRole().isBlank()) {
+                continue;
+            }
+            if (!hasRole(target, role.getRole())) {
+                addRole(target, role.getRole());
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void copyPolicyHolderToInsuredObject(
+            StdPolicy policy,
+            ru.pt.api.dto.policy.InsuredObject insuredObject,
+            boolean hadSubjects,
+            List<Subject> previousSubjects) {
+        PolicyHolder holder = null;
+        if (policy instanceof InsuranceContractPolicy) {
+            holder = InsuranceContractPolicy.requireDto(policy).getPolicyHolder();
+        }
+        Map<String, Object> attrs = insuredObject.getAdditionalAttributes();
+        if (attrs == null) {
+            attrs = new HashMap<>();
+            insuredObject.setAdditionalAttributes(attrs);
+        }
+        // Снимок party после шагов 1–3 (partyId=IO, masterPartyId=PH).
+        Map<String, Object> partyCopy = deepCopyMap(ensurePartyMap(attrs));
+        setPartyId(partyCopy, "IO");
+        partyCopy.put("masterPartyId", "PH");
+
+        Map<String, Object> copied = new HashMap<>();
+        if (holder != null && holder.getAdditionalAttributes() != null) {
+            copied = deepCopyMap(holder.getAdditionalAttributes());
+        }
+        copied.put("party", partyCopy);
+
+        if (hadSubjects) {
+            List<Subject> nextSubjects = new ArrayList<>();
+            if (previousSubjects != null) {
+                for (Subject s : previousSubjects) {
+                    if (s != null) {
+                        nextSubjects.add(s);
+                    }
+                }
+            }
+            nextSubjects.add(newIoLinkSubject());
+            writeIoSubjects(copied, nextSubjects);
+        } else {
+            copied.remove("subjects");
+        }
+        insuredObject.setAdditionalAttributes(copied);
+    }
+
+    private Subject newIoLinkSubject() {
+        Subject subject = new Subject();
+        Map<String, Object> party = new HashMap<>();
+        party.put("masterPartyId", "IO");
+        subject.setAdditionalAttribute("party", party);
+        subject.setRoles(new ArrayList<>());
+        addRole(subject, "PH");
+        addRole(subject, "IO");
+        return subject;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Subject> readIoSubjects(Map<String, Object> ioAttrs) {
+        Object raw = ioAttrs.get("subjects");
+        if (!(raw instanceof List<?> list) || list.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Subject> result = new ArrayList<>();
+        for (Object item : list) {
+            if (item instanceof Subject subject) {
+                result.add(subject);
+            } else if (item instanceof Map<?, ?> map) {
+                result.add(subjectFromMap((Map<String, Object>) map));
+            }
+        }
+        return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Subject subjectFromMap(Map<String, Object> map) {
+        Subject subject = new Subject();
+        Object rolesRaw = map.get("roles");
+        if (rolesRaw instanceof List<?> rolesList) {
+            List<SubjectRole> roles = new ArrayList<>();
+            for (Object roleItem : rolesList) {
+                if (roleItem instanceof SubjectRole sr) {
+                    roles.add(sr);
+                } else if (roleItem instanceof Map<?, ?> roleMap) {
+                    Object role = roleMap.get("role");
+                    SubjectRole sr = new SubjectRole(role == null ? null : role.toString());
+                    Object attrs = roleMap.get("attributes");
+                    if (attrs instanceof Map<?, ?> attrsMap) {
+                        sr.setAttributes((Map<String, Object>) attrsMap);
+                    }
+                    roles.add(sr);
+                }
+            }
+            subject.setRoles(roles);
+        }
+        for (Map.Entry<String, Object> entry : map.entrySet()) {
+            if ("roles".equals(entry.getKey())) {
+                continue;
+            }
+            subject.setAdditionalAttribute(entry.getKey(), entry.getValue());
+        }
+        return subject;
+    }
+
+    private void writeIoSubjects(Map<String, Object> ioAttrs, List<Subject> subjects) {
+        List<Map<String, Object>> wire = new ArrayList<>();
+        for (Subject subject : subjects) {
+            if (subject == null) {
+                continue;
+            }
+            Map<String, Object> item = new HashMap<>();
+            if (subject.getAdditionalAttributes() != null) {
+                item.putAll(subject.getAdditionalAttributes());
+            }
+            if (subject.getRoles() != null && !subject.getRoles().isEmpty()) {
+                List<Map<String, Object>> roles = new ArrayList<>();
+                for (SubjectRole role : subject.getRoles()) {
+                    if (role == null) {
+                        continue;
+                    }
+                    Map<String, Object> roleMap = new HashMap<>();
+                    roleMap.put("role", role.getRole());
+                    if (role.getAttributes() != null && !role.getAttributes().isEmpty()) {
+                        roleMap.put("attributes", role.getAttributes());
+                    }
+                    roles.add(roleMap);
+                }
+                item.put("roles", roles);
+            }
+            wire.add(item);
+        }
+        ioAttrs.put("subjects", wire);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> ensurePartyMap(Map<String, Object> attrs) {
+        Object party = attrs.get("party");
+        if (party instanceof Map<?, ?> partyMap) {
+            return (Map<String, Object>) partyMap;
+        }
+        Map<String, Object> created = new HashMap<>();
+        attrs.put("party", created);
+        return created;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> deepCopyMap(Map<String, Object> source) {
+        Map<String, Object> copy = new HashMap<>();
+        if (source == null) {
+            return copy;
+        }
+        for (Map.Entry<String, Object> entry : source.entrySet()) {
+            copy.put(entry.getKey(), deepCopyValue(entry.getValue()));
+        }
+        return copy;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object deepCopyValue(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> copy = new HashMap<>();
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                copy.put(String.valueOf(entry.getKey()), deepCopyValue(entry.getValue()));
+            }
+            return copy;
+        }
+        if (value instanceof List<?> list) {
+            List<Object> copy = new ArrayList<>(list.size());
+            for (Object item : list) {
+                copy.add(deepCopyValue(item));
+            }
+            return copy;
+        }
+        return value;
     }
 
     /**
@@ -366,8 +835,8 @@ public class PolicyProcessSupport {
     private void applyTravelPrintAttrs(Map<String, Object> ioAttrs) {
         Object segmentsRaw = ioAttrs.get("travelSegments");
         if (!(segmentsRaw instanceof List<?> segments) || segments.isEmpty()) {
-            ioAttrs.put("travelRoutes", "");
-            ioAttrs.put("travelTimetable", "");
+            ioAttrs.remove("travelRoutes");
+            ioAttrs.remove("travelTimetable");
             return;
         }
 

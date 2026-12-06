@@ -135,6 +135,11 @@ public class RuleValidationServiceImpl implements RuleValidationService {
 
     private void evaluateRule(RuleEntity rule, Map<String, Object> variables, List<String> messages) {
         logger.debug("Evaluating rule. code={}, priority={}", rule.getCode(), rule.getPriority());
+        logger.debug(
+                "CEL rule expression and variables. code={}, expression={}, variables={}",
+                rule.getCode(),
+                rule.getExpression(),
+                variables);
         try {
             boolean ok = celRuleEngine.evaluate(rule.getExpression(), variables);
             if (!ok) {

@@ -151,9 +151,9 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
                 varCtx.putDefinition(premiumDef);
                 varCtx.putDefinition(deductibleNrDef);
 
-                varCtx.put(sumInsuredDef.getCode(), null);
-                varCtx.put(premiumDef.getCode(), null);
-                varCtx.put(deductibleNrDef.getCode(), null);
+                varCtx.put(sumInsuredDef.getCode(), cover.getSumInsured());
+                varCtx.put(premiumDef.getCode(), cover.getPremium());
+                varCtx.put(deductibleNrDef.getCode(), cover.getDeductibleId());
             }
         }
         CalculatorModel calculatorModel = calculatorService.getCalculator(
@@ -218,15 +218,18 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         }
 
         BigDecimal sumInsured = varCtx.getDecimal("io_sumInsured");
-        if (sumInsured != null ) {
-            if ( sumInsured.compareTo(BigDecimal.ZERO) > 0) {
+        if (sumInsured != null) {
+            if (sumInsured.compareTo(BigDecimal.ZERO) > 0) {
                 stdPolicy.getInsuredObjects().get(0).setSumInsured(sumInsured);
                 logger.debug("Sum insured calculated. sumInsured={}", sumInsured);
             } else {
-                throw new UnprocessableEntityException(new ErrorModel(0, "Сумма страхования не соответсвует условиям тарифа.", "Calculator", "sumInsured=0", "sumInsured")); 
+                throw new UnprocessableEntityException(new ErrorModel(0, "Сумма страхования не соответсвует условиям тарифа.", "Calculator", "sumInsured=0", "sumInsured"));
             }
         }
-        varCtx.put("io_sumInsured", stdPolicy.getInsuredObjects().get(0).getSumInsured());
+        // Only sync back when product declares io_sumInsured (put rejects unknown vars).
+        if (varCtx.getDefinition("io_sumInsured") != null) {
+            varCtx.put("io_sumInsured", stdPolicy.getInsuredObjects().get(0).getSumInsured());
+        }
     }
 
     @Override
@@ -295,6 +298,7 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
 
         List<InsuredObject> originals = new ArrayList<>(stdPolicy.getInsuredObjects());
         int insuredObjectCount = originals.size();
+        /* 
         if (insuredObjectCount < 1 || insuredObjectCount > 5) {
             throw new UnprocessableEntityException(new ErrorModel(
                     0,
@@ -303,6 +307,7 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
                     "insuredObjects.size()=" + insuredObjectCount,
                     "insuredObjects"));
         }
+        */
         List<InsuredObject> calculated = new ArrayList<>(originals.size());
         BigDecimal totalPremium = BigDecimal.ZERO;
 

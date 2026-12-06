@@ -51,4 +51,14 @@ public interface ProductTestService {
      * @param json      тело примера
      */
     void saveTestPolicy(Long tenantId, Long productId, Long versionNo, String json);
+
+    /**
+     * Удалить сохранённый пример JSON котировки для пары продукт + версия.
+     */
+    void deleteTestQuote(Long tenantId, Long productId, Long versionNo);
+
+    /**
+     * Удалить сохранённый пример JSON полиса для пары продукт + версия.
+     */
+    void deleteTestPolicy(Long tenantId, Long productId, Long versionNo);
 }

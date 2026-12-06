@@ -80,9 +80,18 @@ INSERT INTO acc_logins (tid, user_login, full_name, created_at, updated_at)
 SELECT 10, 'demo', 'demo', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 WHERE NOT EXISTS (SELECT 1 FROM acc_logins WHERE tid = 10 AND user_login = 'demo');
 
+INSERT INTO acc_logins (tid, user_login, full_name, created_at, updated_at)
+SELECT 10, 'demo1', 'demo1', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+WHERE NOT EXISTS (SELECT 1 FROM acc_logins WHERE tid = 10 AND user_login = 'demo1');
+
 update acc_logins
     set "password" = ('$2a$10$atj8WRXny4D2eLFjTv5eR.PI4tfo6DGM1yWyC8DpBgu2pmUw3XXMm')
-where user_login = 'demo';
+where user_login = 'demo' and tid = 10;
+
+update acc_logins
+    set "password" = ('$2a$10$hqKz4zb0sh73dG.jerXlK.hRxmemyVlTZ5o62qTb3j6sql8QFfUZq')
+where user_login = 'demo1' and tid = 10;
+
 
 -- 5. Привязать sys_admin к ROOT account с ролью SYS_ADMIN
 INSERT INTO acc_account_logins (tid, client_id, account_id, user_login, is_default, created_at, updated_at)
@@ -99,6 +108,25 @@ WHERE NOT EXISTS (
     WHERE tid = 10 AND user_login = 'demo' AND account_id = 16
 );
 
+INSERT INTO acc_account_logins (tid, client_id, account_id, user_login, is_default, created_at, updated_at)
+SELECT 10, 12, 16, 'demo1', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+WHERE NOT EXISTS (
+    SELECT 1 FROM acc_account_logins
+    WHERE tid = 10 AND user_login = 'demo1' AND account_id = 16
+);
 
 INSERT INTO pt_insurance_company VALUES (112, 1, 'sk', 'SK', 'active', '{}', 'ACTIVE', '2026-04-06 14:59:36.107812', '2026-04-06 14:59:36.107812');
+INSERT INTO pt_insurance_company VALUES (110, 10, 'sk', 'SK', 'active', '{}', 'ACTIVE', '2026-04-06 14:59:36.107812', '2026-04-06 14:59:36.107812');
+
+-- Глобальный каталог LK policy-entry pages (после создания sys tenant tid=1)
+INSERT INTO pt_policy_forms (tid, page_id, title, io_type, record_status)
+SELECT 1, v.page_id, v.title, v.io_type, 'ACTIVE'
+FROM (VALUES
+    ('ns-policy', 'Несчастный случай', 'PERSON'),
+    ('policy_gad001', 'Страхование техники', 'DEVICE')
+) AS v(page_id, title, io_type)
+WHERE NOT EXISTS (
+    SELECT 1 FROM pt_policy_forms x
+    WHERE x.tid = 1 AND x.page_id = v.page_id AND x.record_status = 'ACTIVE'
+);
 

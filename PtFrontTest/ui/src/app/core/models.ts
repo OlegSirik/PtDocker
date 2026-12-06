@@ -52,6 +52,6 @@ export interface Product {
     resetPolicy?: string;
     xorMask?: string;
   };
-  rules?: { insuredEqualsPolicyHolder?: boolean };
+  rules?: Record<string, unknown>;
   [key: string]: unknown;
 }

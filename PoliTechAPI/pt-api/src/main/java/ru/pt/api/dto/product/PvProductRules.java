@@ -1,18 +1,8 @@
 package ru.pt.api.dto.product;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+/** Продуктовые правила договора. Поля расширяются по мере появления новых правил. */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class PvProductRules {
-   
-    @JsonProperty("insuredEqualsPolicyHolder")
-    private boolean insuredEqualsPolicyHolder;
-
-    public boolean isInsuredEqualsPolicyHolder() {
-        return insuredEqualsPolicyHolder;
-    }
-
-    public void setInsuredEqualsPolicyHolder(boolean insuredEqualsPolicyHolder) {
-        this.insuredEqualsPolicyHolder = insuredEqualsPolicyHolder;
-    }
 }
-

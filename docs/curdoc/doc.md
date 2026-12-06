@@ -6,13 +6,9 @@
 
 Рабочая редакция v1.0 — 2026
 
-
 ---
 
-
-
 ---
-
 
 # Содержание
 
@@ -32,14 +28,14 @@
 14. Настройка продукта: каталог рычагов
 15. Калькулятор, quote/save и тестирование
 16. Unified Contract Data Model
+
 17–18. Документы, номера
 19. Платежи и комиссия агента
 20–27. Claims, API, deployment, ADR, …
 
-Канон **продуктовой** документации — главы **§9 и §13–15**. Runtime quote/save детально: `PoliTechAPI/docs/POLICY_QUOTE_SAVE.md`.
+Канон **продуктовой** документации — главы **§9 и §13–15**. Runtime lifecycle quote/save/payment as-is — **§11**; тариф/валюты — **§15**.
 
 ---
-
 
 # 1. Назначение и границы платформы
 
@@ -53,20 +49,13 @@
 ## Граница ответственности
 
 - Продукт определяет, что и на каких условиях страхуется.
-
 - Calculator вычисляет стоимость на основе тарифных данных и формул.
-
 - Rules применяет бизнес-правила и проверки.
-
 - Policy фиксирует результат оформления как исторический snapshot.
-
 - Files отвечает за документы и объектное хранилище.
-
 - Payments содержит финансовый контур; точный provider lifecycle требует дальнейшей фиксации.
 
-
 ---
-
 
 # 2. Архитектурный стиль
 
@@ -91,24 +80,18 @@ Client / Browser / Partner
 
 ```
 
-
 ## Почему модульный монолит
 
 - Единая транзакционная модель для критических страховых операций.
-
 - Меньше инфраструктурной сложности, чем у набора микросервисов.
-
 - Явные границы доменов можно сохранить внутри кода.
-
 - При необходимости отдельный модуль впоследствии может стать самостоятельным сервисом.
 
 Микросервисная декомпозиция не должна считаться текущим фактом. Она может быть будущей эволюцией, но не является описанием сегодняшнего runtime.
 
 ---
 
-
 # 3. Общая архитектура системы
-
 
 ```text
                     +----------------------+
@@ -145,7 +128,6 @@ Frontend — Angular/TypeScript. Backend — Java 21 / Spring Boot 3.3.x. Хра
 
 ## Технологический контур
 
-
 Слой | Технология / компонент
 
 |---|---|
@@ -170,12 +152,9 @@ Frontend — Angular/TypeScript. Backend — Java 21 / Spring Boot 3.3.x. Хра
 
 |Runtime|Docker, Corretto 21 Alpine|
 
-
 ---
 
-
 # 4. Модульная структура backend
-
 
 Модуль | Ответственность
 
@@ -211,7 +190,6 @@ API вызывает прикладные модули; прикладные м�
 
 ---
 
-
 # 5. Frontend и пользовательский интерфейс
 
 Frontend построен на Angular/TypeScript. В текущем контексте используются Angular Router, Angular Material, RxJS, Chart.js и интеграция с Keycloak. Для ввода договора параллельно существуют **policy-entry** (блочный shell) и legacy **Formly**-формы.
@@ -242,7 +220,6 @@ Frontend построен на Angular/TypeScript. В текущем конте�
 | Formly forms | Legacy путь ввода по product.vars | §14 |
 
 ---
-
 
 # 6. Аутентификация
 
@@ -413,7 +390,7 @@ X-User-Id
 X-Account-Id   (опционально)
 ```
 
-As-is: при отсутствии `X-Client-Id` / `X-User-Id` выбрасывается ошибка, но **значения headers не записываются в `RequestContext`** — стратегия фактически незавершена. Использовать в production нельзя без доработки и без гарантии, что backend недоступен напрямую извне.
+As-is: при отсутствии `X-Client-Id` / `X-User-Id` выбрасывается ошибка, но **значения headers не записываются в** `RequestContext` — стратегия фактически незавершена. Использовать в production нельзя без доработки и без гарантии, что backend недоступен напрямую извне.
 
 ### APIKEY
 
@@ -591,7 +568,7 @@ ContextCleanupFilter
 ### Login / token API
 
 * `POST /api/v1/{tenantCode}/auth/login` — парольная аутентификация через password authenticator, привязанный к authType.
-* `POST /api/v1/{tenantCode}/auth/token` — **выдаёт JWT по `clientId` + `userLogin` без проверки пароля** (служебный / упрощённый контур; в production должен быть ограничен или убран).
+* `POST /api/v1/{tenantCode}/auth/token` — **выдаёт JWT по** `clientId` **+** `userLogin` **без проверки пароля** (служебный / упрощённый контур; в production должен быть ограничен или убран).
 * `POST /api/v1/{tenantCode}/auth/refresh-token`, `/set-password` — вспомогательные операции.
 
 ### Frontend
@@ -616,7 +593,6 @@ ContextCleanupFilter
 * Фронтовый `TenantGuard`.
 
 ---
-
 
 # 7. Авторизация
 
@@ -1662,7 +1638,7 @@ Action
 1. **Довести crypto-verify JWT** для `JWT` и `KEYCLOAK` (JWKS), не полагаться на parse + `iss`/`exp` alone.
 2. **Закрыть или защитить** `POST .../auth/token` (сейчас JWT без пароля).
 3. **Завершить или отключить** `HEADERS` strategy; в незавершённом виде опасна.
-4. **Включить `TenantGuard`** на фронте (сейчас early `return true`).
+4. **Включить** `TenantGuard` на фронте (сейчас early `return true`).
 5. **Убрать test-permissions** из `AuthZMatrix` (`ToDo - delete it just to test`).
 
 ### Согласованность модели
@@ -1675,13 +1651,13 @@ Action
 ### Упрощение filter chain
 
 10. **AccountResolutionFilter vs IdentityResolutionFilter**: сейчас resolve identity фактически внутри Account filter; имена и ответственность размыть — либо переименовать, либо реально разнести шаги (resolve auth type → identity → account → impersonation).
-11. **Дублирование `X-Account-Id`**: парсится и в filter, и в `LocalJwtAuthenticationStrategy` — оставить одно место.
+11. **Дублирование** `X-Account-Id`: парсится и в filter, и в `LocalJwtAuthenticationStrategy` — оставить одно место.
 12. **RequestContext cleanup**: убедиться, что `ContextCleanupFilter` покрывает все ThreadLocal/request attributes при ошибках mid-chain.
 
 ### Данные и изоляция Tenant
 
-13. **Гарантировать `tid` в запросах репозиториев** (filter/specification), а не только «в целевой архитектуре».
-14. **Импersonation (`X-Imp-Tenant`)**: явно логировать audit; ограничить список impersonable tenants.
+13. **Гарантировать** `tid` **в запросах репозиториев** (filter/specification), а не только «в целевой архитектуре».
+14. **Импersonation (**`X-Imp-Tenant`**)**: явно логировать audit; ограничить список impersonable tenants.
 15. Tenant technical config (§8.7): as-is в БД в основном `auth_type` (+ связанные auth_config); file storage / LLM / rate limits — целевые, не выдавать за реализованные.
 
 ### Frontend
@@ -1692,7 +1668,6 @@ Action
 Приоритет внедрения: пункты 1–5 → 6–9 → остальное.
 
 ---
-
 
 # 8. Tenant и разделение рабочих сред
 
@@ -2287,7 +2262,6 @@ Tenant
 
 ---
 
-
 # 9. Product Domain
 
 Продукт — конфигурация страхового предложения внутри Tenant. Иерархия:
@@ -2308,7 +2282,7 @@ Tenant
 
 ## Версионирование (as-is)
 
-В коде `versionStatus`: **`DEV`** и **`PROD`**.
+В коде `versionStatus`: `DEV` и `PROD`.
 
 - Изменения конфигурации версии — только в **DEV** (`getVersion4Update`).
 - Публикация: операция **GO2PROD** копирует DEV → PROD.
@@ -2319,7 +2293,6 @@ Tenant
 Подробно: **§13** (каскад словаря), **§14** (рычаги), **§15** (калькулятор, quote/save, тест).
 
 ---
-
 
 # 10. Pricing, Calculator и Rules
 
@@ -2333,35 +2306,269 @@ Tenant
 
 ---
 
-
 # 11. Quote и Policy lifecycle
 
+As-is runtime: `ProcessOrchestratorService` + `PolicyProcessSupport` / `PreProcessService` / `PostProcessService`.  
+Wire JSON формата `INSURANCE_CONTRACT` → `StdPolicy` (`InsuranceContractPolicy`).  
+HTTP: `SalesController` (`/api/v1/{tenantCode}/sales/…`).
+
 ```text
-JSON договора
-    ├── POST …/sales/quotes   → расчёт, статус QUOTE
-    └── POST …/sales/policies → валидация, расчёт, номер, запись (ISSUED | UNDERWRITING → …)
+POST …/sales/quotes     → ProcessOrchestrator.quote  → JSON ответа (не пишется в storage)
+POST …/sales/policies   → ProcessOrchestrator.save   → номер, статус, storage + installments
+payment / callback      → статус PAID (+ email/sms по конфигу клиента)
 ```
 
-## Статусы (as-is)
+## 11.1. Статусы договора
 
-| Статус | Смысл |
-|--------|--------|
-| `QUOTE` | Черновик расчёта |
-| `UNDERWRITING` | Требует ручного рассмотрения (целевой soft-gate на save) |
-| `ISSUED` | Выпущен |
-| `PAID` | Оплачен |
+| Статус | Enum | Когда выставляется |
+|--------|------|--------------------|
+| `QUOTE` | `PolicyStatus.QUOTE` | `normalizePolicy` в начале quote/save (если статус ещё не `ISSUED`) |
+| `UNDERWRITING` | `PolicyStatus.UNDERWRITING` | Save: CEL `UNDERWRITING` вернул ошибки → soft-gate, договор всё равно сохраняется |
+| `ISSUED` | `PolicyStatus.ISSUED` | Save: underwriting CEL без ошибок |
+| `PAID` | `PolicyStatus.PAID` | `paymentCallback` после успешной оплаты |
 
-## Quote и Policy
+```mermaid
+stateDiagram-v2
+  [*] --> QUOTE: normalize (quote/save)
+  QUOTE --> UNDERWRITING: save + CEL UNDERWRITING fail
+  QUOTE --> ISSUED: save + CEL UNDERWRITING ok
+  UNDERWRITING --> ISSUED: ручной выпуск (вне текущего оркестратора)
+  ISSUED --> PAID: paymentCallback
+```
 
-- **Quote** — предварительный расчёт и предложение.
-- **Policy** — зафиксированный договор; Party / IO хранятся как snapshot.
+Quote **не сохраняет** договор в БД. Save сохраняет snapshot JSON со статусом `ISSUED` или `UNDERWRITING`.
 
-Если Party создана через `masterPartyId`, изменение Master Data после выпуска не меняет уже существующий полис.
+## 11.2. Общий каркас Quote и Save
 
-Пайплайн шагов и хранение JSON: **§15** и `PoliTechAPI/docs/POLICY_QUOTE_SAVE.md`.
+Оба процесса делят одни и те же ранние шаги и общий цикл `calculatePerInsuredObjects`. Различия — auth, набор validators/CEL, пост-шаги после расчёта.
+
+```mermaid
+flowchart TD
+  API[SalesController JSON body] --> Build[StdPolicyFactory INSURANCE_CONTRACT]
+  Build --> AuthUser[AuthenticatedUser + dataScope DEV/PROD]
+  AuthUser --> Norm[normalizeForProcess]
+  Norm --> Load[loadProduct by productCode + dataScope]
+  Load --> AuthZ[AuthZ: QUOTE или SELL]
+  AuthZ --> Meta[applyProductMetadata]
+  Meta --> CommIn[resolveCommission + validateRequestedCommission]
+  CommIn --> PerIO[calculatePerInsuredObjects]
+  PerIO --> Branch{quote или save?}
+  Branch -->|quote| QPost[digests → commission → assertPositivePremium → stripProcessList → addOns]
+  Branch -->|save| SPost[commission → number → digests → installments → underwriting status → storage → paymentSave]
+  QPost --> RespQ[JSON response]
+  SPost --> RespS[JSON response]
+```
+
+Код: `ProcessOrchestratorService.quote` / `.save`.
+
+## 11.3. Normalize и Product Version
+
+`normalizeForProcess` → `PreProcessService.normalizePolicy`:
+
+- выставляет `processList` (`QUOTE` или `SAVE`) и `dataScope` (`DEV`/`PROD`);
+- обнуляет `premium`, `policyNumber`, `productVersion`, `id`;
+- статус → `QUOTE`, если не был `ISSUED`.
+
+`loadProduct(tenantId, productCode, dataScope)`:
+
+- **DEV** — DEV-версия продукта (если есть);
+- **PROD** — опубликованная PROD-версия.
+
+Auth:
+
+- Quote: `PRODUCT` + `Action.QUOTE`;
+- Save в PROD: `POLICY` + `Action.SELL` и product-level `SELL`.
+
+## 11.4. applyProductMetadata (PreProcess)
+
+`applyProductMetadata` (до per-IO расчёта):
+
+1. Проставляет `productVersion`, `productName`.
+2. Нормализует даты (`issueDate` / waiting period / `policyTerm` → `endDate`).
+3. Для каждого `insuredObject`: `objectId` = индекс+1; резолв `packageCode`; дописывает **обязательные** покрытия из пакета; даты покрытий; подбор **`PvLimit`** по `coverages[].sumInsured` (если в продукте заданы `covers[].limits`); подбор франшизы `PvDeductible`.
+4. Синхронизирует список IO обратно в `StdPolicy`.
+
+`PvLimit` — таблица «сумма → премия» на покрытии **продукта**, не вход калькулятора. Если лимит найден, на Cover могут быть перезаписаны `sumInsured` и `premium` ещё до var-контекста.
+
+## 11.5. Per-insured-object расчёт
+
+`calculatePerInsuredObjects` — ядро quote и save.
+
+Принцип: каждый IO считается **как единственный** `insuredObjects[0]` (jsonPath продукта завязан на `[0]`), затем список IO и премии собираются обратно.
+
+```mermaid
+flowchart TD
+  Start[originals = insuredObjects] --> Loop{для каждого IO}
+  Loop --> Isolate[setInsuredObjects list of this IO]
+  Isolate --> EnrichIO[enrichInsuredObjectData parties ages travel]
+  EnrichIO --> InitCtx[initVarContext]
+  InitCtx --> EnrichCtx[applyEnrichedVarsToContext + pl_insuredObjectCount]
+  EnrichCtx --> ValQ[Validators QUOTE]
+  ValQ --> ValS{save?}
+  ValS -->|да| ValSave[Validators SAVE]
+  ValS -->|нет| CelPre
+  ValSave --> CelPre[CEL PRE_QUOTE + optional PRE_SAVE]
+  CelPre --> Err{errors?}
+  Err -->|да| Throw[throw QUOTE/SAVE]
+  Err -->|нет| Calc[calculatePremium]
+  Calc --> CelPost[CEL POST_QUOTE_VALIDATION]
+  CelPost --> Acc[accumulate object premium]
+  Acc --> Loop
+  Loop --> Restore[setInsuredObjects calculated]
+  Restore --> SumPrem[policy.premium = SUM object premiums]
+  SumPrem --> FinalCtx[initVarContext на полном договоре → return finalVarCtx]
+```
+
+### 11.5.1. Enrich на уровне договора и IO
+
+| Шаг | Где | Что делает |
+|-----|-----|------------|
+| `enrichContractData` | внутри `initVarContext` | parties PH/subjects; `termDays/Months/Years`; `grossUpFactor`; ages PH |
+| `enrichInsuredObjectData` | перед `initVarContext` на IO | IO parties (`partyId=IO`, `masterPartyId=PH` → копия PH); ages IO; travel print attrs |
+| `applyEnrichedVarsToContext` | после materialize | кладёт derived-поля в `varCtx` (`pl_Term*`, ages, travelRoutes, …) |
+| `pl_insuredObjectCount` | оркестратор | число IO **всего** договора (не 1), даже когда в контексте один IO |
+
+### 11.5.2. Variable Context
+
+`initVarContext`:
+
+1. `enrichContractData` (пишет в object-модель / JSON).
+2. `policy.setVars(product)` → `VariableContextImpl.builder().json(…).productVersion(…).build()`.
+3. Для каждой неудалённой product var с `jsonPath` — **materialize** значения из JSON (`IN` и др.).
+4. `applyEnrichedVarsToContext` поверх.
+
+Публичного rematerialize после `putDefinition` нет: description ≠ value.
+
+### 11.5.3. Валидация до калькулятора
+
+На каждый IO:
+
+- declarative validators `QUOTE` (+ `SAVE` на save);
+- CEL `PRE_QUOTE_VALIDATION` (+ `PRE_SAVE_VALIDATION` на save);
+- первая ошибка → abort всего запроса.
+
+После калькулятора — CEL `POST_QUOTE_VALIDATION` (и на quote, и на save в этом цикле).
+
+## 11.6. calculatePremium (один IO)
+
+Вызывается, когда в `StdPolicy` ровно один insured object (гарантируется изоляцией цикла).
+
+```mermaid
+flowchart TD
+  Covers[для каждого Cover] --> Defs[putDefinition co_*_sumInsured / premium / deductibleNr]
+  Defs --> PutVals[put значения с Cover: sumInsured, premium, deductibleId]
+  PutVals --> GetCalc[getCalculator packageCode]
+  GetCalc --> Run[runCalculator varCtx]
+  Run --> SetCovers[PostProcessService.setCovers: ctx → Cover]
+  SetCovers --> DedText[resolve deductibleText по product limits]
+  DedText --> Prem{pl_premium > 0?}
+  Prem -->|да| UsePl[policy.premium = pl_premium]
+  Prem -->|нет| SumCo[сумма cover premiums / из контекста]
+  SumCo --> IoSum[io_sumInsured из ctx → IO.sumInsured]
+```
+
+Важные детали as-is:
+
+- Перед калькулятором в контекст кладутся **текущие поля Cover** (`cover.getSumInsured()` / `getPremium()` / `getDeductibleId()`), а не «слепой» rematerialize.
+- Калькулятор пакета (`CalculatorServiceImpl.runCalculator`) добавляет CONST/COVER/COEFFICIENT/VAR; POLICY/tarifFactor — если definition ещё нет.
+- После расчёта `PostProcessService.setCovers` переносит `co_*_sumInsured` / `co_*_premium` / deductible обратно на `coverages[]`.
+- Премия «объекта» в этом шаге = `pl_premium` (если > 0) иначе сумма премий покрытий; затем в per-IO цикле суммируется в договорную премию.
+
+## 11.7. Quote — пост-шаги
+
+После `calculatePerInsuredObjects`:
+
+1. `applyDigests` — TEXT `ph_digest` / `io_digest` в `processList` (для ответа/UI).
+2. `calculateCommission` — финальная комиссия от премии договора.
+3. `assertPositivePremium` — премия должна быть > 0.
+4. `stripProcessListForProdResponse`:
+   - **PROD** — `processList` убирается из ответа;
+   - **DEV** — в `processList.vars` кладётся snapshot `varCtx.getValues()`.
+5. `checkRequestedAddOns` — кросс-продукты / options.
+
+Ответ: JSON договора со статусом `QUOTE`, рассчитанными покрытиями/премией; **без** записи в storage.
+
+## 11.8. Save (оформление Policy) — пост-шаги
+
+После того же per-IO расчёта (с SAVE validators / PRE_SAVE CEL):
+
+```mermaid
+flowchart TD
+  CalcDone[per-IO calc done] --> Comm[calculateCommission]
+  Comm --> Num[numberGenerator.getNextNumber]
+  Num --> Dig[applyDigests]
+  Dig --> Inst[paymentService.createInstallments]
+  Inst --> UW[CEL UNDERWRITING]
+  UW --> St{errors?}
+  St -->|да| UWStatus[status = UNDERWRITING]
+  St -->|нет| IssStatus[status = ISSUED]
+  UWStatus --> Store
+  IssStatus --> Store[storageService.save]
+  Store --> PaySave[paymentService.save installments]
+  PaySave --> ClearPL[processList = null]
+```
+
+Отличия от Quote:
+
+| | Quote | Save |
+|---|---|---|
+| Auth | `QUOTE` | `SELL` (в PROD) |
+| Validators / CEL | QUOTE + PRE/POST_QUOTE | + SAVE + PRE_SAVE + UNDERWRITING |
+| Номер | нет | да |
+| Installments | нет | да |
+| Storage | нет | да |
+| Статус ответа | `QUOTE` | `ISSUED` / `UNDERWRITING` |
+| processList | DEV: vars; PROD: strip | всегда `null` после save |
+
+Snapshot Party/IO фиксируется в сохранённом JSON. Изменение Master Data после выпуска не меняет уже сохранённый полис.
+
+## 11.9. Оплата
+
+```mermaid
+sequenceDiagram
+  participant Client
+  participant API as Sales / payment API
+  participant Orch as ProcessOrchestrator
+  participant Pay as PaymentClient
+  participant Store as StorageService
+
+  Client->>Orch: payment(PaymentData)
+  Orch->>Pay: createPayment
+  alt CASH
+    Orch-->>Orch: async paymentCallback(policyId)
+  else non-CASH
+    Pay-->>API: later callback
+  end
+  Note over Orch,Store: paymentCallback
+  Orch->>Store: getPolicyById
+  Orch->>Store: status=PAID, JSON status=PAID
+  opt clientConfig.sendEmailAfterBuy
+    Orch->>Client: email
+  end
+```
+
+`POST …/policies/{policyNumber}/paid` в `SalesController` currently stub (не вызывает оркестратор).
+
+## 11.10. API (as-is Sales)
+
+| Метод | Endpoint | Оркестратор |
+|-------|----------|-------------|
+| POST | `/api/v1/{tenantCode}/sales/quotes` | `quote` |
+| GET | `/api/v1/{tenantCode}/sales/quotes` | список quote из DB storage (не пересчёт) |
+| POST | `/api/v1/{tenantCode}/sales/policies` | `save` |
+| GET | `/api/v1/{tenantCode}/sales/policies/{policyNumber}` | чтение |
+| GET | `/api/v1/{tenantCode}/sales/policies/{policy-nr}/printpf/{pf-type}` | печать |
+| payment / callback | payment API | `payment` / `paymentCallback` |
+
+Тело quote/save: wire JSON → `StdPolicyFormat.INSURANCE_CONTRACT`.
+
+## 11.11. Связь с §15
+
+- Тарифные формулы, типы calc-vars, валюты и целевой multi-currency поток — **§15**.
+- Lifecycle и фактический порядок шагов оркестратора (as-is) — **эта глава**.
+- Код: `PoliTechAPI/pt-process/.../ProcessOrchestratorService.java`, `PolicyProcessSupport.java`, `PreProcessService.java`, `PostProcessService.java`.
 
 ---
-
 
 # 12. Страховой контракт
 
@@ -2523,6 +2730,7 @@ Attachments содержит метаданные приложений к дог
 Если параметр универсален, он становится фиксированным полем платформы. Если специфичен — используется один из двух `attributes` контейнеров, в зависимости от уровня. Техническое определение и состав атрибутов управляются схемой и Product Group; JSONPath не является бизнес-кодом параметра.
 
 ---
+
 # 12.12.1. Настройка страхового объекта и участников
 
 ## 12.12.1.1. Общий принцип
@@ -2954,7 +3162,6 @@ Policy
 
 Такой подход позволяет добавлять новые страховые продукты и сценарии, используя стабильную структуру контракта. Специфика продукта определяется схемой, справочниками ролей и валидацией, а не созданием новых специализированных массивов в базовой модели для каждого вида страхования.
 
-
 # 13. Схема договора → Product Group → Product → Product Version
 
 ## 13.1. Иерархия
@@ -2999,9 +3206,9 @@ Product Group (LOB) формирует атрибутивный состав: `m
 
 Новый атрибут Master Schema попадает в LOB через sync / `reloadSchema` / `push2Lobs` (см. ниже). Он не включается автоматически во все продукты: администратор группы управляет составом и флагами.
 
-**Определения Master Schema** (`mt_attribute_def`) добавляются только в схеме. **Расширения LOB:** группа может создавать собственные атрибуты `pl_attr_*` / `io_attr_*` (точки расширения — контейнеры attributes на договоре и на объекте страхования) **без** записи в `mt_attribute_def`.
+**Определения Master Schema** (`mt_attribute_def`) добавляются только в схеме. **Расширения LOB:** группа может создавать собственные атрибуты `pl_attr_`* / `io_attr_*` (точки расширения — контейнеры attributes на договоре и на объекте страхования) **без** записи в `mt_attribute_def`.
 
-`reloadSchema` / `push2Lobs` пересобирают **только LOB `mpVars`** из схемы (+ TEXT / extension-узлы). JsonPath в product versions и calculator templates **не** переписываются этой операцией.
+`reloadSchema` / `push2Lobs` пересобирают **только LOB** `mpVars` из схемы (+ TEXT / extension-узлы). JsonPath в product versions и calculator templates **не** переписываются этой операцией.
 
 ## 13.4. Product
 
@@ -3043,14 +3250,11 @@ LLM может предложить конфигурационные измен�
 
 # 14. Настройка продукта: конфигурация и валютная модель
 
-
 ## 14.1. Product Version как конфигурация страхового продукта
 
 Продукт в платформе не является программной реализацией отдельного калькулятора или формы. Он представляет собой конфигурацию, которую runtime использует для построения расчётного контекста, проверки данных, вычисления страховой премии и формирования договора.
 
-
 Product Version объединяет параметры, которые определяют конкретную версию страхового предложения: атрибуты, сроки, пакеты, покрытия, риски, тарифы, формулы, проверки, документы, правила нумерации и финансовые настройки. Версия проходит настройку и испытания в DEV, после чего опубликованный snapshot используется в PROD. Изменения опубликованной версии не должны незаметно влиять на уже оформленные договоры.
-
 
 ```mermaid
 flowchart TD
@@ -3090,25 +3294,22 @@ UI предлагает выбор только из этих списков. О
 }
 ```
 
-
 ## 14.3. Атрибуты и Variable Context
 
 Атрибуты продукта приходят из LOB (`mpVars`) / схемы. Product Version использует разрешённый состав, отключает неиспользуемые поля и задаёт проверки. Коды и JSONPath системных полей — под управлением Master Schema.
 
 Различают два словаря:
 
-**Product / LOB `varType` (PvVar):** `IN`, `MAGIC`, `CONST`, `COEFFICIENT`, `VAR`, `TEXT`, `OBJECT` (и др. по схеме). Значения с `varPath` materialize’ятся из JSON полиса при `initVarContext`.
+**Product / LOB** `varType` **(PvVar):** `IN`, `MAGIC`, `CONST`, `COEFFICIENT`, `VAR`, `TEXT`, `OBJECT` (и др. по схеме). Значения с `varPath` materialize’ятся из JSON полиса при `initVarContext`.
 
-**Calculator `varKind` (CalcVarKind):** `POLICY`, `CONST`, `COEFFICIENT`, `VAR`, **`COVER`**.  
+**Calculator** `varKind` **(CalcVarKind):** `POLICY`, `CONST`, `COEFFICIENT`, `VAR`, `COVER`.  
 `COVER` — константа/слот покрытия из настроек продукта (например `co_COMPLEX_ACCIDENT_sumInsured`, `co_*_premium`, `co_*_deductibleNr`, опции франшиз `co_*_deductibleNr_<id>` с `varValue` = id). В runtime COVER ведёт себя как CONST (value копируется в контекст), но в UI калькулятора не редактируется как пользовательская константа.
 
 Variable Context создаётся для quote/save: product vars + calculator vars. Калькулятор работает с **кодами** переменных; JsonPath используется при materialize входов, а не внутри формул.
 
-
 ## 14.4. Сроки и правила действия
 
 Product Version задаёт waiting period, policy term, правила начала и окончания действия, точки отсчёта и допустимые сценарии даты. Правило может опираться на дату оформления, оплаты, дату события или другие параметры, предусмотренные платформой. Для каждой конфигурации должны быть определены формат, timezone и поведение при граничных значениях.
-
 
 ## 14.5. Packages, Coverages и тарифная конфигурация
 
@@ -3117,7 +3318,6 @@ Product Version задаёт waiting period, policy term, правила нач�
 Риски на уровне **LOB** — `mpCovers[].risks` (строка/описание справочника). На **wire полиса** — `coverages[].risks` (`string[]`). У `PvCover` в пакете отдельного поля risks нет.
 
 Для InsuredObject выбирается `packageCode`; runtime дополняет `coverages[]` обязательными покрытиями из пакета (PreProcess) и пишет результаты расчёта (premium, deductibleId, …).
-
 
 ```mermaid
 flowchart TD
@@ -3129,17 +3329,13 @@ flowchart TD
   WireCov --> Tariff[Calculator co_* vars]
 ```
 
-
 Тариф: формулы и коэффициенты калькулятора пакета; COVER/CONST/COEFFICIENT vars; результат в `co_*_premium` / `co_*_sumInsured` / `co_*_deductibleNr` → обратно на `coverages[]`.
-
 
 ## 14.6. Validators и CEL
 
 Validators предназначены для декларативных проверок: обязательность, диапазоны, сравнения, формат, регулярные выражения и проверка по списку. Quote и Save могут иметь разные наборы validators.
 
-
 CEL используется для более сложных бизнес-правил и может выполняться на этапах PRE, POST-calculation или Save, если эти этапы поддержаны runtime. У каждого правила должна быть определённая точка исполнения и диагностическое сообщение. Правило, которое runtime не поддерживает, не должно молча оставаться активным в конфигурации.
-
 
 ## 14.7. Другие рычаги Product Version
 
@@ -3154,9 +3350,7 @@ CEL используется для более сложных бизнес-пр�
 | UI Schema | Формы ввода, порядок, видимость и подсказки в рамках доступной модели |
 | Rules | Проверки и бизнес-условия |
 
-
 UI договора строится на конфигурации Product Version и отображает поля, проверки и расчётные результаты. Frontend не содержит самостоятельной реализации тарифа. API и orchestration используют каноническую модель договора независимо от конкретного интерфейса.
-
 
 ## 14.8. Порядок настройки и публикации
 
@@ -3171,20 +3365,17 @@ UI договора строится на конфигурации Product Versi
 9. Выполнить тесты в DEV, включая валютные сценарии.
 10. Опубликовать версию как фиксированный snapshot.
 
-
 # 15. Калькулятор, валюты и оформление договора
 
 ## 15.1. Расчётный процесс
 
 Quote/Save — единый orchestration-процесс платформы. Входные данные проходят mapping и enrichment, после чего runtime разрешает Product Version, создаёт Variable Context, выполняет проверки, расчёт и формирует ответ. Save включает дополнительные операции оформления и сохранения snapshot.
 
-
 ## 15.2. Расчёт премии (as-is)
 
 **As-is:** ровно один `InsuredObject`. `ProcessOrchestratorService.calculatePremium` регистрирует cover-vars (`sumInsured` / `premium` / `deductibleNr`), запускает калькулятор пакета, записывает результаты в `coverages[]` (`premium`, `deductibleId`, `deductibleText`, …) и выставляет `policy.premium` (из `pl_premium` или суммы премий покрытий).
 
 Детали шагов: `PoliTechAPI/docs/POLICY_QUOTE_SAVE.md`.
-
 
 ## 15.3. Мультиобъектность и FX (target)
 
@@ -3201,16 +3392,13 @@ Quote/Save — единый orchestration-процесс платформы. В�
 
 *Рисунок 15.1. Целевой поток: объектные премии → FX → агрегат договора.*
 
-
 ## 15.4. Валютные списки продукта
 
 На Product Version — списки допустимых кодов (§14.2): `paymentCurrencyCode`, `contractCurrencyCode`, `insuredObjectCurrencyCodes`. Они ограничивают выбор в UI/валидации, а не задают автоматически единственную «валюту расчётов» формул.
 
-
 ## 15.5. Payment currency
 
 Валюта оплаты выбирается из разрешённого списка `paymentCurrencyCode` продукта / платёжного сценария. Платёжный слой может конвертировать сумму к оплате; сохранённая премия договора при этом не обязана совпадать с валютой платежа.
-
 
 ## 15.6. Общая последовательность Quote / Save
 
@@ -3228,19 +3416,15 @@ flowchart TD
   Dig --> Save[Save number snapshot payment]
 ```
 
-
 На Quote runtime возвращает рассчитанные значения (в DEV — vars в `processList`). Save — номер, underwriting при необходимости, запись, платёж.
-
 
 ![Поток Quote и Save](insurance_chapters_14_15/images/fig15_quote_pipeline.svg)
 
 *Рисунок 15.2. Общий runtime расчёта и дополнительные этапы Save.*
 
-
 ## 15.7. Премия и источник истины (as-is)
 
 Премия покрытия — результат калькулятора (`co_*_premium` → `coverages[].premium`). Премия договора: `pl_premium`, если > 0, иначе сумма `coverages[].premium`. Опции (add-ons) — отдельный шаг после расчёта.
-
 
 ## 15.8. Snapshot финансовых значений
 
@@ -3253,19 +3437,15 @@ flowchart TD
 
 Quote может быть пересчитан. Выданный договор не пересчитывается автоматически при смене справочников.
 
-
 ## 15.9. Точность и округление
 
 Финансовые расчёты выполняются decimal-арифметикой, например `BigDecimal`, а не binary floating-point. Правила округления определяются на финансовых границах: объектная премия, конвертация, премия договора и сумма платежа. Промежуточные коэффициенты не округляются без необходимости. Для каждой валюты применяется согласованная точность; правила должны быть одинаковы в тестах и runtime.
-
 
 ## 15.10. Quote и Policy
 
 Quote — результат предварительного расчёта. Он содержит рассчитанные суммы, выбранные условия и диагностические результаты, но не является выданным договором. Policy создаётся при Save и фиксирует номер, статус, данные договора, Product Version, рассчитанные финансовые значения и snapshot использованных FX.
 
-
 Модель входа Quote и Save может быть общей. Отличия определяются жизненным циклом операции: Quote рассчитывает и возвращает результат; Save дополнительно выполняет выпускные действия и сохраняет договор.
-
 
 ## 15.11. API
 
@@ -3276,7 +3456,6 @@ Quote — результат предварительного расчёта. О
 | GET | `…/sales/policies/{policyNumber}` | Получение договора (по фактическому Sales API) |
 
 Префикс tenant/API version — как в §11. Wire JSON → `StdPolicy` / PolicyDTO; детали — `POLICY_QUOTE_SAVE.md`, `POLICY_WIRE_ADAPTERS.md`.
-
 
 ## 15.12. Тестирование Product Version
 
@@ -3289,16 +3468,13 @@ DEV должен позволять выполнять Quote и Save с тест
 - положительные, отрицательные и граничные сценарии;
 - *(target)* несколько объектов, FX и валюту оплаты.
 
-
 ## 15.13. DEV и PROD
 
 DEV — среда конфигурации, проверки и тестового выполнения продукта. PROD использует опубликованную версию. Конфигурационные изменения, тарифы, FX-настройки продукта и формы готовятся и проверяются в DEV, затем публикуются как новая Product Version. Policy сохраняет ссылку на версию, по которой он был рассчитан и оформлен.
 
-
 ## 15.14. Итог
 
 Мультивалютность платформы строится вокруг валюты объекта, валюты расчетного контекста продукта, валюты договора и валюты платежного сценария. Product Version ограничивает допустимые валюты объектов и задаёт валюту договора. Объекты рассчитываются автономно; их премии конвертируются в валюту договора перед агрегированием. Общая премия договора, а затем сумма оплаты формируются в соответствующих валютных контекстах. Такая модель сохраняет финансовую прозрачность, поддерживает несколько валют в одном договоре и избегает ненужного усложнения тарифного runtime.
-
 
 # 17. Документы и файловое хранилище
 
@@ -3321,13 +3497,11 @@ Email-зависимости присутствуют в backend-контекс�
 
 ---
 
-
 # 18. Номера и идентификаторы
 
 pt-numbers отвечает за генерацию бизнес-номеров. В контексте зафиксирована поддержка placeholder-формата и reset policies, а для последовательностей упоминается pessimistic locking.
 
 ## Разные виды идентификаторов
-
 
 Идентификатор | Назначение
 
@@ -3346,7 +3520,6 @@ pt-numbers отвечает за генерацию бизнес-номеров.
 Business number и technical ID не должны смешиваться. Номер полиса может иметь бизнес-правила генерации и форматирование, тогда как technical ID должен оставаться стабильным техническим ключом.
 
 ---
-
 
 # 19. Платежи и комиссия агента
 
@@ -3410,12 +3583,12 @@ Policy / Invoice → Payment Created → Provider → success | failure | refund
 Порядок в оркестраторе (и quote, и save):
 
 1. `resolveCommission` — взять `policy.commission` из запроса или пустой объект.
-2. `validateRequestedCommission` — если передан `requestedCommissionRate`, проверить конфиг account+product (action **`SALE`**).
+2. `validateRequestedCommission` — если передан `requestedCommissionRate`, проверить конфиг account+product (action `SALE`).
 3. `calculatePremium` — премия договора.
 4. `calculateCommission(requestedRate, accountId, productId, SALE, premium)`.
 5. `stdPolicy.setCommission(...)` — результат в ответ и (на save) в snapshot договора.
 
-Action в quote/save as-is захардкожен как **`sale`**. Prolongation-конфиг хранится, но в этом пайплайне не выбирается.
+Action в quote/save as-is захардкожен как `sale`. Prolongation-конфиг хранится, но в этом пайплайне не выбирается.
 
 ```mermaid
 flowchart TD
@@ -3462,7 +3635,6 @@ amount = clamp(amount, min_amount, max_amount)
 
 ---
 
-
 # 20. Claims и незавершённые области
 
 В контексте присутствует privilege для claims, однако отдельного pt-claims модуля нет. Следовательно, claims следует считать частично определённой/незавершённой областью, а не готовым самостоятельным bounded context.
@@ -3473,7 +3645,6 @@ amount = clamp(amount, min_amount, max_amount)
 В pt-process обнаружена зависимость jakarta.jms-api, а ActiveMQ starter присутствует в закомментированном виде. Это указывает на возможный процессный/event-driven контур, но не подтверждает работающий message broker в production.
 
 ---
-
 
 # 21. API и интеграционные границы
 
@@ -3493,13 +3664,11 @@ API DTO не должны быть зеркалом database entities. Они о
 
 ---
 
-
 # 22. Данные, миграции и Source of Truth
 
 PostgreSQL является центральным persistent storage. JPA используется для persistence, а миграции в текущем контексте выполняются Flyway.
 
 ## Source of truth hierarchy
-
 
 Уровень | Вес
 
@@ -3527,7 +3696,6 @@ Business JSON contract документируется отдельно от JPA/
 
 ---
 
-
 # 23. Docker и deployment
 
 Текущий deployment-контур включает PostgreSQL, backend и frontend через Docker Compose.
@@ -3548,17 +3716,13 @@ Backend собирается multi-stage Gradle build с JDK 21 и запуск�
 ## Environment
 
 - local
-
 - development
-
 - staging
-
 - production
 
 Конкретный production orchestration beyond Docker Compose должен быть документирован отдельно, если он существует.
 
 ---
-
 
 # 24. Observability и эксплуатация
 
@@ -3567,52 +3731,33 @@ Spring Boot Actuator присутствует в backend и предоставл
 ## Минимальный эксплуатационный контур
 
 - Health/readiness проверки.
-
 - Structured application logs.
-
 - Correlation ID для межмодульных операций.
-
 - Метрики API и расчёта.
-
 - Ошибки выпуска полиса и платежей.
-
 - Контроль времени ответа Calculator/Rules.
 
 Если будет добавлен event-driven контур, к observability следует добавить message lag, retry и dead-letter monitoring.
 
 ---
 
-
 # 25. Архитектурные принципы
 
-- <b>Business model first.</b> Сначала фиксируется смысл сущности, затем DTO и persistence.
-
-- <b>Immutable product versions.</b> Published Product Version не меняется задним числом.
-
-- <b>Policy snapshot.</b> Полис сохраняет данные, использованные при оформлении.
-
-- <b>Master Data is provenance.</b> masterPartyId — источник, а не runtime inheritance.
-
-- <b>Tenant isolation server-side.</b> Нельзя полагаться только на tenantId из URL.
-
-- <b>Privilege + scope.</b> Permission и область данных — разные измерения доступа.
-
-- <b>Extensible InsuredObject.</b> Новые страховые типы добавляют специализированный *Attributes блок.
-
-- <b>No generic programAttributes.</b> Специализация должна быть явно именована.
-
-- <b>Transport is a list.</b> Мультимодальная перевозка требует массива transport[].
-
-- <b>Documents are not identifiers.</b> INN/KPP/OGRN/SNILS — реквизиты, а не документы.
-
-- <b>Modular monolith first.</b> Модули разделяют ответственность без преждевременного перехода к микросервисам.
-
+- **Business model first.** Сначала фиксируется смысл сущности, затем DTO и persistence.
+- **Immutable product versions.** Published Product Version не меняется задним числом.
+- **Policy snapshot.** Полис сохраняет данные, использованные при оформлении.
+- **Master Data is provenance.** masterPartyId — источник, а не runtime inheritance.
+- **Tenant isolation server-side.** Нельзя полагаться только на tenantId из URL.
+- **Privilege + scope.** Permission и область данных — разные измерения доступа.
+- **Extensible InsuredObject.** Новые страховые типы добавляют специализированный *Attributes блок.
+- **No generic programAttributes.** Специализация должна быть явно именована.
+- **Transport is a list.** Мультимодальная перевозка требует массива transport[].
+- **Documents are not identifiers.** INN/KPP/OGRN/SNILS — реквизиты, а не документы.
+- **Modular monolith first.** Модули разделяют ответственность без преждевременного перехода к микросервисам.
 
 ---
 
-
 # 26. ADR и принятые решения
-
 
 ID | Решение
 
@@ -3650,9 +3795,7 @@ ID | Решение
 
 ---
 
-
 # 27. Открытые вопросы
-
 
 Область | Вопрос
 
@@ -3679,7 +3822,6 @@ ID | Решение
 Открытые вопросы должны оставаться видимыми. Их нельзя закрывать предположениями только ради красивой документации.
 
 ---
-
 
 # Приложение A. Пример страхового контракта
 
@@ -3744,9 +3886,7 @@ ID | Решение
 
 ---
 
-
 # Приложение B. Глоссарий
-
 
 Термин | Значение
 
@@ -3787,4 +3927,5 @@ ID | Решение
 Конец рабочей редакции. Следующая версия должна быть синхронизирована с исходным кодом, migrations, security configuration и фактическим API.
 
 ---
+
 Конец рабочей редакции.

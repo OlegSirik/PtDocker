@@ -13,12 +13,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.LobVar;
+import ru.pt.api.dto.product.ProductBundle;
 import ru.pt.api.dto.product.ProductVersionModel;
+import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.calculator.CoefficientDataRow;
 import ru.pt.api.dto.schema.ContractSchemaExportDto;
 import ru.pt.api.service.calculator.CalculatorService;
 import ru.pt.api.service.calculator.CoefficientService;
 import ru.pt.api.service.product.LobService;
+import ru.pt.api.service.product.ProductBundleService;
 import ru.pt.api.service.product.ProductService;
 import ru.pt.api.service.product.ProductTestService;
 import ru.pt.api.service.schema.SchemaService;
@@ -35,6 +38,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 @Component
 public class InitialDataBootstrapRunner implements ApplicationRunner {
@@ -50,20 +54,22 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
             "classpath:bootstrap/CRD/business-line.json",
             "classpath:bootstrap/GAD/business-line.json",
             "classpath:bootstrap/PAX/business-line_PAX.json",
-            "classpath:bootstrap/CRG/business-line_CRG.json"
+            "classpath:bootstrap/CRG/business-line_CRG.json",
+            "classpath:bootstrap/PROP_M/lob.json"
     );
     private static final List<String> PRODUCT_FILES = List.of(
             "classpath:bootstrap/ACC/product_НС.json",
             "classpath:bootstrap/ACC/NS_CLASSIC/product_NS_CLASSIC.json",
             "classpath:bootstrap/GAD/product_COMPLEX_PROTECTION.json",
-            "classpath:bootstrap/CRG/product_CARGO_GENERAL.json"
+            "classpath:bootstrap/CRG/product_CARGO_GENERAL.json",
+            "classpath:bootstrap/PROP_M/IFL_MUN.json"
     );
 
-    /** Мастер-документы и IC: порядок важен (embeddings ссылаются на PARTY/ADDRESS/DOCUMENT). */
+    /** Полные пакеты продукта (версия + калькуляторы + тарифы + примеры). Пустой список — текущие файлы не трогаем. */
+    private static final List<String> PRODUCT_BUNDLE_FILES = List.of();
+
+    /** Схема договора страхования (мастер-документы Address/Document/Party не грузим). */
     private static final List<String> CONTRACT_SCHEMA_FILES = List.of(
-            "classpath:bootstrap/Metadata/Address.json",
-            "classpath:bootstrap/Metadata/Document.json",
-            "classpath:bootstrap/Metadata/Party.json",
             "classpath:bootstrap/Metadata/Insurance_contract.json"
     );
 
@@ -74,6 +80,7 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
     private final CalculatorService calculatorService;
     private final CoefficientService coefficientService;
     private final ProductTestService productTestService;
+    private final ProductBundleService productBundleService;
     private final SchemaService schemaService;
 
     public InitialDataBootstrapRunner(ObjectMapper objectMapper,
@@ -83,6 +90,7 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
                                       CalculatorService calculatorService,
                                       CoefficientService coefficientService,
                                       ProductTestService productTestService,
+                                      ProductBundleService productBundleService,
                                       SchemaService schemaService) {
         this.objectMapper = objectMapper;
         this.resourceLoader = resourceLoader;
@@ -91,6 +99,7 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
         this.calculatorService = calculatorService;
         this.coefficientService = coefficientService;
         this.productTestService = productTestService;
+        this.productBundleService = productBundleService;
         this.schemaService = schemaService;
     }
 
@@ -104,6 +113,7 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
         runAsSystem(() -> {
             loadLobs(LOB_FILES);
             loadProducts(PRODUCT_FILES);
+            loadProductBundles(PRODUCT_BUNDLE_FILES);
 
             Long calculatorId = null;
 
@@ -157,12 +167,19 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
             calculatorId = loadCalculators("classpath:bootstrap/GAD/calculator__1_0.json");
             calculatorId = loadCalculators("classpath:bootstrap/GAD/calculator__1_1.json");
             calculatorId = loadCalculators("classpath:bootstrap/GAD/calculator__1_2.json");
+            loadCoefficients(calculatorId, "Table_PriceTypeTerms", "classpath:bootstrap/GAD/FixedTablePriceAndTypeAndTerms.csv");
             calculatorId = loadCalculators("classpath:bootstrap/GAD/calculator__1_3.json");
+            loadCoefficients(calculatorId, "Table_PriceTerms", "classpath:bootstrap/GAD/coefficients_TariffPurchaseProtection.csv");
+            loadCoefficients(calculatorId, "FixedTablePriceAndTerms", "classpath:bootstrap/GAD/FixedTablePriceAndTerms.csv");
             calculatorId = loadCalculators("classpath:bootstrap/GAD/calculator__1_11.json");
+            loadCoefficients(calculatorId, "Table_DiscretPremium", "classpath:bootstrap/GAD/table_DiscretPremium.csv");
+            loadCoefficients(calculatorId, "Table_DiscretSumInsured", "classpath:bootstrap/GAD/table_DiscretSumInsured.csv");
             calculatorId = loadCalculators("classpath:bootstrap/GAD/calculator__1_12.json");
-            // example explicit calls
-            // loadCoefficients(calculatorIdMap.get("classpath:bootstrap/ACC/calculator_HC+sport.json"), "K_Age", calculatorIdMap);
             calculatorId = loadCalculators("classpath:bootstrap/CRG/calculator__1_0.json");
+
+            calculatorId = loadCalculators("classpath:bootstrap/PROP_M/calc_0.json");
+            calculatorId = loadCalculators("classpath:bootstrap/PROP_M/calc_2.json");
+            calculatorId = loadCalculators("classpath:bootstrap/PROP_M/calc_3.json");
 
             saveTestExamples(TENANT_ID, "CARGO_GENERAL", 1L, "classpath:bootstrap/CRG/test-quote.json", "classpath:bootstrap/CRG/test-policy.json");
         });
@@ -232,6 +249,42 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
             } catch (Exception e) {
                 log.warn("LOB already exists in system or cannot be loaded: {}", location);
             }
+        }
+    }
+
+    private void loadProductBundles(List<String> resources) {
+        for (String location : resources) {
+            loadProductBundle(location);
+        }
+    }
+
+    private void loadProductBundle(String location) {
+        try {
+            ProductBundle bundle = readResource(location, ProductBundle.class);
+            if (bundle.getProduct() == null
+                    || bundle.getProduct().getCode() == null
+                    || bundle.getProduct().getVersionNo() == null) {
+                log.warn("Product bundle missing product code/versionNo: {}", location);
+                return;
+            }
+            if (productBundleExists(bundle.getProduct().getCode(), bundle.getProduct().getVersionNo())) {
+                log.warn("Product bundle already exists in system, skip: {}", location);
+                return;
+            }
+            productBundleService.importNew(TENANT_ID, bundle);
+            log.info("Product bundle loaded: {}", location);
+        } catch (Exception e) {
+            log.warn("Product bundle cannot be loaded: {}", location);
+            log.warn("Error: {}", e.getMessage());
+        }
+    }
+
+    private boolean productBundleExists(String code, Long versionNo) {
+        try {
+            productService.getProductByCodeAndVersionNo(TENANT_ID, code, versionNo);
+            return true;
+        } catch (NotFoundException | NoSuchElementException e) {
+            return false;
         }
     }
 
@@ -348,7 +401,7 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
                     if (trimmed.isEmpty()) {
                         continue;
                     }
-                    String[] cols = trimmed.split(",", -1);
+                    String[] cols = splitCsvLine(trimmed);
                     if (cols.length < 2) {
                         continue;
                     }
@@ -366,6 +419,27 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
         } catch (Exception e) {
             throw new IllegalStateException("Failed to read coefficient CSV: " + location, e);
         }
+    }
+
+    /** Split a CSV line on commas outside double quotes (supports decimal commas in quoted cells). */
+    private String[] splitCsvLine(String line) {
+        List<String> cells = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inQuotes = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '"') {
+                inQuotes = !inQuotes;
+                current.append(c);
+            } else if (c == ',' && !inQuotes) {
+                cells.add(current.toString());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+        cells.add(current.toString());
+        return cells.toArray(String[]::new);
     }
 
     private String cleanCsvCell(String raw) {

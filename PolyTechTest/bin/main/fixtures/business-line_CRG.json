@@ -185,7 +185,7 @@
       "varName": "Страховщик",
       "varPath": "",
       "varType": "TEXT",
-      "varValue": "САО ВСК",
+      "varValue": "{{ic_name}}",
       "varCdm": "strings.txt_insurer",
       "varNr": "1116",
       "id": 3490,

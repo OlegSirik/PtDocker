@@ -256,6 +256,7 @@ CREATE TABLE pt_lobs (
     name       VARCHAR(250) NOT NULL,
     lob        JSONB        NOT NULL,
     record_status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE' REFERENCES ref_record_statuses (code),
+    lock_version BIGINT NOT NULL DEFAULT 0,
     created_at  TIMESTAMP not null DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP          DEFAULT CURRENT_TIMESTAMP    
 );
@@ -284,6 +285,7 @@ CREATE TABLE pt_product_versions (
     product_id BIGINT NOT NULL,
     version_no BIGINT NOT NULL,
     product    JSONB NOT NULL,
+    lock_version BIGINT NOT NULL DEFAULT 0,
     created_at  TIMESTAMP not null DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP          DEFAULT CURRENT_TIMESTAMP    
 );
@@ -673,8 +675,5 @@ CREATE UNIQUE INDEX pt_policy_forms_tid_page_uk
     ON pt_policy_forms (tid, page_id)
     WHERE record_status = 'ACTIVE';
 
-INSERT INTO pt_policy_forms (tid, page_id, title, io_type, record_status)
-VALUES
-    (1, 'ns-policy', 'Несчастный случай', 'PERSON', 'ACTIVE'),
-    (1, 'policy_gad001', 'Страхование техники', 'DEVICE', 'ACTIVE');
+-- Seed rows: V2__Init_setup.sql (after acc_tenants tid=1 exists)
 

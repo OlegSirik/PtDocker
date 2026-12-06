@@ -9,6 +9,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import ru.pt.api.dto.exception.BadRequestException;
+import ru.pt.api.dto.exception.ConflictException;
+import ru.pt.api.http.OptimisticLockHolder;
 import ru.pt.api.dto.exception.ForbiddenException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
@@ -25,9 +27,7 @@ import ru.pt.api.service.product.ProductService;
 import ru.pt.api.service.schema.SchemaService;
 import ru.pt.auth.security.SecurityContextHelper;
 import ru.pt.product.entity.LobEntity;
-import ru.pt.product.entity.ProductEntity;
 import ru.pt.product.repository.LobRepository;
-import ru.pt.product.repository.ProductRepository;
 import ru.pt.api.dto.product.LobVar;
 import ru.pt.api.dto.schema.AttributeDefaultState;
 
@@ -52,7 +52,6 @@ public class LobServiceImpl implements LobService {
     private final Logger log = LoggerFactory.getLogger(LobServiceImpl.class);
 
     private final LobRepository lobRepository;
-    private final ProductRepository productRepository;
     /** Без цикла с {@link ProductServiceImpl} (он зависит от LobService). */
     private final ObjectProvider<ProductService> productService;
     private final ObjectMapper objectMapper;
@@ -105,7 +104,9 @@ public class LobServiceImpl implements LobService {
             return null;
         }
         try {
-            return objectMapper.readValue(lob.getLob(), LobModel.class);
+            LobModel model = objectMapper.readValue(lob.getLob(), LobModel.class);
+            model.setLockVersion(lob.getLockVersion());
+            return model;
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
@@ -222,7 +223,10 @@ public class LobServiceImpl implements LobService {
         lob.setLob(payloadJson);
 
         try {
-            return objectMapper.readValue(lobRepository.save(lob).getLob(), LobModel.class);
+            LobEntity saved = lobRepository.save(lob);
+            LobModel model = objectMapper.readValue(saved.getLob(), LobModel.class);
+            model.setLockVersion(saved.getLockVersion());
+            return model;
         } catch (DataIntegrityViolationException e) {
             throw new BadRequestException("LOB with code already exists: ");
         } catch (JsonProcessingException e) {
@@ -251,8 +255,20 @@ public class LobServiceImpl implements LobService {
 
         LobEntity lob = lobRepository.findByCode(tenantId, lobModel.getMpCode()).orElseThrow(() -> new NotFoundException("Lob not found"));
 
+        if (lobModel.getLockVersion() == null) {
+            lobModel.setLockVersion(OptimisticLockHolder.getExpected());
+        }
+        OptimisticLockHolder.assertCurrent(lob.getLockVersion());
+        if (lobModel.getLockVersion() != null
+                && lob.getLockVersion() != null
+                && !lobModel.getLockVersion().equals(lob.getLockVersion())) {
+            throw new ConflictException("LOB was modified by another request (lockVersion mismatch)");
+        }
+
         //lobModel = syncCoversVars(lobModel);
 
+        Long lock = lobModel.getLockVersion();
+        lobModel.setLockVersion(null);
         String payloadJson;
         try {
             payloadJson = objectMapper.writeValueAsString(lobModel);
@@ -262,8 +278,13 @@ public class LobServiceImpl implements LobService {
 
         lob.setLob(payloadJson);
         lob.setName(lobModel.getMpName());
+        // flush so @Version is incremented before we return lockVersion to the client
+        LobEntity saved = lobRepository.saveAndFlush(lob);
+        rematerializeDevProducts(tenantId, saved.getCode());
         try {
-            return objectMapper.readValue(lobRepository.save(lob).getLob(), LobModel.class);
+            LobModel result = objectMapper.readValue(saved.getLob(), LobModel.class);
+            result.setLockVersion(saved.getLockVersion() != null ? saved.getLockVersion() : lock);
+            return result;
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
@@ -433,55 +454,7 @@ public class LobServiceImpl implements LobService {
                     throw new RuntimeException("Failed to write LOB JSON for code=" + entity.getCode(), ex);
                 }
                 lobRepository.save(entity);
-            }
-
-            appendAttributeToDevProductsOfLob(tenantId, entity.getCode(), schemaVar, code);
-        }
-    }
-
-    /**
-     * DEV-версии продуктов LOB через {@link ProductService#addVar}
-     * ({@code pt_products} ACTIVE с {@code lob} и {@code dev_version_no}).
-     */
-    private void appendAttributeToDevProductsOfLob(
-            Long tenantId, String lobCode, LobVar schemaVar, String varCode) {
-        if (lobCode == null || lobCode.isBlank()) {
-            return;
-        }
-        ProductService productsApi = productService.getObject();
-        List<ProductEntity> products =
-                productRepository.findActiveByTidAndLobWithDevVersion(tenantId, lobCode);
-        for (ProductEntity product : products) {
-            Long versionNo = product.getDevVersionNo();
-            if (versionNo == null) {
-                continue;
-            }
-            try {
-                // addVar runs in REQUIRES_NEW — failures must not mark schema TX rollback-only
-                productsApi.addVar(
-                        tenantId, product.getId(), versionNo, copyAsDeletedPvVar(schemaVar));
-            } catch (BadRequestException ex) {
-                // varCode уже есть в продукте
-                log.debug(
-                        "Skip addVar (already exists): productId={}, versionNo={}, varCode={}",
-                        product.getId(),
-                        versionNo,
-                        varCode);
-            } catch (UnprocessableEntityException | NotFoundException | ForbiddenException ex) {
-                log.warn(
-                        "Skip addVar for productId={}, versionNo={}, lob={}: {}",
-                        product.getId(),
-                        versionNo,
-                        lobCode,
-                        ex.getMessage());
-            } catch (RuntimeException ex) {
-                log.warn(
-                        "Skip addVar for productId={}, versionNo={}, lob={}, varCode={}: {}",
-                        product.getId(),
-                        versionNo,
-                        lobCode,
-                        varCode,
-                        ex.getMessage());
+                rematerializeDevProducts(tenantId, entity.getCode());
             }
         }
     }
@@ -503,15 +476,6 @@ public class LobServiceImpl implements LobService {
                 .build();
     }
 
-    private static PvVar copyAsDeletedPvVar(LobVar src) {
-        PvVar v = new PvVar(src);
-        v.setIsDeleted(true);
-        v.setIsSystem(src.getIsSystem());
-        v.setIsOptional(true);
-        v.setIsTarifFactor(false);
-        return v;
-    }
-
     @Override
     @Transactional
     public void syncSchemaAttributeUpdate(Long tenantId, LobVar schemaVar) {
@@ -531,8 +495,6 @@ public class LobServiceImpl implements LobService {
         String oldCode = previousVarCode != null && !previousVarCode.isBlank()
                 ? previousVarCode.trim()
                 : newCode;
-        boolean renamed = !oldCode.equals(newCode);
-        ProductService productsApi = productService.getObject();
 
         for (LobEntity entity : lobRepository.findActiveByTid(tenantId)) {
             LobModel model;
@@ -576,34 +538,7 @@ public class LobServiceImpl implements LobService {
                     throw new RuntimeException("Failed to write LOB JSON for code=" + entity.getCode(), ex);
                 }
                 lobRepository.save(entity);
-            }
-
-            if (entity.getCode() == null || entity.getCode().isBlank()) {
-                continue;
-            }
-            for (ProductEntity product :
-                    productRepository.findActiveByTidAndLobWithDevVersion(tenantId, entity.getCode())) {
-                Long versionNo = product.getDevVersionNo();
-                if (versionNo == null) {
-                    continue;
-                }
-                try {
-                    if (renamed) {
-                        productsApi.deleteVar(tenantId, product.getId(), versionNo, oldCode);
-                        productsApi.addVar(
-                                tenantId, product.getId(), versionNo, copyAsDeletedPvVar(schemaVar));
-                    } else {
-                        PvVar pv = new PvVar(schemaVar);
-                        productsApi.updateVar(tenantId, product.getId(), versionNo, pv);
-                    }
-                } catch (RuntimeException ex) {
-                    log.warn(
-                            "Skip product sync productId={}, versionNo={}, varCode={}: {}",
-                            product.getId(),
-                            versionNo,
-                            newCode,
-                            ex.getMessage());
-                }
+                rematerializeDevProducts(tenantId, entity.getCode());
             }
         }
     }
@@ -615,7 +550,6 @@ public class LobServiceImpl implements LobService {
             return;
         }
         String code = varCode.trim();
-        ProductService productsApi = productService.getObject();
 
         for (LobEntity entity : lobRepository.findActiveByTid(tenantId)) {
             LobModel model;
@@ -642,27 +576,7 @@ public class LobServiceImpl implements LobService {
                     throw new RuntimeException("Failed to write LOB JSON for code=" + entity.getCode(), ex);
                 }
                 lobRepository.save(entity);
-            }
-
-            if (entity.getCode() == null || entity.getCode().isBlank()) {
-                continue;
-            }
-            for (ProductEntity product :
-                    productRepository.findActiveByTidAndLobWithDevVersion(tenantId, entity.getCode())) {
-                Long versionNo = product.getDevVersionNo();
-                if (versionNo == null) {
-                    continue;
-                }
-                try {
-                    productsApi.deleteVar(tenantId, product.getId(), versionNo, code);
-                } catch (RuntimeException ex) {
-                    log.warn(
-                            "Skip deleteVar productId={}, versionNo={}, varCode={}: {}",
-                            product.getId(),
-                            versionNo,
-                            code,
-                            ex.getMessage());
-                }
+                rematerializeDevProducts(tenantId, entity.getCode());
             }
         }
     }
@@ -1046,19 +960,41 @@ public class LobServiceImpl implements LobService {
 
     private LobModel readLobModel(LobEntity entity) {
         try {
-            return objectMapper.readValue(entity.getLob(), LobModel.class);
+            LobModel model = objectMapper.readValue(entity.getLob(), LobModel.class);
+            model.setLockVersion(entity.getLockVersion());
+            return model;
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to parse LOB JSON for id=" + entity.getId(), e);
         }
     }
 
     private void persistLobModel(LobEntity entity, LobModel lob) {
+        if (lob.getLockVersion() == null) {
+            lob.setLockVersion(OptimisticLockHolder.getExpected());
+        }
+        OptimisticLockHolder.assertCurrent(entity.getLockVersion());
+        Long lock = lob.getLockVersion();
+        lob.setLockVersion(null);
         try {
             entity.setLob(objectMapper.writeValueAsString(lob));
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to write LOB JSON for id=" + entity.getId(), e);
         }
-        lobRepository.save(entity);
+        // flush so @Version is incremented before we return lockVersion to the client
+        LobEntity saved = lobRepository.saveAndFlush(entity);
+        lob.setLockVersion(saved.getLockVersion() != null ? saved.getLockVersion() : lock);
+        rematerializeDevProducts(entity.getTid(), entity.getCode());
+    }
+
+    private void rematerializeDevProducts(Long tenantId, String lobCode) {
+        if (tenantId == null || lobCode == null || lobCode.isBlank()) {
+            return;
+        }
+        try {
+            productService.getObject().rematerializeDevProductsForLob(tenantId, lobCode);
+        } catch (RuntimeException ex) {
+            log.warn("rematerializeDevProducts failed for lob={}: {}", lobCode, ex.getMessage());
+        }
     }
 
     private static List<LobVar> ensureMpVarsList(LobModel lob) {

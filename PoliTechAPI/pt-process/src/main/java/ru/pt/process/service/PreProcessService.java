@@ -172,13 +172,7 @@ public class PreProcessService {
             }
         }
 
-        // Синхронизировать view → contract до возможного invalidate view в copyPhtoInsObject
         policy.setInsuredObjects(insuredObjects);
-
-        // если задано в правилах что объект страхования = страхователь
-        if (productVersionModel.getRules().isInsuredEqualsPolicyHolder()) {
-            policy.copyPhtoInsObject();
-        }
     }
 
     public StdPolicy setActivationDelay(StdPolicy policy, ProductVersionModel policyVersionModel) {

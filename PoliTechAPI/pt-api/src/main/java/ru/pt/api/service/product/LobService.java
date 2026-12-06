@@ -78,21 +78,14 @@ public interface LobService {
     LobModel update(Long tenantId, LobModel payload);
 
     /**
-     * Добавить атрибут схемы во все активные LOB тенанта ({@code mpVars}) с {@code isDeleted = true},
-     * и в DEV-версии продуктов этих LOB через {@link ProductService#addVar}
-     * ({@code pt_products.dev_version_no}, {@code record_status = ACTIVE}).
-     * Если {@code varCode} уже есть — пропуск. Без отдельной auth-проверки на LOB (вызывается
-     * из {@link ru.pt.api.service.schema.SchemaService#addAttribute} после MANAGE на схеме;
-     * {@code addVar} сам проверяет PRODUCT MANAGE / DEV).
-     *
-     * @param tenantId   идентификатор тенанта ({@code tid})
-     * @param schemaVar  атрибут схемы с присвоенным {@code id}
+     * Добавить атрибут схемы во все активные LOB тенанта ({@code mpVars}) с {@code isDeleted = true}.
+     * Затем rematerialize DEV-продуктов LOB ({@link ProductService#rematerializeDevProductsForLob}).
+     * Если {@code varCode} уже есть — пропуск.
      */
     void appendSchemaAttributeAsDeleted(Long tenantId, LobVar schemaVar);
 
     /**
-     * Обновить атрибут во всех активных LOB и DEV-продуктах
-     * (имя, path, type, value, list, parent_id, id схемы, varCode).
+     * Обновить атрибут во всех активных LOB, затем rematerialize DEV-продуктов.
      * Поиск в LOB: по {@code id}, иначе по {@code previousVarCode} / текущему {@code varCode}.
      */
     void syncSchemaAttributeUpdate(Long tenantId, LobVar schemaVar);
@@ -101,8 +94,8 @@ public interface LobService {
     void syncSchemaAttributeUpdate(Long tenantId, LobVar schemaVar, String previousVarCode);
 
     /**
-     * Пометить атрибут {@code varCode} как {@code isDeleted} во всех активных LOB
-     * и soft-delete в DEV-продуктах.
+     * Пометить атрибут {@code varCode} как {@code isDeleted} во всех активных LOB,
+     * затем rematerialize DEV-продуктов.
      */
     void syncSchemaAttributeDelete(Long tenantId, String varCode);
 

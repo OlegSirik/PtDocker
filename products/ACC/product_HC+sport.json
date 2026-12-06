@@ -1565,7 +1565,7 @@
   
         "varType": "TEXT",
   
-        "varValue": "САО ВСК",
+        "varValue": "{{ic_name}}",
   
         "varCdm": "strings.txt_insurer",
   
@@ -2809,9 +2809,7 @@
   
     "rules": {
   
-      "insuredEqualsPolicyHolder": false
-  
-    }
+      }
   
   }
   

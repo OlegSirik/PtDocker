@@ -5,9 +5,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 
 import ru.pt.api.dto.exception.BadRequestException;
+import ru.pt.api.http.ETagSupport;
+import ru.pt.api.http.OptimisticLockContext;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.llm.LlmAssistRequest;
 import ru.pt.api.dto.llm.LlmAssistResponse;
@@ -75,9 +78,11 @@ public class LobController {
             @PathVariable String tenantCode,
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("lobId") Long lobId,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody LobExtensionAttributeRequest request) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         LobVar created = lobService.createExtensionAttribute(user.getTenantId(), lobId, request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return withLobEtag(user.getTenantId(), lobId, ResponseEntity.status(HttpStatus.CREATED)).body(created);
     }
 
     @PutMapping("/{lobId}/attributes/{attrId}")
@@ -86,9 +91,11 @@ public class LobController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("lobId") Long lobId,
             @PathVariable("attrId") Long attrId,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody LobExtensionAttributeRequest request) {
-        return ResponseEntity.ok(
-                lobService.updateExtensionAttribute(user.getTenantId(), lobId, attrId, request));
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
+        LobVar updated = lobService.updateExtensionAttribute(user.getTenantId(), lobId, attrId, request);
+        return withLobEtag(user.getTenantId(), lobId, ResponseEntity.ok()).body(updated);
     }
 
     @DeleteMapping("/{lobId}/attributes/{attrId}")
@@ -96,9 +103,21 @@ public class LobController {
             @PathVariable String tenantCode,
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("lobId") Long lobId,
-            @PathVariable("attrId") Long attrId) {
+            @PathVariable("attrId") Long attrId,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         lobService.deleteExtensionAttribute(user.getTenantId(), lobId, attrId);
-        return ResponseEntity.noContent().build();
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(HttpStatus.NO_CONTENT);
+        return withLobEtag(user.getTenantId(), lobId, builder).build();
+    }
+
+    private ResponseEntity.BodyBuilder withLobEtag(Long tenantId, Long lobId, ResponseEntity.BodyBuilder builder) {
+        LobModel lob = lobService.getById(tenantId, lobId);
+        if (lob != null && lob.getLockVersion() != null) {
+            // BodyBuilder.eTag expects value without surrounding quotes
+            return builder.eTag(String.valueOf(lob.getLockVersion()));
+        }
+        return builder;
     }
 
     // get /admin/lobs/{lob_code} returns json
@@ -140,12 +159,13 @@ public class LobController {
             @PathVariable String tenantCode,
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("id") Long id,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody LobModel payload) {
 
         if (payload.getId() == null || !id.equals(payload.getId())) {
             throw new BadRequestException("ID in path must match payload ID");
         }
-        
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(lobService.update(user.getTenantId(), payload));
     }
 

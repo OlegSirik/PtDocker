@@ -69,14 +69,6 @@ export class ProductEditComponent implements OnInit {
     return this.product?.versionStatus === 'PROD';
   }
 
-  get typesDiffer(): boolean {
-    const product = this.product;
-    if (!product) {
-      return false;
-    }
-    return (product.phType || '') !== (product.ioType || '');
-  }
-
   markDirty(): void {
     this.dirty.set(true);
   }
@@ -186,7 +178,7 @@ export class ProductEditComponent implements OnInit {
     product.waitingPeriod = product.waitingPeriod ?? {};
     product.policyTerm = product.policyTerm ?? {};
     product.numberGenerator = product.numberGenerator ?? { mask: '', maxValue: 0, resetPolicy: 'MONTHLY', xorMask: '' };
-    product.rules = product.rules ?? { insuredEqualsPolicyHolder: false };
+    product.rules = product.rules ?? {};
     return product;
   }
 }

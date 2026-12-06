@@ -32,6 +32,10 @@ public class ProductVersionModel {
     @JsonProperty("versionStatus")
     private String versionStatus;
 
+    /** Optimistic lock ({@code pt_product_versions.lock_version}). Not stored inside product JSON column. */
+    @JsonProperty("lockVersion")
+    private Long lockVersion;
+
     @JsonProperty("phType")
     private String phType;
 
@@ -185,6 +189,14 @@ public class ProductVersionModel {
 
     public void setVersionStatus(String versionStatus) {
         this.versionStatus = versionStatus;
+    }
+
+    public Long getLockVersion() {
+        return lockVersion;
+    }
+
+    public void setLockVersion(Long lockVersion) {
+        this.lockVersion = lockVersion;
     }
 
     public List<ValidatorRule> getQuoteValidator() {

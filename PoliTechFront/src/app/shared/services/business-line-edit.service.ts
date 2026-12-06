@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import { AuthService } from './auth.service';
@@ -57,6 +57,8 @@ export interface BusinessLineEdit {
   mpName: string;
   mpPhType: string;
   mpInsObjectType: string;
+  /** Optimistic lock ({@code pt_lobs.lock_version}); also returned as ETag. */
+  lockVersion?: number | null;
   mpVars: BusinessLineVar[];
   mpCovers: BusinessLineCover[];
   mpFiles?: BusinessLineFile[];
@@ -77,11 +79,30 @@ export class BusinessLineEditService extends BaseApiService<BusinessLineEdit> {
   }
 
   saveBusinessLine(businessLine: BusinessLineEdit): Observable<BusinessLineEdit> {
-    if ( businessLine.id > 0 ) {
-      return this.update(businessLine.id, businessLine);
-    } else {
-      return this.create(businessLine);
+    if (businessLine.id > 0) {
+      return this.update(businessLine.id, businessLine, this.ifMatchHeaderMap(businessLine.lockVersion)).pipe(
+        tap((saved) => {
+          if (saved?.lockVersion != null) {
+            businessLine.lockVersion = saved.lockVersion;
+          }
+        }),
+      );
     }
+    return this.create(businessLine).pipe(
+      tap((saved) => {
+        if (saved?.lockVersion != null) {
+          businessLine.lockVersion = saved.lockVersion;
+        }
+      }),
+    );
+  }
+
+  private ifMatchHeaderMap(lockVersion?: number | null): { [key: string]: string } {
+    return { 'If-Match': `"${lockVersion ?? 0}"` };
+  }
+
+  private ifMatchHttpOptions(lockVersion?: number | null): { headers: HttpHeaders } {
+    return { headers: new HttpHeaders(this.ifMatchHeaderMap(lockVersion)) };
   }
 
   getLobVars(lob: string): Observable<string[]> {
@@ -134,10 +155,12 @@ export class BusinessLineEditService extends BaseApiService<BusinessLineEdit> {
   createExtensionAttribute(
     lobId: number,
     body: LobExtensionAttributeRequest,
+    lockVersion?: number | null,
   ): Observable<BusinessLineVar> {
     return this.http.post<BusinessLineVar>(
       `${this.authService.baseApiUrl}/admin/lobs/${lobId}/attributes`,
       body,
+      this.ifMatchHttpOptions(lockVersion),
     );
   }
 
@@ -145,16 +168,23 @@ export class BusinessLineEditService extends BaseApiService<BusinessLineEdit> {
     lobId: number,
     attrId: number,
     body: LobExtensionAttributeRequest,
+    lockVersion?: number | null,
   ): Observable<BusinessLineVar> {
     return this.http.put<BusinessLineVar>(
       `${this.authService.baseApiUrl}/admin/lobs/${lobId}/attributes/${attrId}`,
       body,
+      this.ifMatchHttpOptions(lockVersion),
     );
   }
 
-  deleteExtensionAttribute(lobId: number, attrId: number): Observable<void> {
+  deleteExtensionAttribute(
+    lobId: number,
+    attrId: number,
+    lockVersion?: number | null,
+  ): Observable<void> {
     return this.http.delete<void>(
       `${this.authService.baseApiUrl}/admin/lobs/${lobId}/attributes/${attrId}`,
+      this.ifMatchHttpOptions(lockVersion),
     );
   }
 

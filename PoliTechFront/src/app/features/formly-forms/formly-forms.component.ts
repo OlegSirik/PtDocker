@@ -190,7 +190,7 @@ export class FormlyFormsComponent implements OnInit {
     saveValidator: [],
     packages: [],
     vars: [],
-    rules: { insuredEqualsPolicyHolder: false }
+    rules: {}
   };
 
 

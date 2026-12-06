@@ -69,17 +69,6 @@
         >
           <ng-template #nameCell let-item>
             <span class="schema-tree-name-cell">
-              @if (item.unsavedSchemaRow === 'new') {
-                <mat-icon
-                  class="schema-unsaved-icon schema-unsaved-new"
-                  matTooltip="Новый узел — появится в документе после «Сохранить»"
-                >fiber_new</mat-icon>
-              } @else if (item.unsavedSchemaRow === 'modified') {
-                <mat-icon
-                  class="schema-unsaved-icon schema-unsaved-modified"
-                  matTooltip="Изменён — зафиксируйте «Сохранить»"
-                >edit_note</mat-icon>
-              }
               <span class="schema-tree-name-text">{{ item.varName }}</span>
             </span>
           </ng-template>

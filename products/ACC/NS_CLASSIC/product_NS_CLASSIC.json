@@ -782,7 +782,7 @@
       "varName": "Страхователь",
       "varPath": "",
       "varType": "TEXT",
-      "varValue": "САО ВСК",
+      "varValue": "{{ic_name}}",
       "varCdm": "strings.txt_insurer",
       "varNr": "1116"
     },
@@ -1404,6 +1404,5 @@
     "xorMask": "999999"
   },
   "rules": {
-    "insuredEqualsPolicyHolder": false
-  }
+    }
 }

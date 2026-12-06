@@ -894,25 +894,6 @@
   
       },
   
-      {
-  
-        "varDataType": "STRING",
-  
-        "varCode": "ph_doc_vsk_id",
-  
-        "varName": "Документ.ID ВСК",
-  
-        "varPath": "policyHolder.passport.vsk_id",
-  
-        "varType": "IN",
-  
-        "varValue": "",
-  
-        "varCdm": "policyHolder.identifiers.vsk_id",
-  
-        "varNr": "108"
-  
-      },
   
       {
   

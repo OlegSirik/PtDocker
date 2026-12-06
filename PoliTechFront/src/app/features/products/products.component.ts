@@ -15,7 +15,7 @@ import { MatDialog, MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angu
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { ProductsService, ProductList } from '../../shared/services/products.service';
 import { MatSelectModule } from '@angular/material/select';
-import { ProductService, Product, BusinessLineService } from '../../shared';
+import { ProductService, Product, ProductBundle, BusinessLineService } from '../../shared';
 import { Observable } from 'rxjs';
 import {AsyncPipe} from '@angular/common';
 import { AuthService } from '../../shared/services/auth.service';
@@ -128,7 +128,25 @@ export class ProductsComponent implements OnInit {
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const payload = JSON.parse(String(reader.result ?? '{}')) as Product;
+          const payload = JSON.parse(String(reader.result ?? '{}')) as Product & Partial<ProductBundle>;
+          if (Array.isArray(payload.calculators) && payload.product) {
+            this.productService.importBundle(payload as ProductBundle).subscribe({
+              next: (created) => {
+                if (created?.id == null) {
+                  this.snack.open('Ответ API не содержит id продукта', 'OK', { duration: 3000 });
+                  return;
+                }
+                const versionNo = created.versionNo ?? 0;
+                this.snack.open('Продукт загружен из файла', 'OK', { duration: 2000 });
+                this.router.navigate(['/', this.authService.tenant, 'product', created.id, 'version', versionNo]);
+              },
+              error: (error) => {
+                const message = this.productService.handleHttpError(error);
+                this.snack.open(message || 'Ошибка загрузки из файла', 'OK', { duration: 4000 });
+              },
+            });
+            return;
+          }
           this.productService.createProduct(payload).subscribe({
             next: (created) => {
               if (created?.id == null) {
@@ -358,7 +376,7 @@ export class CreateProductDialogComponent {
     saveValidator: [],
     packages: [],
     vars: [],
-    rules: { insuredEqualsPolicyHolder: false },
+    rules: {},
     contractCurrencyCode: ['RUB'],
     paymentCurrencyCode: ['RUB'],
     insuredObjectCurrencyCodes: ['RUB'],

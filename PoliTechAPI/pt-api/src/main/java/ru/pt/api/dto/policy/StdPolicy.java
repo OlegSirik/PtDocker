@@ -160,7 +160,4 @@ public interface StdPolicy {
     Map<String, Object> getMap();
 
     String toJson();
-
-    /* Скопировать страхователя в объект страхования */
-    void copyPhtoInsObject();
 }

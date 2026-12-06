@@ -5,5 +5,6 @@ public enum LlmTaskType {
     COVER,
     PACKAGE,
     CALCULATOR,
-    SCHEMA
+    SCHEMA,
+    REFDICT
 }

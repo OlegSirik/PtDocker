@@ -1,0 +1,72 @@
+{
+    "id": 7699,
+    "productId": 4848,
+    "productCode": "IFL-MUN",
+    "versionNo": 1,
+    "packageNo": "3",
+    "llmText": null,
+    "vars": [
+      {
+        "varCode": "co_INTERIOR_FINISHING_sumInsured",
+        "varName": "INTERIOR_FINISHING страховая сумма",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_INTERIOR_FINISHING_premium",
+        "varName": "INTERIOR_FINISHING премия",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_INTERIOR_FINISHING_deductibleNr",
+        "varName": "INTERIOR_FINISHING id франшизы",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_STRUCTURAL_ELEMENTS_sumInsured",
+        "varName": "STRUCTURAL_ELEMENTS страховая сумма",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_STRUCTURAL_ELEMENTS_premium",
+        "varName": "STRUCTURAL_ELEMENTS премия",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_STRUCTURAL_ELEMENTS_deductibleNr",
+        "varName": "STRUCTURAL_ELEMENTS id франшизы",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      }
+    ],
+    "formulas": [
+      {
+        "varCode": "pkg3_formula",
+        "varName": "Calculator for package:3",
+        "lines": []
+      }
+    ],
+    "coefficients": []
+  }

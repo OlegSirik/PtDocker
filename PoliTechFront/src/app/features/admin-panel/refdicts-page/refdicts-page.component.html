@@ -9,6 +9,103 @@
     </h1>
   </div>
 
+  @if (mode === 'edit') {
+    <div class="pt-box llm-section">
+      <div class="panel-header">
+        <h3>AI-агент</h3>
+        <button
+          mat-stroked-button
+          type="button"
+          [class.agent-toggle-active]="showLlmAgentCard"
+          (click)="showLlmAgentCard = !showLlmAgentCard"
+        >
+          AI-агент
+        </button>
+      </div>
+
+      @if (showLlmAgentCard) {
+        <div class="llm-agent-box">
+          <mat-form-field appearance="outline" class="full-width llm-text-field">
+            <mat-label>Команда для AI-агента</mat-label>
+            <textarea
+              matInput
+              rows="3"
+              [(ngModel)]="llmText"
+              placeholder="Например: создай справочник типов устройств или добавь значения в выбранный справочник"
+            ></textarea>
+          </mat-form-field>
+
+          @if (!llmReady) {
+            <p class="llm-hint">
+              LLM не настроен или отключён. Настройте интеграцию в разделе Tenants → LLM.
+            </p>
+          }
+
+          <div class="llm-actions">
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="!llmReady || askingLlm || applyingLlm || !(llmText || '').trim()"
+              (click)="askLlm()"
+            >
+              {{ askingLlm ? 'Запрос…' : 'Выполнить' }}
+            </button>
+            @if (llmRefdicts.length) {
+              <button
+                mat-stroked-button
+                type="button"
+                [disabled]="askingLlm || applyingLlm"
+                (click)="clearLlmDraft()"
+              >
+                Очистить черновик
+              </button>
+              <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                [disabled]="askingLlm || applyingLlm"
+                (click)="applyLlmDraft()"
+              >
+                {{ applyingLlm ? 'Применение…' : 'Применить (' + llmRefdicts.length + ')' }}
+              </button>
+            }
+          </div>
+
+          @if (llmRefdicts.length) {
+            <div class="llm-preview">
+              @if (llmWarnings.length) {
+                <p class="llm-warnings">{{ llmWarnings.join('; ') }}</p>
+              }
+              <h4 class="llm-preview-title">Черновик справочников</h4>
+              <table class="llm-preview-table">
+                <thead>
+                  <tr>
+                    <th>code</th>
+                    <th>name</th>
+                    <th>values</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (d of llmRefdicts; track d.code) {
+                    <tr>
+                      <td>{{ d.code }}</td>
+                      <td>{{ d.name }}</td>
+                      <td>
+                        @for (item of d.items || []; track item.code; let last = $last) {
+                          {{ item.code }}{{ last ? '' : ', ' }}
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
   <div class="pt-box refdicts-layout" [class.select-mode]="mode === 'select'">
     @if (mode === 'edit') {
       <div class="dict-panel">

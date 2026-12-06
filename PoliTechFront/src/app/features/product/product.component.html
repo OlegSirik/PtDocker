@@ -281,19 +281,6 @@
 
     <div class="pt-box" style="margin-top: 20px;">
       <div class="pt-box-title-row">
-        <h3 class="pt-box-title">Правила договора</h3>
-      </div>
-    
-      <div class="pt-box-card-row" style="margin-top: 10px;">
-        <mat-checkbox [(ngModel)]="product.rules.insuredEqualsPolicyHolder" name="insuredEqualsPolicyHolder"
-          [disabled]="product.phType !== product.ioType" (ngModelChange)="updateChanges()" >
-          Страхователь = Застрахованный
-        </mat-checkbox>
-      </div>
-    </div>
-
-    <div class="pt-box" style="margin-top: 20px;">
-      <div class="pt-box-title-row">
         <h3 class="pt-box-title">Проверки предрасчета</h3>
         <div class="pt-box-title-buttons">
           <button mat-flat-button [disabled]="crudLockedPendingSave || !product.id || product.versionNo == null" (click)="addQuoteValidator()">
