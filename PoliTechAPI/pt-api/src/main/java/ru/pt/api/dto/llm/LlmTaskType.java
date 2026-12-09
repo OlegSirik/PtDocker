@@ -6,5 +6,6 @@ public enum LlmTaskType {
     PACKAGE,
     CALCULATOR,
     SCHEMA,
-    REFDICT
+    REFDICT,
+    PUBLISH_REVIEW
 }

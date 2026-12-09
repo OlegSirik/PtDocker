@@ -1,9 +1,13 @@
 package ru.pt.product.llm.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import ru.pt.api.dto.calculator.CalculatorModel;
 import ru.pt.api.dto.exception.BadRequestException;
+import ru.pt.api.dto.exception.LlmUnavailableException;
 import ru.pt.api.dto.exception.NotFoundException;
+import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.llm.LlmAssistRequest;
 import ru.pt.api.dto.llm.LlmAssistResponse;
 import ru.pt.api.dto.llm.LlmCalculatorAssistRequest;
@@ -15,16 +19,19 @@ import ru.pt.api.dto.llm.LlmTaskType;
 import ru.pt.api.dto.llm.LlmUsage;
 import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.LobVar;
+import ru.pt.api.dto.product.ProductBundle;
 import ru.pt.api.dto.product.ProductVersionModel;
 import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.llm.TenantLlmRuntimeConfig;
 import ru.pt.api.dto.refdict.RefDataItemDto;
 import ru.pt.api.dto.refdict.RefDictDto;
 import ru.pt.api.security.AuthenticatedUser;
+import ru.pt.api.service.calculator.CalculatorService;
 import ru.pt.api.service.db.RefDictAdminService;
 import ru.pt.api.service.llm.TenantLlmConfigService;
 import ru.pt.api.service.product.LlmAssistantService;
 import ru.pt.api.service.product.LobService;
+import ru.pt.api.service.product.ProductBundleService;
 import ru.pt.api.service.product.ProductService;
 import ru.pt.api.service.schema.SchemaService;
 import ru.pt.product.llm.processor.LlmProcessedResult;
@@ -64,6 +71,9 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
     private final TenantLlmConfigService tenantLlmConfigService;
     private final LlmCalculatorApplicator calculatorApplicator;
     private final RefDictAdminService refDictAdminService;
+    private final CalculatorService calculatorService;
+    private final ProductBundleService productBundleService;
+    private final ObjectMapper objectMapper;
 
     public LlmAssistantServiceImpl(
             ProductService productService,
@@ -76,7 +86,10 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
             LlmExchangeLogService exchangeLogService,
             TenantLlmConfigService tenantLlmConfigService,
             LlmCalculatorApplicator calculatorApplicator,
-            RefDictAdminService refDictAdminService) {
+            RefDictAdminService refDictAdminService,
+            CalculatorService calculatorService,
+            ProductBundleService productBundleService,
+            ObjectMapper objectMapper) {
         this.productService = productService;
         this.lobService = lobService;
         this.schemaService = schemaService;
@@ -88,6 +101,9 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
         this.tenantLlmConfigService = tenantLlmConfigService;
         this.calculatorApplicator = calculatorApplicator;
         this.refDictAdminService = refDictAdminService;
+        this.calculatorService = calculatorService;
+        this.productBundleService = productBundleService;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -199,6 +215,7 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
 
     @Override
     public LlmCalculatorAssistResponse assistCalculator(LlmCalculatorAssistRequest request, AuthenticatedUser user) {
+        resolveCurrentCalculator(request, user);
         validateCalculatorRequest(request);
         CalculatorModel calculator = request.getCurrentCalculator();
         String userMessage = resolveCalculatorUserMessage(request);
@@ -245,6 +262,133 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
         }
 
         return response;
+    }
+
+    @Override
+    public void reviewProductForProd(Long tenantId, Long productId, Long versionNo, AuthenticatedUser user) {
+        TenantLlmRuntimeConfig tenantConfig = tenantLlmConfigService.resolve(tenantId);
+        ProductBundle bundle = productBundleService.export(tenantId, productId, versionNo);
+        ProductVersionModel product = bundle != null ? bundle.getProduct() : null;
+        if (product == null) {
+            throw new NotFoundException("Product version not found");
+        }
+
+        List<LlmMessage> messages = promptAssembler.assemblePublishReview(bundle);
+        LlmAssistRequest logRequest = new LlmAssistRequest();
+        logRequest.setTaskType(LlmTaskType.PUBLISH_REVIEW);
+        logRequest.setUserMessage("publish review");
+        logRequest.setProductId(productId);
+        logRequest.setVersionNo(versionNo);
+        String providerCode = tenantConfig.getDefaultProvider();
+
+        LlmCompletionResult completion;
+        try {
+            completion = llmGateway.complete(
+                    new LlmCompletionRequest(messages, null, 0.1, DEFAULT_MAX_TOKENS, true),
+                    tenantConfig,
+                    null,
+                    null);
+        } catch (LlmUnavailableException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            exchangeLogService.logFailure(logRequest, product, messages, providerCode, user, ex.getMessage());
+            throw new UnprocessableEntityException(
+                    "Проверка продукта через LLM не выполнена: " + ex.getMessage(), ex);
+        }
+
+        LlmAssistResponse response = new LlmAssistResponse();
+        response.setTaskType(LlmTaskType.PUBLISH_REVIEW);
+        response.setRawContent(completion.content());
+        LlmUsage usage = new LlmUsage();
+        usage.setProvider(providerCode);
+        usage.setModel(completion.model());
+        usage.setPromptTokens(completion.promptTokens());
+        usage.setCompletionTokens(completion.completionTokens());
+        usage.setLatencyMs(completion.latencyMs());
+        response.setUsage(usage);
+
+        if (completion.truncated() || completion.content() == null || completion.content().isBlank()) {
+            response.setSuccess(false);
+            response.setErrors(List.of(TRUNCATION_ERROR));
+            exchangeLogService.logExchange(logRequest, product, messages, response, completion, providerCode, user);
+            throw new UnprocessableEntityException(TRUNCATION_ERROR);
+        }
+
+        List<String> errors = publishReviewErrors(completion.content());
+        response.setSuccess(errors.isEmpty());
+        if (!errors.isEmpty()) {
+            response.setErrors(errors);
+        }
+        exchangeLogService.logExchange(logRequest, product, messages, response, completion, providerCode, user);
+        if (!errors.isEmpty()) {
+            throw new UnprocessableEntityException(String.join("; ", errors));
+        }
+    }
+
+    private List<String> publishReviewErrors(String content) {
+        String json = stripJsonFence(content);
+        JsonNode root;
+        try {
+            root = objectMapper.readTree(json);
+        } catch (Exception ex) {
+            throw new UnprocessableEntityException("Ответ проверки продукта не разобран: " + ex.getMessage(), ex);
+        }
+        if (root == null || !root.isObject()) {
+            throw new UnprocessableEntityException("Ответ проверки продукта не является JSON-объектом");
+        }
+        List<String> errors = new ArrayList<>();
+        JsonNode issues = root.get("issues");
+        if (issues != null && issues.isArray()) {
+            for (JsonNode issue : issues) {
+                if (issue == null || !issue.isObject()) {
+                    continue;
+                }
+                if (!"error".equalsIgnoreCase(issue.path("severity").asText(""))) {
+                    continue;
+                }
+                String area = issue.path("area").asText("");
+                String ref = issue.path("ref").asText("");
+                String message = issue.path("message").asText("");
+                StringBuilder line = new StringBuilder();
+                if (!area.isBlank()) {
+                    line.append(area);
+                }
+                if (!ref.isBlank()) {
+                    if (!line.isEmpty()) {
+                        line.append(' ');
+                    }
+                    line.append(ref);
+                }
+                if (!message.isBlank()) {
+                    if (!line.isEmpty()) {
+                        line.append(": ");
+                    }
+                    line.append(message);
+                }
+                if (!line.isEmpty()) {
+                    errors.add(line.toString());
+                }
+            }
+        }
+        boolean ok = !root.has("ok") || root.path("ok").asBoolean(false);
+        boolean hasIssues = issues != null && issues.isArray() && !issues.isEmpty();
+        if (!ok && errors.isEmpty() && !hasIssues) {
+            errors.add("Проверка продукта не пройдена");
+        }
+        return errors;
+    }
+
+    private static String stripJsonFence(String content) {
+        String trimmed = content == null ? "" : content.trim();
+        if (!trimmed.startsWith("```")) {
+            return trimmed;
+        }
+        int firstNewline = trimmed.indexOf('\n');
+        int lastFence = trimmed.lastIndexOf("```");
+        if (firstNewline > 0 && lastFence > firstNewline) {
+            return trimmed.substring(firstNewline + 1, lastFence).trim();
+        }
+        return trimmed;
     }
 
     private LlmAssistResponse completeAndProcess(
@@ -594,6 +738,31 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
         if (request.getUserMessage() == null || request.getUserMessage().isBlank()) {
             throw new BadRequestException("userMessage is required");
         }
+    }
+
+    /**
+     * Клиент может прислать несохранённый калькулятор. Если поля нет, берём сохранённый
+     * по productId / versionNo / packageNo из пути запроса.
+     */
+    private void resolveCurrentCalculator(LlmCalculatorAssistRequest request, AuthenticatedUser user) {
+        if (request == null || request.getCurrentCalculator() != null) {
+            return;
+        }
+        if (request.getProductId() == null
+                || request.getVersionNo() == null
+                || request.getPackageNo() == null
+                || request.getPackageNo().isBlank()) {
+            return;
+        }
+        CalculatorModel loaded = calculatorService.getCalculator(
+                user.getTenantId(),
+                request.getProductId(),
+                request.getVersionNo(),
+                request.getPackageNo());
+        if (loaded == null) {
+            throw new NotFoundException("Calculator not found");
+        }
+        request.setCurrentCalculator(loaded);
     }
 
     private void validateCalculatorRequest(LlmCalculatorAssistRequest request) {

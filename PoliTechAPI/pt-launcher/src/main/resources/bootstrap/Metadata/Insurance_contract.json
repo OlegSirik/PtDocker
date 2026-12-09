@@ -3574,6 +3574,17 @@
                       "defaultState": "ENABLED"
                     }
                   ]
+                },
+                {
+                  "system": false,
+                  "varDataType": "NUMBER",
+                  "varCode": "io_insureds_size",
+                  "varName": "Количество застрахованных",
+                  "varPath": "insuredObjects[0].subjects[?(@.roles[*].role == 'IO')].size()",
+                  "varType": "VAR",
+                  "varNr": "10",
+                  "isSystem": false,
+                  "defaultState": "ENABLED"
                 }
               ]
             }

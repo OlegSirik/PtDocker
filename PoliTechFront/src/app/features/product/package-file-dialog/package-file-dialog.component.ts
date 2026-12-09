@@ -13,7 +13,7 @@ export interface PackageFileDialogResult {
   fileName: string;
   fileNr: number;
   isStatic: boolean;
-  file: File;
+  file: File | null;
 }
 
 @Component({
@@ -50,7 +50,7 @@ export interface PackageFileDialogResult {
         <mat-checkbox [(ngModel)]="isStatic">Статический</mat-checkbox>
       </div>
       <div class="form-row">
-        <label class="file-label">Файл PDF</label>
+        <label class="file-label">Файл PDF (необязательно)</label>
         <input type="file" accept=".pdf,application/pdf" (change)="onFileSelected($event)" />
         @if (selectedFile) {
           <div class="file-name">{{ selectedFile.name }}</div>
@@ -106,7 +106,7 @@ export class PackageFileDialogComponent {
   }
 
   isValid(): boolean {
-    if (!this.fileCode || !this.selectedFile || !this.fileNr || this.fileNr < 1) {
+    if (!this.fileCode || !this.fileNr || this.fileNr < 1) {
       return false;
     }
     const duplicate = (this.data.existingKeys || []).some(
@@ -116,7 +116,7 @@ export class PackageFileDialogComponent {
   }
 
   submit(): void {
-    if (!this.isValid() || !this.selectedFile) {
+    if (!this.isValid()) {
       return;
     }
     this.dialogRef.close({

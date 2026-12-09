@@ -5,6 +5,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import ru.pt.api.dto.exception.LlmUnavailableException;
 import ru.pt.api.dto.llm.LlmAssistRequest;
 import ru.pt.api.dto.llm.LlmAssistResponse;
 import ru.pt.api.dto.product.Product;
@@ -128,8 +129,16 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
+            @RequestParam(value = "ignoreReview", defaultValue = "false") boolean ignoreReview,
             @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
         OptimisticLockContext.bindIfMatch(ifMatch, true);
+        if (!ignoreReview) {
+            try {
+                llmAssistantService.reviewProductForProd(user.getTenantId(), productId, versionNo, user);
+            } catch (LlmUnavailableException ignored) {
+                // LLM не подключён — публикуем без ревью.
+            }
+        }
         return ResponseEntity.ok(productService.publishToProd(user.getTenantId(), productId, versionNo));
     }
 

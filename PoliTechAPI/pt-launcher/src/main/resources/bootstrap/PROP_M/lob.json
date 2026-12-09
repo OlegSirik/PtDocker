@@ -5848,6 +5848,10 @@
     {
       "fileCode": "kid",
       "fileName": "kid"
+    },
+    {
+      "fileCode": "insuredlist1",
+      "fileName": "Список застрахованных"
     }
   ],
   "mpCoefficients": [],

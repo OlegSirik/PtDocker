@@ -34,6 +34,11 @@ export interface BusinessLineFile {
   fileName: string;
 }
 
+export interface RefFileType {
+  code: string;
+  name: string;
+}
+
 export interface BusinessLineCoefficient {
   varCode: string;
   varName: string;
@@ -73,6 +78,10 @@ export class BusinessLineEditService extends BaseApiService<BusinessLineEdit> {
   constructor(http: HttpClient, env: EnvService, authService: AuthService) {
       super(http, env, 'admin/lobs', authService);
   }  
+
+  listFileTypes(): Observable<RefFileType[]> {
+    return this.http.get<RefFileType[]>(`${this.authService.baseApiUrl}/admin/ref-file-types`);
+  }
 
   getBusinessLineByCode(code: String): Observable<BusinessLineEdit> {
     return this.http.get<BusinessLineEdit>(`${this.authService.baseApiUrl}/admin/lobs/${code}`);

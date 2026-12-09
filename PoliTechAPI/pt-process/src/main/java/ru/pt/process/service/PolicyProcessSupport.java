@@ -436,11 +436,11 @@ public class PolicyProcessSupport {
                 throw new BadRequestException("insuredObject.subjects: partyId=PH/IO запрещён");
             }
             if (hasRole(subject, "PH") && !linksToPh && !linksToIo) {
-                throw new BadRequestException("insuredObject.subjects: роль PH/IO запрещена");
+                throw new BadRequestException("insuredObject.subjects: роль PH запрещена");
             }
-            if (hasRole(subject, "IO") && !linksToPh && !linksToIo) {
-                throw new BadRequestException("insuredObject.subjects: роль PH/IO запрещена");
-            }
+            //if (hasRole(subject, "IO") && !linksToPh && !linksToIo) {
+            //    throw new BadRequestException("insuredObject.subjects: роль PH/IO запрещена");
+            //}
         }
     }
 

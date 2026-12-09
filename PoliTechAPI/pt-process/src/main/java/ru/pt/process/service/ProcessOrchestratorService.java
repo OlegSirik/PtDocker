@@ -202,20 +202,16 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
                 product.getId(), product.getVersionNo(), singleIo.getPackageCode());
         }
 
-        // Если расчет велся по договору без покрытий то можно записать премию в pl_premium
-        BigDecimal policyPremium = varCtx.getDecimal("pl_premium");
-        if (policyPremium != null && policyPremium.compareTo(BigDecimal.ZERO) > 0) {
-            stdPolicy.setPremium(policyPremium);    
-            logger.debug("Premium calculated. policyPremium={}", policyPremium);
-        } else {
-            BigDecimal totalPremium = calculateTotalPremium(stdPolicy);
-            if (totalPremium.compareTo(BigDecimal.ZERO) <= 0) {
-                totalPremium = sumCoverPremiumsFromContext(varCtx);
-                applyContextPremiumsToCovers(singleIo, varCtx);
-            }
-            stdPolicy.setPremium(totalPremium);
-            logger.debug("Premium calculated. totalPremium={}", totalPremium);
+        // Премия объекта — сумма премий его покрытий после калькулятора.
+        // pl_premium из договора или предыдущего объекта не подставляем: setPremium
+        // записывает его обратно в JSON, и следующая итерация прочитала бы чужую сумму.
+        BigDecimal totalPremium = calculateTotalPremium(stdPolicy);
+        if (totalPremium.compareTo(BigDecimal.ZERO) <= 0) {
+            totalPremium = sumCoverPremiumsFromContext(varCtx);
+            applyContextPremiumsToCovers(singleIo, varCtx);
         }
+        stdPolicy.setPremium(totalPremium);
+        logger.debug("Premium calculated. totalPremium={}", totalPremium);
 
         BigDecimal sumInsured = varCtx.getDecimal("io_sumInsured");
         if (sumInsured != null) {

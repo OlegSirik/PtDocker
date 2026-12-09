@@ -3489,6 +3489,10 @@
     {
       "fileCode": "policy",
       "fileName": "policy"
+    },
+    {
+      "fileCode": "insuredlist1",
+      "fileName": "Список застрахованных"
     }
   ],
   "mpCoefficients": []

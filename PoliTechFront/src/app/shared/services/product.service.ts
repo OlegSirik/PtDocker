@@ -254,10 +254,16 @@ export class ProductService {
     return of({ ...product }).pipe(delay(500));
   }
 
-  publishToProd(id: number, versionNo: number, lockVersion?: number | null): Observable<Product> {
+  publishToProd(
+    id: number,
+    versionNo: number,
+    lockVersion?: number | null,
+    ignoreReview = false,
+  ): Observable<Product> {
+    const review = ignoreReview ? '?ignoreReview=true' : '';
     return this.http
       .post<Product>(
-        `${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}/cmd/publish`,
+        `${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}/cmd/publish${review}`,
         {},
         this.ifMatchOptions(lockVersion),
       )

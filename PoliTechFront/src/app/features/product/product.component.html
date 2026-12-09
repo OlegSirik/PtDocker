@@ -43,6 +43,20 @@
                       }
           </div>
         </div>
+        @if (publishError) {
+          <div class="publish-error">
+            <mat-form-field class="publish-error-field" appearance="outline">
+              <mat-label>Ошибка перевода в прод</mat-label>
+              <textarea matInput readonly rows="6" [value]="publishError"></textarea>
+            </mat-form-field>
+            <div class="publish-error-actions">
+              <button mat-flat-button color="primary" type="button" [disabled]="crudLockedPendingSave" (click)="goToProduction(true)">
+                Ок.Вывести
+              </button>
+              <button mat-stroked-button type="button" (click)="closePublishError()">Закрыть</button>
+            </div>
+          </div>
+        }
         <div class="pt-box-card-row" style="margin-top: 10px;">
               
                   <mat-form-field class="form-field" appearance="outline">

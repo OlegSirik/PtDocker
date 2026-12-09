@@ -163,8 +163,8 @@ public class PolicyReport {
                 rs.getString(19),                // agentKvAmount
                 Boolean.TRUE,                    // comand1
                 Boolean.TRUE,                   // comand2
-                Boolean.FALSE,                   // comand3
-                Boolean.FALSE,                   // comand4
+                Boolean.TRUE,                    // comand3
+                Boolean.TRUE,                    // comand4
                 Boolean.FALSE,                   // comand5
                 Boolean.FALSE,                   // comand6
                 Boolean.FALSE,                   // comand7

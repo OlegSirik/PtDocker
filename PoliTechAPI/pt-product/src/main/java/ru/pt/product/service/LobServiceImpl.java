@@ -15,6 +15,7 @@ import ru.pt.api.dto.exception.ForbiddenException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.product.LobCover;
+import ru.pt.api.dto.product.LobFile;
 import ru.pt.api.dto.product.LobExtensionAttributeRequest;
 import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.PvVar;
@@ -148,6 +149,7 @@ public class LobServiceImpl implements LobService {
                 }
             }
         }
+        assertUniqueFileCodes(payload);
 
         long nextId = lobRepository.nextLobId();
         payload.setId(nextId);
@@ -259,6 +261,7 @@ public class LobServiceImpl implements LobService {
             lobModel.setLockVersion(OptimisticLockHolder.getExpected());
         }
         OptimisticLockHolder.assertCurrent(lob.getLockVersion());
+        assertUniqueFileCodes(lobModel);
         if (lobModel.getLockVersion() != null
                 && lob.getLockVersion() != null
                 && !lobModel.getLockVersion().equals(lob.getLockVersion())) {
@@ -291,6 +294,23 @@ public class LobServiceImpl implements LobService {
     }
 
     
+    private void assertUniqueFileCodes(LobModel lobModel) {
+        if (lobModel == null || lobModel.getMpFiles() == null) {
+            return;
+        }
+        Set<String> codes = new HashSet<>();
+        for (LobFile file : lobModel.getMpFiles()) {
+            if (file == null || file.getFileCode() == null || file.getFileCode().isBlank()) {
+                throw new BadRequestException("fileCode is required");
+            }
+            String code = file.getFileCode().trim().toLowerCase(Locale.ROOT);
+            file.setFileCode(code);
+            if (!codes.add(code)) {
+                throw new BadRequestException("fileCode должен быть уникальным: " + code);
+            }
+        }
+    }
+
     private LobModel syncCoversVars(LobModel lobModel) {
         if (lobModel == null) {
             return null;

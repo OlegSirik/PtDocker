@@ -211,5 +211,41 @@ export class QuotesComponent implements OnInit, OnDestroy {
         }
       });
     }
+
+    if (commandNumber === 3) {
+      this.policyService.getPf(quote.policyNr || '', 'insuredlist1').subscribe({
+        next: (blob) => {
+          const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `insured_list_${quote.policyNr || 'document'}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+        },
+        error: (error) => {
+          console.error('Error downloading insured list:', error);
+        }
+      });
+    }
+
+    if (commandNumber === 4) {
+      this.policyService.getPf(quote.policyNr || '', 'insuredlist2').subscribe({
+        next: (blob) => {
+          const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `insured_list2_${quote.policyNr || 'document'}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+        },
+        error: (error) => {
+          console.error('Error downloading insured list 2:', error);
+        }
+      });
+    }
   }
 }

@@ -55,7 +55,8 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
             "classpath:bootstrap/GAD/business-line.json",
             "classpath:bootstrap/PAX/business-line_PAX.json",
             "classpath:bootstrap/CRG/business-line_CRG.json",
-            "classpath:bootstrap/PROP_M/lob.json"
+            "classpath:bootstrap/PROP_M/lob.json",
+            "classpath:bootstrap/PET/business-line_PET.json"
     );
     private static final List<String> PRODUCT_FILES = List.of(
             "classpath:bootstrap/ACC/product_НС.json",
@@ -66,7 +67,9 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
     );
 
     /** Полные пакеты продукта (версия + калькуляторы + тарифы + примеры). Пустой список — текущие файлы не трогаем. */
-    private static final List<String> PRODUCT_BUNDLE_FILES = List.of();
+    private static final List<String> PRODUCT_BUNDLE_FILES = List.of(
+            "classpath:bootstrap/PET/product_PET.json"
+    );
 
     /** Схема договора страхования (мастер-документы Address/Document/Party не грузим). */
     private static final List<String> CONTRACT_SCHEMA_FILES = List.of(

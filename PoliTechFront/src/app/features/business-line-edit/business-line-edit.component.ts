@@ -1077,7 +1077,14 @@ export class BusinessLineEditComponent implements OnInit {
   }
 
   addFile(): void {
-    this.openFileDialog({ fileCode: '', fileName: '' }, (res) => {
+    this.svc.listFileTypes().subscribe({
+      next: (fileTypes) => this.openAddFileDialog(fileTypes || []),
+      error: () => this.openAddFileDialog([]),
+    });
+  }
+
+  private openAddFileDialog(fileTypes: { code: string; name: string }[]): void {
+    this.openFileDialog({ fileCode: '', fileName: '', fileTypes }, (res) => {
       if (!res) return;
       
       // Ensure fileCode is lowercase
@@ -1097,7 +1104,14 @@ export class BusinessLineEditComponent implements OnInit {
   }
 
   editFile(f: BusinessLineFile): void {
-    this.openFileDialog({ ...f, isEdit: true }, (res) => {
+    this.svc.listFileTypes().subscribe({
+      next: (fileTypes) => this.openEditFileDialog(f, fileTypes || []),
+      error: () => this.openEditFileDialog(f, []),
+    });
+  }
+
+  private openEditFileDialog(f: BusinessLineFile, fileTypes: { code: string; name: string }[]): void {
+    this.openFileDialog({ ...f, isEdit: true, fileTypes }, (res) => {
       if (!res) return;
       
       // Ensure fileCode is lowercase (though it shouldn't change in edit mode)
@@ -1567,20 +1581,29 @@ export class JsonViewDialog {
 
 @Component({
     selector: 'app-file-edit-dialog',
-    imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+    imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule],
     template: `
   <h2 mat-dialog-title style="color: #495057; font-size: 18px; font-weight: 600;">{{ isEdit ? 'Редактировать файл' : 'Добавить файл' }}</h2>
   <div mat-dialog-content style="padding-top: 20px;">
     <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
-      <mat-label>Код типа файлв</mat-label>
-      <input matInput [(ngModel)]="model.fileCode" [readonly]="isEdit" (ngModelChange)="onFileCodeChange($event)">
+      <mat-label>Тип файла</mat-label>
+      <mat-select [(ngModel)]="selectedType" (ngModelChange)="onTypeChange($event)" [disabled]="isEdit">
+        @for (t of fileTypes; track t.code) {
+          <mat-option [value]="t.code">{{ t.code }} — {{ t.name }}</mat-option>
+        }
+        <mat-option value="manual">Ввести вручную</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
+      <mat-label>Код типа файла</mat-label>
+      <input matInput [(ngModel)]="model.fileCode" [readonly]="codeReadonly" maxlength="30" (ngModelChange)="onFileCodeChange($event)">
       @if (hasUpperCase) {
         <mat-hint style="color: #f44336;">fileCode должен содержать только строчные буквы</mat-hint>
       }
     </mat-form-field>
     <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
       <mat-label>Название типа файла</mat-label>
-      <input matInput [(ngModel)]="model.fileName">
+      <input matInput [(ngModel)]="model.fileName" maxlength="100">
     </mat-form-field>
   </div>
   <div mat-dialog-actions align="end">
@@ -1593,15 +1616,52 @@ export class FileEditDialog {
   model: any;
   isEdit: boolean = false;
   hasUpperCase: boolean = false;
+  fileTypes: { code: string; name: string }[] = [];
+  selectedType = '';
 
   constructor(@Inject(MAT_DIALOG_DATA) data: any) { 
     this.isEdit = data.isEdit || false;
+    this.fileTypes = data.fileTypes || [];
     this.model = { ...data };
     delete this.model.isEdit;
-    // Convert existing fileCode to lowercase if present
+    delete this.model.fileTypes;
     if (this.model.fileCode) {
       this.model.fileCode = this.model.fileCode.toLowerCase();
     }
+    const known = this.fileTypes.find(t => t.code === this.model.fileCode);
+    if (known) {
+      this.selectedType = known.code;
+    } else if (!this.isEdit && !this.model.fileCode && this.fileTypes.length > 0) {
+      this.selectedType = this.fileTypes[0].code;
+      this.applyType(this.selectedType);
+    } else {
+      this.selectedType = 'manual';
+    }
+  }
+
+  get codeReadonly(): boolean {
+    return this.isEdit || this.selectedType !== 'manual';
+  }
+
+  onTypeChange(code: string): void {
+    this.selectedType = code || 'manual';
+    if (this.selectedType === 'manual') {
+      this.model.fileCode = '';
+      this.model.fileName = '';
+      this.hasUpperCase = false;
+      return;
+    }
+    this.applyType(this.selectedType);
+  }
+
+  private applyType(code: string): void {
+    const type = this.fileTypes.find(t => t.code === code);
+    if (!type) {
+      return;
+    }
+    this.model.fileCode = type.code;
+    this.model.fileName = type.name;
+    this.hasUpperCase = false;
   }
 
   onFileCodeChange(value: string): void {
@@ -1621,8 +1681,8 @@ export class FileEditDialog {
       return false;
     }
     // Check if fileCode contains only lowercase letters, numbers, and underscores
-    const lowerCasePattern = /^[a-z0-9_]+$/;
-    return lowerCasePattern.test(this.model.fileCode);
+    const lowerCasePattern = /^[a-z0-9_]{1,30}$/;
+    return lowerCasePattern.test(this.model.fileCode) && this.model.fileName.length <= 100;
   }
 }
 

@@ -12,6 +12,8 @@ import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.policy.StdPolicy;
 import ru.pt.api.dto.product.PvFile;
 import ru.pt.api.service.file.FileService;
+import ru.pt.files.service.InsuredListPdfBuilder;
+import ru.pt.files.service.InsuredListPdfBuilder2;
 import ru.pt.api.service.process.FileProcessService;
 import ru.pt.db.repository.PolicyIndexRepository;
 import ru.pt.db.repository.PolicyRepository;
@@ -35,6 +37,8 @@ public class FileProcessServiceImpl implements FileProcessService {
     private final PolicyRepository policyRepository;
     private final ProductVersionRepository productVersionRepository;
     private final FileService fileService;
+    private final InsuredListPdfBuilder insuredListPdfBuilder;
+    private final InsuredListPdfBuilder2 insuredListPdfBuilder2;
     private final PreProcessService preProcessService;
     private final PostProcessService postProcessService;
 
@@ -46,6 +50,8 @@ public class FileProcessServiceImpl implements FileProcessService {
             PolicyRepository policyRepository,
             ProductVersionRepository productVersionRepository,
             FileService fileService,
+            InsuredListPdfBuilder insuredListPdfBuilder,
+            InsuredListPdfBuilder2 insuredListPdfBuilder2,
             PreProcessService preProcessService,
             PostProcessService postProcessService,
             ProductService productService
@@ -55,6 +61,8 @@ public class FileProcessServiceImpl implements FileProcessService {
         this.policyRepository = policyRepository;
         this.productVersionRepository = productVersionRepository;
         this.fileService = fileService;
+        this.insuredListPdfBuilder = insuredListPdfBuilder;
+        this.insuredListPdfBuilder2 = insuredListPdfBuilder2;
         this.preProcessService = preProcessService;
         this.postProcessService = postProcessService;
         this.productService = productService;
@@ -115,7 +123,16 @@ public class FileProcessServiceImpl implements FileProcessService {
         varCtx.getValues().forEach(
                 (code, value) -> logger.debug("Processing variable: code={}, value={}", code, value)
         );
-        
+
+        if (InsuredListPdfBuilder.FILE_CODE.equals(printFormType)) {
+            logger.info("Insured list print form. policyNumber={}", policyNumber);
+            return insuredListPdfBuilder.build(policy.getPolicy());
+        }
+        if (InsuredListPdfBuilder2.FILE_CODE.equals(printFormType)) {
+            logger.info("Insured list 2 print form. policyNumber={}", policyNumber);
+            return insuredListPdfBuilder2.build(policy.getPolicy());
+        }
+
         String packageNo = varCtx.getString(StdPolicy.IO_PACKAGE_CODE);
         logger.debug("Resolved package number for policy {}: {}", policyNumber, packageNo);
 

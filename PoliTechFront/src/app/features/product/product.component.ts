@@ -144,6 +144,7 @@ export class ProductComponent implements OnInit {
 
   isNewRecord = false;
   hasChanges = false;
+  publishError = '';
 
   /** Справочник страховых компаний (выбор ins_company_id) */
   insCompanies: InsuranceCompanyDto[] = [];
@@ -595,18 +596,30 @@ export class ProductComponent implements OnInit {
     });
   }
 
-  goToProduction(): void {
-    this.productService.publishToProd(this.product.id!, this.product.versionNo!, this.product.lockVersion).subscribe({
+  goToProduction(ignoreReview = false): void {
+    this.publishError = '';
+    this.productService.publishToProd(
+      this.product.id!,
+      this.product.versionNo!,
+      this.product.lockVersion,
+      ignoreReview,
+    ).subscribe({
       next: (publishedProduct: any) => {
+        this.publishError = '';
         this.product = publishedProduct;
         this.snackBar.open('Продукт переведен в продакшн успешно', 'Закрыть', { duration: 3000 });
         this.reloadProduct(publishedProduct.id, publishedProduct.versionNo);
       },
       error: (error: any) => {
         console.error('Error publishing product to production:', error);
-        this.snackBar.open('Ошибка перевода продукта в продакшн', 'Закрыть', { duration: 3000 });
+        const message = error?.error?.message || 'Ошибка перевода продукта в продакшн';
+        this.publishError = String(message).replace(/; /g, '\n');
       }
     });
+  }
+
+  closePublishError(): void {
+    this.publishError = '';
   }
 
   deleteProductVersion(): void {
@@ -2410,12 +2423,25 @@ export class ProductComponent implements OnInit {
       if (!result) {
         return;
       }
-      this.filesService.uploadFile(result.file).subscribe({
+      if (!result.file) {
+        pkg.files.push({
+          fileCode: result.fileCode,
+          fileName: result.fileName,
+          fileNr: result.fileNr,
+          isStatic: result.isStatic
+        });
+        this.updateFilesTable();
+        this.updateChanges();
+        this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
+        return;
+      }
+      const uploaded = result.file;
+      this.filesService.uploadFile(uploaded).subscribe({
         next: (response) => {
           const fileId = typeof response.id === 'string' ? parseInt(response.id, 10) : response.id;
           pkg.files.push({
             fileCode: result.fileCode,
-            fileName: result.file.name || result.fileName,
+            fileName: uploaded.name || result.fileName,
             fileId,
             fileNr: result.fileNr,
             isStatic: result.isStatic
