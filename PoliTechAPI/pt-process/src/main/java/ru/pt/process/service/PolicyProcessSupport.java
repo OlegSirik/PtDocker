@@ -193,12 +193,9 @@ public class PolicyProcessSupport {
         PolicyHolder policyHolder = dto.getPolicyHolder();
         if (policyHolder != null) {
             Map<String, Object> holderAttrs = policyHolder.getAdditionalAttributes();
-            if (holderAttrs == null) {
-                holderAttrs = new HashMap<>();
-                policyHolder.setAdditionalAttributes(holderAttrs);
+            if (holderAttrs != null) {
+                applyAgeAttrsToPerson(holderAttrs, policy.getIssueDate(), policy.getStartDate(), policy.getEndDate());
             }
-            Map<String, Object> holderPerson = ensurePersonAttrs(holderAttrs);
-            applyAgeAttrs(holderPerson, policy.getIssueDate(), policy.getStartDate(), policy.getEndDate());
         }
     }
 
@@ -371,8 +368,8 @@ public class PolicyProcessSupport {
             ioAttrs = new HashMap<>();
             insuredObject.setAdditionalAttributes(ioAttrs);
         }
-        Map<String, Object> ioPerson = ensurePersonAttrs(ioAttrs);
-        applyAgeAttrs(ioPerson, policy.getIssueDate(), policy.getStartDate(), policy.getEndDate());
+        applyAgeAttrsToPerson(ioAttrs, policy.getIssueDate(), policy.getStartDate(), policy.getEndDate());
+        pruneEmptyIoPartyWhenNoPerson(ioAttrs);
         applyTravelPrintAttrs(ioAttrs);
     }
 
@@ -769,36 +766,87 @@ public class PolicyProcessSupport {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> ensurePersonAttrs(Map<String, Object> holderAttrs) {
-        Object person = holderAttrs.get("person");
-        if (person instanceof Map<?, ?> personMap) {
-            return (Map<String, Object>) personMap;
-        }
-        Map<String, Object> created = new HashMap<>();
-        holderAttrs.put("person", created);
-        return created;
-    }
-
-    private void applyAgeAttrs(
-            Map<String, Object> personAttrs,
+    private void applyAgeAttrsToPerson(
+            Map<String, Object> parentAttrs,
             ZonedDateTime issueDate,
             ZonedDateTime startDate,
             ZonedDateTime endDate) {
+        Object person = parentAttrs.get("person");
+        if (!(person instanceof Map<?, ?>)) {
+            return;
+        }
+        Map<String, Object> personAttrs = (Map<String, Object>) person;
         LocalDate birthDate = parseDate(personAttrs.get("birthDate"));
         if (birthDate == null) {
-            personAttrs.put("ageAtIssueDate", "");
-            personAttrs.put("ageAtStartDate", "");
-            personAttrs.put("ageAtEndDate", "");
+            personAttrs.remove("ageAtIssueDate");
+            personAttrs.remove("ageAtStartDate");
+            personAttrs.remove("ageAtEndDate");
+            if (personAttrs.isEmpty()) {
+                parentAttrs.remove("person");
+            }
             return;
         }
 
-        BigDecimal issueAge = ageAtDate(birthDate, issueDate);
-        BigDecimal startAge = ageAtDate(birthDate, startDate);
-        BigDecimal endAge = ageAtDate(birthDate, endDate);
+        putAgeAttr(personAttrs, "ageAtIssueDate", ageAtDate(birthDate, issueDate));
+        putAgeAttr(personAttrs, "ageAtStartDate", ageAtDate(birthDate, startDate));
+        putAgeAttr(personAttrs, "ageAtEndDate", ageAtDate(birthDate, endDate));
+        if (personAttrs.isEmpty()) {
+            parentAttrs.remove("person");
+        }
+    }
 
-        personAttrs.put("ageAtIssueDate", issueAge != null ? issueAge : "");
-        personAttrs.put("ageAtStartDate", startAge != null ? startAge : "");
-        personAttrs.put("ageAtEndDate", endAge != null ? endAge : "");
+    /**
+     * Если у IO нет person — убираем пустой party или служебный stub ({@code partyId=IO/PH} без masterPartyId).
+     */
+    private void pruneEmptyIoPartyWhenNoPerson(Map<String, Object> ioAttrs) {
+        if (ioAttrs == null) {
+            return;
+        }
+        Object party = ioAttrs.get("party");
+        if (!(party instanceof Map<?, ?> partyMap)) {
+            return;
+        }
+        if (hasPersonContent(ioAttrs)) {
+            if (partyMap.isEmpty()) {
+                ioAttrs.remove("party");
+            }
+            return;
+        }
+        if (partyMap.isEmpty() || isSyntheticOnlyParty(partyMap)) {
+            ioAttrs.remove("party");
+        }
+    }
+
+    private static boolean hasPersonContent(Map<String, Object> attrs) {
+        Object person = attrs.get("person");
+        return person instanceof Map<?, ?> personMap && !personMap.isEmpty();
+    }
+
+    private static boolean isSyntheticOnlyParty(Map<?, ?> party) {
+        for (Object key : party.keySet()) {
+            if (key == null) {
+                continue;
+            }
+            String name = String.valueOf(key);
+            if (!"partyId".equals(name) && !"masterPartyId".equals(name)) {
+                return false;
+            }
+        }
+        Object master = party.get("masterPartyId");
+        if (master != null && !master.toString().isBlank()) {
+            return false;
+        }
+        Object id = party.get("partyId");
+        String partyId = id == null ? "" : id.toString().trim();
+        return partyId.isEmpty() || "IO".equals(partyId) || "PH".equals(partyId);
+    }
+
+    private static void putAgeAttr(Map<String, Object> personAttrs, String key, BigDecimal age) {
+        if (age != null) {
+            personAttrs.put(key, age);
+        } else {
+            personAttrs.remove(key);
+        }
     }
 
     private void applyGrossUpFactor(PolicyDTO dto, StdPolicy policy) {

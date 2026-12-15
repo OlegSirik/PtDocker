@@ -37,14 +37,11 @@ import ru.pt.product.repository.ProductVersionRepository;
 
 import ru.pt.product.utils.ProductMapper;
 
-import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import org.hibernate.grammars.hql.HqlParser;
 
-import static ru.pt.api.utils.DateTimeUtils.formattedNow;
-import static ru.pt.api.utils.DateTimeUtils.formatter;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
 
@@ -604,6 +601,7 @@ public class ProductServiceImpl implements ProductService {
                 PvFile file = new PvFile();
                 file.setFileCode(f.getFileCode());
                 file.setFileName(f.getFilename());
+                file.setFileRenderType(PvFile.RENDER_FORM);
                 pkg.getFiles().add(file);
             });
         }
@@ -733,6 +731,8 @@ public class ProductServiceImpl implements ProductService {
       //      v.setVarDataType(var.getVarDataType());
             v.setVarValue(var.getVarValue());
             v.setVarList(var.getVarList());
+            v.setFormat(normalizeVarFormat(var != null ? var.getFormat() : null));
+            v.setExample(normalizeVarExample(var != null ? var.getExample() : null));
       //      v.setVarCdm(var.getVarCdm());
       //      v.setVarNr(var.getVarNr());
       //      v.setIsSystem(var.getIsSystem());
@@ -903,7 +903,7 @@ public class ProductServiceImpl implements ProductService {
 
         ProductEntity product = productRepository.findById(tenantId, id)
                 .orElseThrow(() -> new NotFoundException("Product not found"));
-        product.setRecordStatus(RecordStatus.DELETED.getValue());
+        product.setRecordStatus(RecordStatus.SUSPENDED.getValue());
         productRepository.save(product);
     }
 
@@ -995,9 +995,11 @@ public class ProductServiceImpl implements ProductService {
 
     /**
      * Карта для metadata JSON: ключ = нормализованный JsonPath ({@link PvVar#getVarPath()}), не {@code varCode}.
-     * Только из {@code product.vars}, без подмены флагов:
-     * quote → {@code !isDeleted && IN && (isSystem || isTarifFactor)};
-     * save → {@code !isDeleted && IN && (isSystem || !isOptional)} ({@code isRequired ≡ !isOptional}).
+     * Quote и policy: {@code productCode} и {@code packageCode} всегда.
+     * Остальные только {@code IN}, {@code isDeleted = false}.
+     * Quote: {@code isTarifFactor = true}.
+     * Policy: {@code isTarifFactor = true} или {@code isOptional = false}.
+     * У справочника ({@code varList}) значение — {@code varValue}, иначе {@code example}.
      */
     private Map<String, String> buildExampleVarValuesByPath(
             ProductVersionModel productVersionModel, boolean quoteOnly) {
@@ -1005,54 +1007,42 @@ public class ProductServiceImpl implements ProductService {
         List<PvVar> vars = productVersionModel.getVars();
         if (vars != null) {
             for (PvVar var : vars) {
-                if (var.getIsDeleted()) {
+                if (var == null || var.getIsDeleted()) {
                     continue;
                 }
                 if (!"IN".equalsIgnoreCase(var.getVarType() != null ? var.getVarType().trim() : "")) {
                     continue;
                 }
                 if (quoteOnly) {
-                    if (!var.getIsSystem() && !var.getIsTarifFactor()) {
+                    if (!var.getIsTarifFactor()) {
                         continue;
                     }
-                } else {
-                    // isRequired ≡ !isOptional
-                    if (!var.getIsSystem() && var.getIsOptional()) {
-                        continue;
-                    }
+                } else if (!var.getIsTarifFactor() && var.getIsOptional()) {
+                    continue;
                 }
-                putExamplePathValue(varValues, var.getVarPath(), var.getVarValue());
+                String value = hasDictionary(var) ? var.getVarValue() : var.getExample();
+                putExamplePathValue(varValues, var.getVarPath(), value);
             }
         }
 
         putExamplePathValue(varValues, "productCode", productVersionModel.getCode());
-        putExamplePathValue(varValues, "issueDate", formattedNow());
-        putExamplePathValue(varValues, "insuredObjects[0].packageCode", "0");
-        try {
-            if (productVersionModel.getWaitingPeriod().getValidatorType().equals("LIST")) {
-                String[] values = productVersionModel.getWaitingPeriod().getValidatorValue().split(",");
-                if (values.length > 1) {
-                    putExamplePathValue(varValues, "waitingPeriod", values[0].trim());
-                }
-            } else {
-                putExamplePathValue(varValues, "startDate", formattedNow());
-            }
-        } catch (Exception ignored) {
-        }
-
-        try {
-            if (productVersionModel.getPolicyTerm().getValidatorType().equals("LIST")) {
-                String[] values = productVersionModel.getPolicyTerm().getValidatorValue().split(",");
-                if (values.length > 1) {
-                    putExamplePathValue(varValues, "policyTerm", values[0].trim());
-                }
-            } else {
-                putExamplePathValue(
-                        varValues, "endDate", ZonedDateTime.now().plusYears(1).format(formatter));
-            }
-        } catch (Exception ignored) {
-        }
+        putExamplePathValue(varValues, "insuredObjects[0].packageCode", firstPackageCode(productVersionModel));
         return varValues;
+    }
+
+    private static String firstPackageCode(ProductVersionModel model) {
+        if (model.getPackages() != null) {
+            for (PvPackage pkg : model.getPackages()) {
+                if (pkg != null && pkg.getCode() != null && !pkg.getCode().isBlank()) {
+                    return pkg.getCode().trim();
+                }
+            }
+        }
+        return "0";
+    }
+
+    private static boolean hasDictionary(PvVar var) {
+        return var.getVarList() != null && !var.getVarList().isBlank();
     }
 
     private static void putExamplePathValue(Map<String, String> map, String varPath, String value) {
@@ -1089,10 +1079,13 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public ProductDocumentationDto generateDocumentation(Long tenantId, Long productId, Long versionNo) {
         ProductVersionModel productVersionModel = getVersion(tenantId, productId, versionNo);
+        String quoteExample = getJsonExampleQuote(tenantId, productId, versionNo);
+        String saveExample = getJsonExampleSave(tenantId, productId, versionNo);
         ProductDocumentationDto dto = new ProductDocumentationDto();
         dto.setProductId(productId);
         dto.setVersionNo(versionNo);
-        dto.setMarkdown(productDocumentationGenerator.generate(productVersionModel, tenantId));
+        dto.setMarkdown(productDocumentationGenerator.generate(
+                productVersionModel, tenantId, quoteExample, saveExample));
         return dto;
     }
 
@@ -1110,10 +1103,33 @@ public class ProductServiceImpl implements ProductService {
         return model;
     }
 
+    private static String normalizeVarFormat(String format) {
+        if (format == null || format.isBlank()) {
+            return null;
+        }
+        String value = format.trim();
+        if (value.length() > 100) {
+            throw new BadRequestException("format max length is 100");
+        }
+        return value;
+    }
+
+    private static String normalizeVarExample(String example) {
+        if (example == null || example.isBlank()) {
+            return null;
+        }
+        String value = example.trim();
+        if (value.length() > 100) {
+            throw new BadRequestException("example max length is 100");
+        }
+        return value;
+    }
+
     /**
      * {@code product.vars = lob.mpVars} + overlay {@code isDeleted}/{@code varValue}/{@code isTarifFactor}
      * from current product vars (by varCode).
      * {@code isSystem} from LOB baseline on rematerialize/create (not rewritten on product save).
+     * For {@code TEXT}, {@code varValue} always comes from LOB (product overlay does not override it).
      */
     static List<PvVar> mergeLobVarsWithProductOverlay(List<LobVar> lobVars, List<PvVar> currentProductVars) {
         Map<String, PvVar> overlayByCode = new LinkedHashMap<>();
@@ -1138,13 +1154,22 @@ public class ProductServiceImpl implements ProductService {
             pvVar.setIsDeleted(lobVar.getIsDeleted());
             pvVar.setVarValue(lobVar.getVarValue() != null ? lobVar.getVarValue() : "");
             pvVar.setIsTarifFactor(false);
+            boolean textFromLob = "TEXT".equals(lobVar.getVarType());
             PvVar overlay = overlayByCode.get(lobVar.getVarCode());
             if (overlay != null) {
                 pvVar.setIsDeleted(overlay.getIsDeleted());
-                pvVar.setVarValue(overlay.getVarValue() != null ? overlay.getVarValue() : "");
+                if (!textFromLob) {
+                    pvVar.setVarValue(overlay.getVarValue() != null ? overlay.getVarValue() : "");
+                }
                 pvVar.setIsTarifFactor(overlay.getIsTarifFactor());
                 if (overlay.getVarList() != null) {
                     pvVar.setVarList(overlay.getVarList());
+                }
+                if (overlay.getFormat() != null) {
+                    pvVar.setFormat(overlay.getFormat());
+                }
+                if (overlay.getExample() != null) {
+                    pvVar.setExample(overlay.getExample());
                 }
                 pvVar.setIsOptional(overlay.getIsOptional());
             }

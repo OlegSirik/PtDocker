@@ -55,6 +55,8 @@ export interface LlmSchemaAttributeDraft {
   varType: string;
   varDataType?: string;
   varList?: string | null;
+  format?: string | null;
+  example?: string | null;
   varValue?: string;
   isSystem?: boolean;
   parent_id?: number | null;

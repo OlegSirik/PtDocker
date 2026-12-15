@@ -65,6 +65,8 @@ export interface PolicyVar {
   id?: number;
   parent_id?: number | null;
   varList?: string;
+  format?: string;
+  example?: string;
   isSystem?: boolean;
   isDeleted?: boolean;
   name?: string;
@@ -102,8 +104,8 @@ export interface PackageFile {
   fileId?: number;
   /** Порядковый номер части ПФ (merge). */
   fileNr?: number;
-  /** true — PDF без AcroForm. */
-  isStatic?: boolean;
+  /** FORM | STATIC | IOLIST1 | IOLIST2 */
+  fileRenderType?: string;
 }
 
 export interface Package {

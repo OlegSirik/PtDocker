@@ -153,6 +153,21 @@ public class PreProcessService {
                             policyCover.setEndDate(policy.getEndDate());
                         }
 
+                        if (Cover.RATING_COVER.equals(policyCover.getCoverageCode())) {
+                            if (insuredObject.getPremium() != null) {
+                                policyCover.setPremium(insuredObject.getPremium());
+                            }
+                            if (insuredObject.getSumInsured() != null) {
+                                policyCover.setSumInsured(insuredObject.getSumInsured());
+                            }
+                            if (insuredObject.getDeductibleId() != null) {
+                                policyCover.setDeductibleId(insuredObject.getDeductibleId());
+                            }
+                            if (insuredObject.getDeductibleText() != null) {
+                                policyCover.setDeductibleText(insuredObject.getDeductibleText());
+                            }
+                        }
+
                         PvLimit pvLimit = getPvLimit(pvCover, policyCover.getSumInsured());
                         if (pvLimit != null) {
                             policyCover.setSumInsured(pvLimit.getSumInsured());

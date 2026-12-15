@@ -5,7 +5,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import ru.pt.api.dto.errors.ValidationError;
 import ru.pt.api.dto.product.ProductVersionModel;
+import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.product.ValidatorRule;
+import ru.pt.api.format.VarFormatValidator;
 import ru.pt.api.service.process.ValidatorService;
 import ru.pt.domain.model.VariableContext;
 import ru.pt.domain.process.document.ValidatorType;
@@ -124,6 +126,43 @@ public class ValidatorServiceImpl implements ValidatorService {
                     result.size(), validatorRules.size(), validatorType);
         }
 
+        return result;
+    }
+
+    @Override
+    public List<ValidationError> validateFormats(ProductVersionModel productVersionModel, VariableContext varCtx) {
+        List<ValidationError> result = new ArrayList<>();
+        if (productVersionModel == null || productVersionModel.getVars() == null || varCtx == null) {
+            return result;
+        }
+        for (PvVar var : productVersionModel.getVars()) {
+            if (var == null || var.getIsDeleted()) {
+                continue;
+            }
+            String format = var.getFormat();
+            if (format == null || format.isBlank()) {
+                continue;
+            }
+            String code = var.getVarCode();
+            if (code == null || code.isBlank()) {
+                continue;
+            }
+            Object raw = varCtx.get(code);
+            if (raw == null) {
+                continue;
+            }
+            String value = raw.toString();
+            if (VarFormatValidator.isEmpty(value)) {
+                continue;
+            }
+            if (!VarFormatValidator.isValid(format, value)) {
+                result.add(new ValidationError(
+                        code + " FORMAT",
+                        "Значение поля " + code + " не соответствует формату " + format.trim(),
+                        code));
+                logger.warn("Format validation failed for {}: format={}", code, format);
+            }
+        }
         return result;
     }
 

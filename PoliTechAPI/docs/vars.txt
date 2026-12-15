@@ -1,0 +1,55 @@
+добавить в vars поле format строка
+его нужно добавить в mt_attribute_def как var_format varchar(100)
+в lob.var добавить format
+в product.vars добавить format
+
+добавить таблицу ref_formats (code primary key string(30), name string 100 not null)
+заполни значениями
+| Код           | Наименование (RU)             |
+| ------------- | ----------------------------- |
+| `email`       | Электронная почта             |
+| `phone_ru`    | Телефон (Россия)              |
+| `date`        | Дата                          |
+| `date-time`   | Дата и время                  |
+| `duration`    | Продолжительность (ISO 8601)  |
+| `snils`       | СНИЛС                         |
+| `inn_f`       | ИНН физического лица          |
+| `inn_u`       | ИНН юридического лица         |
+| `uuid`        | Уникальный идентификатор UUID |
+| `url`         | URL (веб-адрес)               |
+| `ogrn`        | ОГРН                          |
+| `kpp`         | КПП                           |
+| `bik`         | БИК                           |
+
+Создать класс с реализацией валидации.
+Для каждого кода из таблицы сделать отдельный валидатор.
+Если не знаешь алгоритм проверки то возвращай true.
+Потом допишем проверки
+Единая точка вызова проверки - формат и значение
+Если формат пустой то вернуть true
+Если формата начинается с @ то искать по встроенным функциям из списка выше. Будет например @email, @date
+Иначе в строке формат передано регулярное выражение, и проверку проводить по нему.
+
+Диалоговые окна для contract-schema? lob.var, product.var добавить текстовое поле формат
+
+добавить в vars поле example строка
+его нужно добавить в mt_attribute_def как var_example varchar(100)
+в lob.var добавить example
+в product.vars добавить example
+
+добавить на диалоговые окна contract-schema, lob.var, product.var
+
+В методы формирования прмеров http://localhost:8080/api/v1/demo/admin/text/quote/3172/3
+и для save
+должны попадать только vars с типом IN, не удаленные
+Значения для справочников подставлять как и сейчас.
+Если справочника нет, то брать их поля example
+
+
+В методы формирования примеров http://localhost:8080/api/v1/demo/admin/text/quote/3172/3
+должны попадать всегда productCode, package 
+остальное только - тип = IN, isDeleted = false, taifFactor = true
+
+В методы формирования примеров http://localhost:8088/bff/upstream/admin/text/policy/1040/3
+должны попадать всегда productCode, package 
+остальное только - тип = IN, isDeleted = false, taifFactor = true, isOptional=false

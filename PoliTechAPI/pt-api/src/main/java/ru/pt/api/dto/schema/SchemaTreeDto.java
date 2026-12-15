@@ -1,5 +1,7 @@
 package ru.pt.api.dto.schema;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public record SchemaTreeDto(
     Long id,
     Long parent_id,
@@ -9,7 +11,7 @@ public record SchemaTreeDto(
     String varType,
     String varDataType,
     String varList,
-    boolean isSystem,
+    @JsonProperty("isSystem") boolean isSystem,
     String varPath,
     String varValue,
     /** ENABLED / DISABLED */

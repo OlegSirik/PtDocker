@@ -74,6 +74,15 @@ const DEFAULT_STATES = ['ENABLED', 'DISABLED'] as const;
         <input matInput [(ngModel)]="model.varPath" name="varPath" [readonly]="metaReadonly" />
       </mat-form-field>
       <mat-form-field appearance="outline" class="full">
+        <mat-label>Формат</mat-label>
+        <input matInput [(ngModel)]="model.format" name="format" maxlength="100" />
+        <mat-hint>&#64;email или регулярное выражение</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Пример</mat-label>
+        <input matInput [(ngModel)]="model.example" name="example" maxlength="100" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full">
         <mat-label>Значение (varValue)</mat-label>
         <input matInput [(ngModel)]="model.varValue" name="varValue" />
       </mat-form-field>
@@ -151,6 +160,8 @@ export class TreeTableRowEditDialogComponent {
       const nr = Number(this.model.varNr);
       this.model.varNr = Number.isFinite(nr) ? nr : 0;
     }
+    this.model.format = (this.model.format ?? '').trim();
+    this.model.example = (this.model.example ?? '').trim();
     if (this.data.mode === 'create') {
       this.model.parent_id = this.data.parentId;
     }

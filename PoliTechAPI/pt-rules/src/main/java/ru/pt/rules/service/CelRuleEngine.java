@@ -16,6 +16,8 @@ import dev.cel.runtime.CelRuntime;
 import dev.cel.runtime.CelRuntime.CelFunctionBinding;
 import dev.cel.runtime.CelRuntimeBuilder;
 import dev.cel.runtime.CelRuntimeFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -32,6 +34,8 @@ import static dev.cel.common.CelOverloadDecl.newGlobalOverload;
 
 @Component
 public class CelRuleEngine {
+
+    private static final Logger log = LoggerFactory.getLogger(CelRuleEngine.class);
 
     private static final String NUM_OVERLOAD = "pt_num_key";
     private static final String STR_OVERLOAD = "pt_str_key";
@@ -63,6 +67,18 @@ public class CelRuleEngine {
     /**
      * Runtime: контекст полиса в {@code variables}; в выражении — {@code num("varCode")}, {@code str("varCode")}.
      */
+    /**
+     * @return {@code null}, если выражение не посчиталось
+     */
+    public Boolean tryEvaluate(String expression, Map<String, Object> variables) {
+        try {
+            return evaluate(expression, variables);
+        } catch (CelValidationException | CelEvaluationException ex) {
+            log.warn("CEL evaluation failed: {}", ex.getMessage());
+            return null;
+        }
+    }
+
     public boolean evaluate(String expression, Map<String, Object> variables)
             throws CelValidationException, CelEvaluationException {
         Map<String, Object> ctx = variables != null ? variables : Map.of();

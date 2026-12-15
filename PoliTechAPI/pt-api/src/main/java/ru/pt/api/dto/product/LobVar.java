@@ -71,6 +71,16 @@ public class LobVar {
     @JsonProperty("masterDocumentId")
     private String masterDocumentId;
 
+    /**
+     * Формат значения: пусто, {@code @код} из {@code ref_formats} или регулярное выражение.
+     */
+    @JsonProperty("format")
+    private String format;
+
+    /** Пример значения для переменной без справочника. */
+    @JsonProperty("example")
+    private String example;
+
     // Constructors
     public LobVar() {
     }

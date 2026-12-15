@@ -38,6 +38,12 @@ public class PvVar {
     @JsonProperty("varList")
     private String varList;
 
+    @JsonProperty("format")
+    private String format;
+
+    @JsonProperty("example")
+    private String example;
+
     @JsonProperty("isSystem")
     private boolean isSystem;
 
@@ -94,6 +100,8 @@ public class PvVar {
         this.id = lobVar.getId();
         this.parent_id = lobVar.getParent_id();
         this.varList = lobVar.getVarList() != null ? lobVar.getVarList() : "";
+        this.format = lobVar.getFormat();
+        this.example = lobVar.getExample();
         this.isSystem = lobVar.getIsSystem();
         this.isDeleted = lobVar.getIsDeleted();
         this.name = lobVar.getName();
@@ -184,6 +192,22 @@ public class PvVar {
 
     public void setVarList(String varList) {
         this.varList = varList;
+    }
+
+    public String getFormat() {
+        return format;
+    }
+
+    public void setFormat(String format) {
+        this.format = format;
+    }
+
+    public String getExample() {
+        return example;
+    }
+
+    public void setExample(String example) {
+        this.example = example;
     }
 
     public boolean getIsSystem() {

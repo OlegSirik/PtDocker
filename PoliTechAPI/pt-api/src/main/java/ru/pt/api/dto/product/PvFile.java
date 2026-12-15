@@ -5,6 +5,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class PvFile {
+
+    public static final String RENDER_FORM = "FORM";
+    public static final String RENDER_STATIC = "STATIC";
+    public static final String RENDER_IOLIST1 = "IOLIST1";
+    public static final String RENDER_IOLIST2 = "IOLIST2";
+
     @JsonProperty("fileCode")
     private String fileCode;
 
@@ -18,9 +24,12 @@ public class PvFile {
     @JsonProperty("fileNr")
     private Integer fileNr;
 
-    /** true — PDF берётся как есть, без AcroForm. Legacy без поля → false. */
-    @JsonProperty("isStatic")
-    private Boolean isStatic;
+    /**
+     * Способ рендера: {@code FORM}, {@code STATIC}, {@code IOLIST1}, {@code IOLIST2}.
+     * Legacy без поля / неизвестное → {@code FORM}.
+     */
+    @JsonProperty("fileRenderType")
+    private String fileRenderType;
 
     public PvFile() {
     }
@@ -30,7 +39,7 @@ public class PvFile {
         this.fileName = fileName;
         this.fileId = fileId;
         this.fileNr = 1;
-        this.isStatic = false;
+        this.fileRenderType = RENDER_FORM;
     }
 
     public String getFileCode() {
@@ -70,15 +79,27 @@ public class PvFile {
         return fileNr != null && fileNr > 0 ? fileNr : 1;
     }
 
-    public Boolean getIsStatic() {
-        return isStatic;
+    public String getFileRenderType() {
+        return fileRenderType;
     }
 
-    public void setIsStatic(Boolean isStatic) {
-        this.isStatic = isStatic;
+    public void setFileRenderType(String fileRenderType) {
+        this.fileRenderType = fileRenderType;
     }
 
-    public boolean isStaticFile() {
-        return Boolean.TRUE.equals(isStatic);
+    /** Нормализованный тип рендера; пустое/legacy → FORM. */
+    public String effectiveFileRenderType() {
+        if (fileRenderType == null || fileRenderType.isBlank()) {
+            return RENDER_FORM;
+        }
+        String code = fileRenderType.trim().toUpperCase();
+        return switch (code) {
+            case RENDER_FORM, RENDER_STATIC, RENDER_IOLIST1, RENDER_IOLIST2 -> code;
+            default -> RENDER_FORM;
+        };
+    }
+
+    public boolean isStaticRender() {
+        return RENDER_STATIC.equals(effectiveFileRenderType());
     }
 }

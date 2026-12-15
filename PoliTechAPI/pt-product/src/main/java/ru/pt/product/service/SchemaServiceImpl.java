@@ -366,6 +366,8 @@ public class SchemaServiceImpl implements SchemaService {
                 .varType(e.getVarType())
                 .varDataType(vdt)
                 .varList(e.getVarList())
+                .format(e.getVarFormat())
+                .example(e.getVarExample())
                 .isSystem(e.isSystem())
                 .varPath(e.getVarPath())
                 .varValue(e.getVarValue() != null ? e.getVarValue() : "")
@@ -386,6 +388,8 @@ public class SchemaServiceImpl implements SchemaService {
         e.setVarDataType(varDataTypeToDb(v.getVarDataType()));
         e.setVarValue(v.getVarValue());
         e.setVarList(v.getVarList());
+        e.setVarFormat(normalizeVarFormat(v.getFormat()));
+        e.setVarExample(normalizeVarExample(v.getExample()));
         e.setSystem(v.getIsSystem());
         e.setDefaultState(AttributeDefaultState.normalize(v.getDefaultState()));
         e.setMasterDocumentId(normalizeMasterDocumentId(v.getVarType(), v.getMasterDocumentId()));
@@ -400,6 +404,22 @@ public class SchemaServiceImpl implements SchemaService {
 
     private static String blankToNull(String s) {
         return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    private static String normalizeVarFormat(String format) {
+        String value = blankToNull(format);
+        if (value != null && value.length() > 100) {
+            throw new BadRequestException("format max length is 100");
+        }
+        return value;
+    }
+
+    private static String normalizeVarExample(String example) {
+        String value = blankToNull(example);
+        if (value != null && value.length() > 100) {
+            throw new BadRequestException("example max length is 100");
+        }
+        return value;
     }
 
     /**
@@ -493,6 +513,8 @@ public class SchemaServiceImpl implements SchemaService {
         copy.setVarDataType(master.getVarDataType());
         copy.setVarValue(master.getVarValue());
         copy.setVarList(master.getVarList());
+        copy.setVarFormat(master.getVarFormat());
+        copy.setVarExample(master.getVarExample());
         copy.setSystem(master.isSystem());
         copy.setDefaultState(AttributeDefaultState.normalize(master.getDefaultState()));
         copy.setMasterDocumentId(null);
@@ -586,6 +608,8 @@ public class SchemaServiceImpl implements SchemaService {
                         copy.setVarDataType(master.getVarDataType());
                         copy.setVarValue(master.getVarValue());
                         copy.setVarList(master.getVarList());
+                        copy.setVarFormat(master.getVarFormat());
+                        copy.setVarExample(master.getVarExample());
                         copy.setSystem(master.isSystem());
                         copy.setDefaultState(AttributeDefaultState.normalize(master.getDefaultState()));
                         AttributeDefEntity saved = attributeDefRepository.save(copy);
@@ -702,6 +726,8 @@ public class SchemaServiceImpl implements SchemaService {
         n.setVarDataType(t.getVarDataType());
         n.setVarValue(t.getVarValue());
         n.setVarList(t.getVarList());
+        n.setVarFormat(t.getVarFormat());
+        n.setVarExample(t.getVarExample());
         n.setSystem(t.isSystem());
         n.setDefaultState(AttributeDefaultState.normalize(t.getDefaultState()));
         n.setMasterDocumentId(blankToNull(t.getMasterDocumentId()));
@@ -1025,7 +1051,9 @@ public class SchemaServiceImpl implements SchemaService {
         n.setVarValue(e.getVarValue() != null ? e.getVarValue() : "");
         n.setVarNr(e.getVarOrd() != null ? e.getVarOrd().toString() : null);
         n.setVarList(e.getVarList());
-        n.setSystem(e.isSystem());
+        n.setFormat(e.getVarFormat());
+        n.setExample(e.getVarExample());
+        n.setIsSystem(e.isSystem());
         n.setDefaultState(AttributeDefaultState.normalize(e.getDefaultState()));
         n.setMasterDocumentId(blankToNull(e.getMasterDocumentId()));
         return n;
@@ -1063,7 +1091,9 @@ public class SchemaServiceImpl implements SchemaService {
         e.setVarDataType(varDataTypeToDb(node.getVarDataType()));
         e.setVarValue(node.getVarValue());
         e.setVarList(node.getVarList());
-        e.setSystem(node.isSystem());
+        e.setVarFormat(normalizeVarFormat(node.getFormat()));
+        e.setVarExample(normalizeVarExample(node.getExample()));
+        e.setSystem(node.getIsSystem());
         e.setDefaultState(AttributeDefaultState.normalize(node.getDefaultState()));
         e.setMasterDocumentId(masterDocumentId);
         AttributeDefEntity saved = attributeDefRepository.save(e);

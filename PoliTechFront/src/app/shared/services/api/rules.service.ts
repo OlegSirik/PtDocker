@@ -14,6 +14,7 @@ export type RuleType =
 //  | 'POST_SAVE_VALIDATION'
 //  | 'QUOTE_CALCULATION'
   | 'UNDERWRITING'
+  | 'POLICY_OPTION'
 //  | 'WORKFLOW'
 //  | 'CROSS_SELL'
 //  | 'FRAUD_CHECK'

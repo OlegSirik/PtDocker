@@ -75,6 +75,7 @@ const CEL_RULE_TYPE_TITLES: Record<RuleType, string> = {
 //  POST_SAVE_VALIDATION: 'POST SAVE',
 //  QUOTE_CALCULATION: 'QUOTE CALCULATION',
   UNDERWRITING: 'UNDERWRITING',
+  POLICY_OPTION: 'POLICY OPTION',
 //  WORKFLOW: 'WORKFLOW',
 //  CROSS_SELL: 'CROSS SELL',
 //  FRAUD_CHECK: 'FRAUD CHECK',
@@ -267,8 +268,8 @@ export class ProductComponent implements OnInit {
   }
 
   // Files table: Тип, Номер, Файл, Статический
-  filesDisplayedColumns = ['fileCode', 'fileNr', 'fileName', 'isStatic', 'actions'];
-  files2DisplayedColumns = ['pkg2_file_fileCode', 'pkg2_file_fileNr', 'pkg2_file_fileName', 'pkg2_file_isStatic', 'pkg2_file_actions'];
+  filesDisplayedColumns = ['fileCode', 'fileNr', 'fileName', 'fileRenderType', 'actions'];
+  files2DisplayedColumns = ['pkg2_file_fileCode', 'pkg2_file_fileNr', 'pkg2_file_fileName', 'pkg2_file_fileRenderType', 'pkg2_file_actions'];
   businessLineFiles: PackageFile[] = [];
   
   // Files data
@@ -2016,6 +2017,8 @@ export class ProductComponent implements OnInit {
       isTarifFactor: v.isTarifFactor ?? false,
       isOptional: v.isOptional ?? false,
       varList: v.varList,
+      format: v.format,
+      example: v.example,
       varPath: v.varPath ?? '',
       varValue: v.varValue ?? '',
       varCdm: v.varCdm ?? '',
@@ -2078,6 +2081,8 @@ export class ProductComponent implements OnInit {
     target.id = edited.id;
     target.parent_id = edited.parent_id;
     target.varList = edited.varList;
+    target.format = edited.format;
+    target.example = edited.example;
     target.isSystem = edited.isSystem;
     target.isDeleted = edited.isDeleted;
     target.varPath = edited.varPath;
@@ -2409,49 +2414,62 @@ export class ProductComponent implements OnInit {
     if (!pkg.files) {
       pkg.files = [];
     }
-    const dialogRef = this.dialog.open(PackageFileDialogComponent, {
-      width: '480px',
-      data: {
-        lobFiles,
-        existingKeys: pkg.files.map(f => ({
-          fileCode: f.fileCode,
-          fileNr: f.fileNr ?? 1
-        }))
-      }
-    });
-    dialogRef.afterClosed().subscribe((result: PackageFileDialogResult | undefined) => {
-      if (!result) {
-        return;
-      }
-      if (!result.file) {
-        pkg.files.push({
-          fileCode: result.fileCode,
-          fileName: result.fileName,
-          fileNr: result.fileNr,
-          isStatic: result.isStatic
+    this.businessLineEditService.listFileRenderTypes().subscribe({
+      next: (renderTypes) => {
+        const dialogRef = this.dialog.open(PackageFileDialogComponent, {
+          width: '480px',
+          data: {
+            lobFiles,
+            renderTypes: renderTypes?.length
+              ? renderTypes
+              : [
+                  { code: 'FORM', name: 'Pdf form' },
+                  { code: 'STATIC', name: 'Pdf Файл без обработки' },
+                  { code: 'IOLIST1', name: 'Список застрахованных 1' },
+                  { code: 'IOLIST2', name: 'Список застрахованных 2' }
+                ],
+            existingKeys: pkg.files.map(f => ({
+              fileCode: f.fileCode,
+              fileNr: f.fileNr ?? 1
+            }))
+          }
         });
-        this.updateFilesTable();
-        this.updateChanges();
-        this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
-        return;
-      }
-      const uploaded = result.file;
-      this.filesService.uploadFile(uploaded).subscribe({
-        next: (response) => {
-          const fileId = typeof response.id === 'string' ? parseInt(response.id, 10) : response.id;
-          pkg.files.push({
-            fileCode: result.fileCode,
-            fileName: uploaded.name || result.fileName,
-            fileId,
-            fileNr: result.fileNr,
-            isStatic: result.isStatic
+        dialogRef.afterClosed().subscribe((result: PackageFileDialogResult | undefined) => {
+          if (!result) {
+            return;
+          }
+          if (!result.file) {
+            pkg.files.push({
+              fileCode: result.fileCode,
+              fileName: result.fileName,
+              fileNr: result.fileNr,
+              fileRenderType: result.fileRenderType || 'FORM'
+            });
+            this.updateFilesTable();
+            this.updateChanges();
+            this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
+            return;
+          }
+          const uploaded = result.file;
+          this.filesService.uploadFile(uploaded).subscribe({
+            next: (response) => {
+              const fileId = typeof response.id === 'string' ? parseInt(response.id, 10) : response.id;
+              pkg.files.push({
+                fileCode: result.fileCode,
+                fileName: uploaded.name || result.fileName,
+                fileId,
+                fileNr: result.fileNr,
+                fileRenderType: result.fileRenderType || 'FORM'
+              });
+              this.updateFilesTable();
+              this.updateChanges();
+              this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
+            },
+            error: () => this.snackBar.open('Ошибка загрузки файла', 'Закрыть', { duration: 3000 })
           });
-          this.updateFilesTable();
-          this.updateChanges();
-          this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
-        },
-        error: () => this.snackBar.open('Ошибка загрузки файла', 'Закрыть', { duration: 3000 })
-      });
+        });
+      },
+      error: () => this.snackBar.open('Не удалось загрузить типы рендера', 'Закрыть', { duration: 3000 })
     });
   }
 

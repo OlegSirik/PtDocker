@@ -48,6 +48,14 @@ public class AttributeDefEntity {
     @Column(name = "var_list", length = 100)
     private String varList;
 
+    /** Формат значения: {@code @email} или регулярное выражение. */
+    @Column(name = "var_format", length = 100)
+    private String varFormat;
+
+    /** Пример значения, если у переменной нет справочника. */
+    @Column(name = "var_example", length = 100)
+    private String varExample;
+
     @Column(name = "is_system", nullable = false)
     private boolean system;
 
@@ -156,6 +164,22 @@ public class AttributeDefEntity {
 
     public void setVarList(String varList) {
         this.varList = varList;
+    }
+
+    public String getVarFormat() {
+        return varFormat;
+    }
+
+    public void setVarFormat(String varFormat) {
+        this.varFormat = varFormat;
+    }
+
+    public String getVarExample() {
+        return varExample;
+    }
+
+    public void setVarExample(String varExample) {
+        this.varExample = varExample;
     }
 
     public boolean isSystem() {

@@ -61,6 +61,7 @@ const LOB_CEL_RULE_TYPE_TITLES: Record<RuleType, string> = {
 //  POST_SAVE_VALIDATION: 'POST SAVE',
 //  QUOTE_CALCULATION: 'QUOTE CALCULATION',
   UNDERWRITING: 'UNDERWRITING',
+  POLICY_OPTION: 'POLICY OPTION',
 //  WORKFLOW: 'WORKFLOW',
 //  CROSS_SELL: 'CROSS SELL',
 //  FRAUD_CHECK: 'FRAUD CHECK',
@@ -436,6 +437,8 @@ export class BusinessLineEditComponent implements OnInit {
       varValue: row.varValue ?? '',
       varNr: row.varNr ?? 0,
       varList: row.varList,
+      format: row.format,
+      example: row.example,
       isSystem: row.isSystem,
       isDeleted: false,
       unsavedSchemaRow: row.unsavedSchemaRow,
@@ -455,6 +458,8 @@ export class BusinessLineEditComponent implements OnInit {
       isSystem: v.isSystem,
       isDeleted: !!v.isDeleted,
       varList: v.varList,
+      format: v.format,
+      example: v.example,
       varPath: v.varPath ?? '',
       varValue: v.varValue ?? '',
       unsavedSchemaRow: v.unsavedSchemaRow,
@@ -503,6 +508,8 @@ export class BusinessLineEditComponent implements OnInit {
     const v = this.businessLine.mpVars.find((x) => x.id === row.id);
     if (!v || !this.isSchemaTreeMpVar(v)) return;
     v.varList = row.varList;
+    v.format = row.format;
+    v.example = row.example;
     v.varValue = row.varValue ?? v.varValue;
     this.syncTreeTableFromMpVars();
     this.updateChanges();
@@ -600,6 +607,8 @@ export class BusinessLineEditComponent implements OnInit {
       varValue: '',
       varNr: 0,
       varList: body.varList ?? undefined,
+      format: body.format ?? undefined,
+      example: body.example ?? undefined,
       isSystem: false,
       isDeleted: false,
       unsavedSchemaRow: 'new',
@@ -635,6 +644,8 @@ export class BusinessLineEditComponent implements OnInit {
               varValue: a.varValue ?? '',
               varNr: typeof a.varNr === 'number' ? a.varNr : Number(a.varNr) || 0,
               varList: a.varList,
+              format: a.format ?? undefined,
+              example: a.example ?? undefined,
               isSystem: a.isSystem,
               isDeleted: false,
               name: a.varName ?? '',
@@ -669,6 +680,8 @@ export class BusinessLineEditComponent implements OnInit {
           ? created.varNr
           : Number(created.varNr) || 0,
       varList: created.varList ?? undefined,
+      format: created.format ?? undefined,
+      example: created.example ?? undefined,
       isSystem: created.isSystem ?? false,
       isDeleted: false,
       name: created.varName ?? '',

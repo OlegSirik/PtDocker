@@ -213,10 +213,7 @@ public class PolicyDTO {
 
     @JsonAnyGetter
     public Map<String, Object> getAdditionalAttributesForJson() {
-        if (additionalAttributes == null) {
-            additionalAttributes = new HashMap<>();
-        }
-        return additionalAttributes;
+        return AdditionalAttributesJson.forJson(additionalAttributes);
     }
 
     public BigDecimal getPremium() {

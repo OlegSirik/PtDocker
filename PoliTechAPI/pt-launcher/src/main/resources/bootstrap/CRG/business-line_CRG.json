@@ -106,7 +106,7 @@
       "varName": "Страхователь документ, удостоверяющий личность наименование",
       "varPath": "",
       "varType": "TEXT",
-      "varValue": "{{#if ph_doc_serial}}серия: {{ph_doc_serial}}{{/if}}{{#if ph_doc_number}}  номер: {{ph_doc_number}}{{/if}}{{#if ph_doc_whom}}  кем выдан: {{ph_doc_whom}}{{/if}}{{#if ph_doc_dateIssue}}  дата выдачи:{{ph_doc_dateIssue|dd.MM.yyyy}}{{/if}}\\n",
+      "varValue": "{{ph_doc_typeCode|identifierType}} {{#if ph_doc_serial}}серия: {{ph_doc_serial}}{{/if}}{{#if ph_doc_number}}  номер: {{ph_doc_number}}{{/if}}{{#if ph_doc_whom}}  кем выдан: {{ph_doc_whom}}{{/if}}{{#if ph_doc_dateIssue}}  дата выдачи:{{ph_doc_dateIssue|dd.MM.yyyy}}{{/if}}\\n",
       "varNr": "1108",
       "id": 10706,
       "parent_id": null,
@@ -114,7 +114,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -130,7 +132,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -146,7 +150,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -162,7 +168,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -178,7 +186,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -194,7 +204,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -210,7 +222,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -226,7 +240,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -242,7 +258,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -258,7 +276,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -274,7 +294,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -290,7 +312,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -306,7 +330,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -322,7 +348,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -338,7 +366,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -346,7 +376,7 @@
       "varName": "Объект страхования",
       "varPath": "",
       "varType": "TEXT",
-      "varValue": "{{io_device_model}} {{io_device_name}}",
+      "varValue": "Объект страхования",
       "varNr": "1147",
       "id": 10721,
       "parent_id": null,
@@ -354,28 +384,14 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_sports",
-      "varName": "Все виды спорта",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "{{#if rf_sport1}}{{rf_sport1}}{{/if}}{{#if rf_sport2}},{{rf_sport2}}{{/if}}{{#if rf_sport3}},{{rf_sport3}}{{/if}}{{#if rf_sport4}},{{rf_sport4}}{{/if}}{{#if rf_sport5}},{{rf_sport5}}{{/if}}",
-      "varNr": "1148",
-      "id": 10722,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": false,
-      "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
       "varCode": "ph_digest",
-      "varName": "Страхователь ( для ЛК)",
+      "varName": "Страхователь",
       "varPath": "",
       "varType": "TEXT",
       "varValue": "{{ph_lastName}} {{ph_firstName}} {{ph_middleName}}",
@@ -386,7 +402,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -402,7 +420,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -418,7 +438,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -434,7 +456,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -450,7 +474,9 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
-      "masterDocumentId": null
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -722,6 +748,22 @@
       "isSystem": false,
       "isDeleted": false,
       "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "NUMBER",
+      "varCode": "io_deductibleText",
+      "varName": "Текст франшизы",
+      "varPath": "insuredObjects[0].deductibleText",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "3",
+      "id": null,
+      "parent_id": 10472,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": true,
+      "defaultState": "DISABLED",
       "masterDocumentId": null
     },
     {
@@ -1497,7 +1539,7 @@
       "varCode": "ph_age_end",
       "varName": "Страхователь.возраст на дату окончания договора",
       "varPath": "policyHolder.person.ageAtEndDate",
-      "varType": "IN",
+      "varType": "VAR",
       "varValue": "",
       "varNr": "141",
       "id": 10416,
@@ -1513,7 +1555,7 @@
       "varCode": "ph_age_issue",
       "varName": "Страхователь.возраст на дату выпуска договора",
       "varPath": "policyHolder.person.ageAtIssueDate",
-      "varType": "IN",
+      "varType": "VAR",
       "varValue": "",
       "varNr": "142",
       "id": 10417,
@@ -2469,6 +2511,230 @@
       "masterDocumentId": null
     },
     {
+      "varDataType": "STRING",
+      "varCode": "io_org_country",
+      "varName": "Застрахованный.код страны регистрации",
+      "varPath": "insuredObjects[0].organization.country",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "35",
+      "id": null,
+      "parent_id": 10499,
+      "varList": "country2",
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_inn",
+      "varName": "Застрахованный.инн юр.лица",
+      "varPath": "insuredObjects[0].organization.inn",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "36",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_fullName",
+      "varName": "Застрахованный.полное наименование юр.лица",
+      "varPath": "insuredObjects[0].organization.fullName",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "37",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_fullNameEn",
+      "varName": "Застрахованный.полное наименование  юр.лица англ",
+      "varPath": "insuredObjects[0].organization.fullNameEn",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "38",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_shortName",
+      "varName": "Застрахованный.краткое наименование юр.лица",
+      "varPath": "insuredObjects[0].organization.shortName",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "39",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_legalForm",
+      "varName": "Застрахованный.организационно-правовая форма",
+      "varPath": "insuredObjects[0].organization.legalForm",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "40",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_kpp",
+      "varName": "Застрахованный.кпп",
+      "varPath": "insuredObjects[0].organization.kpp",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "41",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_ogrn",
+      "varName": "Застрахованный.огрн",
+      "varPath": "insuredObjects[0].organization.ogrn",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "42",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_okpo",
+      "varName": "Застрахованный.окпо",
+      "varPath": "insuredObjects[0].organization.okpo",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "43",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_bic",
+      "varName": "Застрахованный.бик",
+      "varPath": "insuredObjects[0].organization.bic",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "44",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_isResident",
+      "varName": "Застрахованный.резидент рф юр.лица",
+      "varPath": "insuredObjects[0].organization.isResident",
+      "varType": "IN",
+      "varValue": "true",
+      "varNr": "45",
+      "id": null,
+      "parent_id": 10499,
+      "varList": "yesNo",
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_group",
+      "varName": "Застрахованный.gруппа страхователя юл",
+      "varPath": "insuredObjects[0].organization.group",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "46",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_ext_id",
+      "varName": "Застрахованный.внешний id (юрик)",
+      "varPath": "insuredObjects[0].organization.externalId",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "47",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_nciCode",
+      "varName": "Застрахованный.нси код",
+      "varPath": "insuredObjects[0].organization.nciCode",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "48",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
       "varDataType": "OBJECT",
       "varCode": "io_identifier",
       "varName": "Документ основной",
@@ -2670,6 +2936,22 @@
       "varNr": "180",
       "id": 10670,
       "parent_id": 10472,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "NUMBER",
+      "varCode": "io_insureds_size",
+      "varName": "Количество застрахованных",
+      "varPath": "insuredObjects[0].subjects[?(@.roles[*].role == 'IO')].size()",
+      "varType": "VAR",
+      "varValue": "",
+      "varNr": "10",
+      "id": null,
+      "parent_id": 10670,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
@@ -2905,7 +3187,7 @@
       "varCode": "io_age_issue",
       "varName": "Возраст застрахованного на дату выпуска полиса",
       "varPath": "insuredObjects[0].person.ageAtIssueDate",
-      "varType": "IN",
+      "varType": "VAR",
       "varValue": "",
       "varNr": "139",
       "id": 10489,
@@ -2921,7 +3203,7 @@
       "varCode": "io_age_end",
       "varName": "Возраст застрахованного на дату окончания полиса",
       "varPath": "insuredObjects[0].person.ageAtEndDate",
-      "varType": "IN",
+      "varType": "VAR",
       "varValue": "",
       "varNr": "140",
       "id": 10490,
@@ -5461,6 +5743,22 @@
       "masterDocumentId": null
     },
     {
+      "varDataType": "STRING",
+      "varCode": "io_pet_chipNumber",
+      "varName": "ChipNumber",
+      "varPath": "insuredObjects[0].pet.chipNumber",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "7",
+      "id": null,
+      "parent_id": 10663,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": true,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
       "varDataType": "OBJECT",
       "varCode": "io_subjects_party",
       "varName": "Участник",
@@ -5809,6 +6107,174 @@
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_io",
+      "varName": "ФИО застрахованный",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{io_lastName}} {{io_firstName}} {{io_middleName}}",
+      "varNr": "1382",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_io_birthDate",
+      "varName": "Застрахованный дата рождения",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{io_birthDate|dd.MM.yyyy}}",
+      "varNr": "1384",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_io_dob",
+      "varName": "Застрахованный дата рождения",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{io_birthDate|dd.MM.yyyy}}",
+      "varNr": "1386",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_io_id",
+      "varName": "Застрахованный документ, удостоверяющий личность наименование",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{io_doc_typeCode|identifierType}} {{#if io_doc_serial}}серия: {{io_doc_serial}}{{/if}}{{#if io_doc_number}} номер:{{io_doc_number}}{{/if}}{{#if io_doc_whom}} кем выдан:{{io_doc_whom}}{{/if}}{{#if io_doc_dateIssue}} дата выдачи:{{io_doc_dateIssue|dd.MM.yyyy}}{{/if}}",
+      "varNr": "1385",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_policy_number_full",
+      "varName": "Номер договора полный",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "Договор страхования № {{pl_policyNumber}} от {{pl_issueDate|dd.MM.yyyy}}",
+      "varNr": "1102",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_startDate",
+      "varName": "Дата начала договора",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{pl_startDate|dd.MM.yyyy}}\n",
+      "varNr": "1379",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_termMonths",
+      "varName": "Срок страхования в месяцах",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{pl_termMonths}} месяцев\n",
+      "varNr": "1380",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_endDate",
+      "varName": "Дата окончания договора",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{pl_endDate|dd.MM.yyyy}}",
+      "varNr": "1381",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_io_sumInsured",
+      "varName": "Страховая сумма объекта",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{ratingCover_sumInsured|money}}",
+      "varNr": "1387",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_io_deductible",
+      "varName": "Франшиза объекта страхования",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{io_deductibleText}}",
+      "varNr": "1388",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
       "defaultState": "ENABLED",
       "masterDocumentId": null
     }

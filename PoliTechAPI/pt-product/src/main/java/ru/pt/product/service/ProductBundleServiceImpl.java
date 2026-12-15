@@ -20,6 +20,7 @@ import ru.pt.api.dto.product.ProductVersionModel;
 import ru.pt.api.dto.product.PvPackage;
 import ru.pt.api.dto.rules.RuleDto;
 import ru.pt.api.dto.rules.RuleScopeType;
+import ru.pt.api.dto.rules.RuleType;
 import ru.pt.api.http.OptimisticLockHolder;
 import ru.pt.api.service.calculator.CalculatorService;
 import ru.pt.api.service.calculator.CoefficientService;
@@ -447,8 +448,12 @@ public class ProductBundleServiceImpl implements ProductBundleService {
 
     private List<RuleDto> listProductAndPackageRules(Long tenantId, String productCode) {
         List<RuleDto> result = new ArrayList<>();
-        result.addAll(ruleManagementService.list(
-                tenantId, null, RuleScopeType.PRODUCT, productCode, "ACTIVE"));
+        for (RuleDto rule : ruleManagementService.list(
+                tenantId, null, RuleScopeType.PRODUCT, productCode, "ACTIVE")) {
+            if (rule.getRuleType() != RuleType.POLICY_OPTION) {
+                result.add(rule);
+            }
+        }
         String packagePrefix = productCode + "/";
         for (RuleDto rule : ruleManagementService.list(
                 tenantId, null, RuleScopeType.PACKAGE, null, "ACTIVE")) {

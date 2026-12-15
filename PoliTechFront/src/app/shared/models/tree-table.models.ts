@@ -19,6 +19,10 @@ export interface SchemaTreeApiRow {
   /** Deprecated: нет в схеме/LOB. Остаётся опционально для product/calculator JSON. */
   varCdm?: string | null;
   varList?: string | null;
+  /** Формат значения: @код или регулярное выражение */
+  format?: string | null;
+  /** Пример значения, если нет справочника */
+  example?: string | null;
   isSystem?: boolean;
   isDeleted?: boolean;
   /** ENABLED / DISABLED — mt_attribute_def.default_state */
@@ -60,6 +64,8 @@ export function schemaTreeApiRowToSourceRow(row: SchemaTreeApiRow): TreeTableSou
     isDeleted: row.isDeleted ?? false,
     defaultState: (row.defaultState || 'ENABLED').toUpperCase() === 'DISABLED' ? 'DISABLED' : 'ENABLED',
     varList: row.varList ?? undefined,
+    format: row.format ?? undefined,
+    example: row.example ?? undefined,
     varPath: row.varPath ?? '',
     varValue: row.varValue ?? '',
     varCdm: row.varCdm ?? '',
@@ -101,7 +107,7 @@ export interface TreeTableSourceRow {
   isDeleted?: boolean;
   varType?: string; // "varType": "OBJECT" или все остальное
   varDataType?: string;
-  isSystem?: boolean; // признак системной переменной (если true, то строка не удаляется из дерева)
+  isSystem?: boolean;
   /** Статус схемы: ENABLED / DISABLED (mt_attribute_def.default_state) */
   defaultState?: 'ENABLED' | 'DISABLED';
   /** Тарифный фактор (PvVar / продукт) */
@@ -109,6 +115,10 @@ export interface TreeTableSourceRow {
   /** Опциональная переменная (PvVar / продукт) */
   isOptional?: boolean;
   varList?: string; // название список кодов переменных, которые относятся к этой переменной
+  /** Формат: @email или регулярное выражение */
+  format?: string;
+  /** Пример значения для переменной без справочника */
+  example?: string;
   varListFilter?: string; // фильтр для списка кодов переменных, которые относятся к этой переменной. Копируется из валидатора
   varPath: string;
   varValue: string;

@@ -12,6 +12,9 @@ public class InsuredObject {
     private List<Cover> coverages;
     private String objectId;
     private BigDecimal sumInsured;
+    private BigDecimal premium;
+    private Long deductibleId;
+    private String deductibleText;
     private Map<String, Object> additionalAttributes;
     private String ioType;
 
@@ -31,6 +34,30 @@ public class InsuredObject {
 
     public void setSumInsured(BigDecimal sumInsured) {
         this.sumInsured = sumInsured;
+    }
+
+    public BigDecimal getPremium() {
+        return premium;
+    }
+
+    public void setPremium(BigDecimal premium) {
+        this.premium = premium;
+    }
+
+    public Long getDeductibleId() {
+        return deductibleId;
+    }
+
+    public void setDeductibleId(Long deductibleId) {
+        this.deductibleId = deductibleId;
+    }
+
+    public String getDeductibleText() {
+        return deductibleText;
+    }
+
+    public void setDeductibleText(String deductibleText) {
+        this.deductibleText = deductibleText;
     }
 
     public String getPackageCode() {

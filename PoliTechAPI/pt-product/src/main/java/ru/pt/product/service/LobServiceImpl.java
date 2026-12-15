@@ -424,6 +424,8 @@ public class LobServiceImpl implements LobService {
         l.setVarDataType(p.getVarDataType());
         l.setVarNr(p.getVarNr());
         l.setVarList(p.getVarList());
+        l.setFormat(p.getFormat());
+        l.setExample(p.getExample());
         l.setIsSystem(p.getIsSystem());
         l.setIsDeleted(p.getIsDeleted());
         l.setName(p.getName());
@@ -491,6 +493,8 @@ public class LobServiceImpl implements LobService {
                 .varValue(src.getVarValue() != null ? src.getVarValue() : "")
                 .varNr(src.getVarNr())
                 .varList(src.getVarList())
+                .format(src.getFormat())
+                .example(src.getExample())
                 .isSystem(src.getIsSystem())
                 .isDeleted(true)
                 .build();
@@ -548,6 +552,8 @@ public class LobServiceImpl implements LobService {
                 v.setVarValue(schemaVar.getVarValue() != null ? schemaVar.getVarValue() : "");
                 v.setVarNr(schemaVar.getVarNr());
                 v.setVarList(schemaVar.getVarList());
+                v.setFormat(schemaVar.getFormat());
+                v.setExample(schemaVar.getExample());
                 v.setIsSystem(schemaVar.getIsSystem());
                 changed = true;
             }
@@ -711,6 +717,8 @@ public class LobServiceImpl implements LobService {
                 continue;
             }
             target.setVarList(lv.getVarList());
+            target.setFormat(lv.getFormat());
+            target.setExample(lv.getExample());
             target.setVarValue(lv.getVarValue() != null ? lv.getVarValue() : "");
             target.setIsDeleted(lv.getIsDeleted());
         }
@@ -861,6 +869,8 @@ public class LobServiceImpl implements LobService {
                 .varValue(src.getVarValue() != null ? src.getVarValue() : "")
                 .varNr(src.getVarNr())
                 .varList(src.getVarList())
+                .format(src.getFormat())
+                .example(src.getExample())
                 .isSystem(src.getIsSystem())
                 .isDeleted(src.getIsDeleted())
                 .defaultState(src.getDefaultState())
@@ -903,6 +913,8 @@ public class LobServiceImpl implements LobService {
         lobVar.setVarValue("");
         lobVar.setVarNr("0");
         lobVar.setVarList(blankToNull(request.getVarList()));
+        lobVar.setFormat(normalizeVarFormat(request.getFormat()));
+        lobVar.setExample(normalizeVarExample(request.getExample()));
         lobVar.setIsSystem(false);
         lobVar.setIsDeleted(false);
         lobVar.setDefaultState("ENABLED");
@@ -938,6 +950,12 @@ public class LobServiceImpl implements LobService {
         existing.setVarDataType(dataType);
         if (request != null && request.getVarList() != null) {
             existing.setVarList(blankToNull(request.getVarList()));
+        }
+        if (request != null && request.getFormat() != null) {
+            existing.setFormat(normalizeVarFormat(request.getFormat()));
+        }
+        if (request != null && request.getExample() != null) {
+            existing.setExample(normalizeVarExample(request.getExample()));
         }
         persistLobModel(entity, lob);
         return existing;
@@ -1086,6 +1104,8 @@ public class LobServiceImpl implements LobService {
         copy.setVarValue(fromSchema.getVarValue());
         copy.setVarNr(fromSchema.getVarNr());
         copy.setVarList(fromSchema.getVarList());
+        copy.setFormat(fromSchema.getFormat());
+        copy.setExample(fromSchema.getExample());
         copy.setIsSystem(fromSchema.getIsSystem());
         copy.setIsDeleted(false);
         copy.setDefaultState(fromSchema.getDefaultState() != null ? fromSchema.getDefaultState() : "ENABLED");
@@ -1149,6 +1169,22 @@ public class LobServiceImpl implements LobService {
             return null;
         }
         return value.trim();
+    }
+
+    private static String normalizeVarFormat(String format) {
+        String value = blankToNull(format);
+        if (value != null && value.length() > 100) {
+            throw new BadRequestException("format max length is 100");
+        }
+        return value;
+    }
+
+    private static String normalizeVarExample(String example) {
+        String value = blankToNull(example);
+        if (value != null && value.length() > 100) {
+            throw new BadRequestException("example max length is 100");
+        }
+        return value;
     }
 
     private record ExtensionParent(

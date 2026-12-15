@@ -1,5 +1,6 @@
 package ru.pt.api.dto.schema;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -40,7 +41,17 @@ public class ContractSchemaNodeDto {
     @JsonProperty("varList")
     private String varList;
 
+    @JsonProperty("format")
+    @JsonAlias("varFormat")
+    private String format;
+
+    @JsonProperty("example")
+    @JsonAlias("varExample")
+    private String example;
+
+    /** Только {@code isSystem}; legacy JSON-ключ {@code system} читается через alias. */
     @JsonProperty("isSystem")
+    @JsonAlias("system")
     private boolean isSystem;
 
     @JsonProperty("defaultState")
@@ -119,12 +130,30 @@ public class ContractSchemaNodeDto {
         this.varList = varList;
     }
 
-    public boolean isSystem() {
+    public String getFormat() {
+        return format;
+    }
+
+    public void setFormat(String format) {
+        this.format = format;
+    }
+
+    public String getExample() {
+        return example;
+    }
+
+    public void setExample(String example) {
+        this.example = example;
+    }
+
+    @JsonProperty("isSystem")
+    public boolean getIsSystem() {
         return isSystem;
     }
 
-    public void setSystem(boolean system) {
-        isSystem = system;
+    @JsonProperty("isSystem")
+    public void setIsSystem(boolean isSystem) {
+        this.isSystem = isSystem;
     }
 
     public String getDefaultState() {

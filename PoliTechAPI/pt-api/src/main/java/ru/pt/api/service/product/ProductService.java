@@ -90,7 +90,7 @@ public interface ProductService {
     ProductVersionModel updateVersion(Long tenantId, Long id, Long versionNo, ProductVersionModel newProductVersionModel);
 
     /**
-     * Мягкое удаление продукта (целиком).
+     * Мягкое удаление продукта: {@code record_status = SUSPENDED}.
      *
      * @param tenantId идентификатор тенанта ({@code tid})
      * @param id       идентификатор продукта

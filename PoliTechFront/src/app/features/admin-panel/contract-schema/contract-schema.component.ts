@@ -491,6 +491,8 @@ export class ContractSchemaComponent implements OnInit {
       id: 0,
       parent_id: parentId,
       varList: attr.varList ?? null,
+      format: attr.format ?? null,
+      example: attr.example ?? null,
       isSystem: false,
       isDeleted: false,
       defaultState: 'ENABLED',
@@ -676,6 +678,8 @@ export class ContractSchemaComponent implements OnInit {
       id: 0,
       parent_id: payload.parentId,
       varList: d.varList ?? null,
+      format: d.format ?? null,
+      example: d.example ?? null,
       isSystem: false,
       isDeleted: false,
       defaultState: d.defaultState === 'DISABLED' ? 'DISABLED' : 'ENABLED',
@@ -733,6 +737,8 @@ export class ContractSchemaComponent implements OnInit {
       id: row.id,
       parent_id: row.parent_id,
       varList: row.varList ?? null,
+      format: row.format ?? null,
+      example: row.example ?? null,
       isSystem: !!row.isSystem,
       isDeleted: !!row.isDeleted,
       defaultState: row.defaultState === 'DISABLED' ? 'DISABLED' : 'ENABLED',
@@ -753,6 +759,8 @@ export class ContractSchemaComponent implements OnInit {
     const nr = Number(String(lob.varNr ?? '').trim());
     target.varNr = Number.isFinite(nr) ? nr : target.varNr ?? 0;
     target.varList = lob.varList ?? undefined;
+    target.format = lob.format ?? undefined;
+    target.example = lob.example ?? undefined;
     target.isSystem = lob.isSystem;
     target.defaultState =
       (lob.defaultState || '').toUpperCase() === 'DISABLED' ? 'DISABLED' : 'ENABLED';

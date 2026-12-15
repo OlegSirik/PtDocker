@@ -1,5 +1,6 @@
 package ru.pt.product.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 import ru.pt.api.dto.numbers.NumberGeneratorDescription;
 import ru.pt.api.dto.product.LobCover;
@@ -9,14 +10,12 @@ import ru.pt.api.dto.product.ProductVersionModel;
 import ru.pt.api.dto.product.PvCover;
 import ru.pt.api.dto.product.PvDeductible;
 import ru.pt.api.dto.product.PvPackage;
-import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.product.ValidatorRule;
 import ru.pt.api.dto.rules.RuleDto;
 import ru.pt.api.service.product.LobService;
 
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -30,12 +29,22 @@ public class ProductDocumentationGenerator {
     private static final DateTimeFormatter GENERATED_AT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z");
 
     private final LobService lobService;
+    private final ObjectMapper objectMapper;
 
-    public ProductDocumentationGenerator(LobService lobService) {
+    public ProductDocumentationGenerator(LobService lobService, ObjectMapper objectMapper) {
         this.lobService = lobService;
+        this.objectMapper = objectMapper;
     }
 
     public String generate(ProductVersionModel product, Long tenantId) {
+        return generate(product, tenantId, null, null);
+    }
+
+    public String generate(
+            ProductVersionModel product,
+            Long tenantId,
+            String quoteExampleJson,
+            String saveExampleJson) {
         Map<String, LobCover> lobCovers = resolveLobCovers(tenantId, product.getLob());
         StringBuilder md = new StringBuilder();
         appendLine(md, "# " + safe(product.getName()));
@@ -46,10 +55,11 @@ public class ProductDocumentationGenerator {
         appendPeriodRules(md, product);
         appendValidators(md, "Проверки котировки (QUOTE)", product.getQuoteValidator());
         appendValidators(md, "Проверки сохранения (SAVE)", product.getSaveValidator());
-        appendCelRules(md, product.getCelRules());
-        appendSchema(md, product.getVars());
+        appendProductRules(md, product.getCelRules());
         appendPackages(md, product.getPackages(), lobCovers);
         appendNumberGenerator(md, product.getNumberGeneratorDescription());
+        appendJsonExample(md, "Пример запроса для расчета", quoteExampleJson);
+        appendJsonExample(md, "Пример запроса для создания договора", saveExampleJson);
         return md.toString().trim() + "\n";
     }
 
@@ -110,8 +120,8 @@ public class ProductDocumentationGenerator {
         appendLine(md, "");
     }
 
-    private void appendCelRules(StringBuilder md, List<RuleDto> rules) {
-        appendLine(md, "## CEL-правила");
+    private void appendProductRules(StringBuilder md, List<RuleDto> rules) {
+        appendLine(md, "## Продуктовые правила");
         appendLine(md, "");
         if (rules == null || rules.isEmpty()) {
             appendLine(md, "_Нет правил_");
@@ -150,32 +160,27 @@ public class ProductDocumentationGenerator {
                 });
     }
 
-    private void appendSchema(StringBuilder md, List<PvVar> vars) {
-        appendLine(md, "## Схема договора (переменные)");
+    private void appendJsonExample(StringBuilder md, String title, String json) {
+        appendLine(md, "## " + title);
         appendLine(md, "");
-        if (vars == null || vars.isEmpty()) {
-            appendLine(md, "_Нет переменных_");
+        if (json == null || json.isBlank()) {
+            appendLine(md, "_Нет примера_");
             appendLine(md, "");
             return;
         }
-        List<PvVar> active = vars.stream()
-                .filter(v -> v != null && !v.getIsDeleted())
-                .sorted(Comparator.comparing(v -> v.getVarNr() != null ? v.getVarNr() : ""))
-                .toList();
-        appendLine(md, "| Код | Наименование | Тип | Тип данных | Путь | CDM | Тарифный фактор |");
-        appendLine(md, "|-----|--------------|-----|------------|------|-----|-----------------|");
-        for (PvVar var : active) {
-            appendLine(md, String.format(
-                    "| %s | %s | %s | %s | %s | %s | %s |",
-                    cell(var.getVarCode()),
-                    cell(firstNonBlank(var.getVarName(), var.getName())),
-                    cell(var.getVarType()),
-                    cell(var.getVarDataType() != null ? var.getVarDataType().name() : null),
-                    cell(var.getVarPath()),
-                    cell(var.getVarCdm()),
-                    var.getIsTarifFactor() ? "да" : "нет"));
-        }
+        appendLine(md, "```json");
+        appendLine(md, prettyJson(json));
+        appendLine(md, "```");
         appendLine(md, "");
+    }
+
+    private String prettyJson(String json) {
+        try {
+            Object parsed = objectMapper.readValue(json, Object.class);
+            return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(parsed);
+        } catch (Exception e) {
+            return json.trim();
+        }
     }
 
     private void appendPackages(StringBuilder md, List<PvPackage> packages, Map<String, LobCover> lobCovers) {
@@ -296,12 +301,4 @@ public class ProductDocumentationGenerator {
         return value ? "да" : "нет";
     }
 
-    private static String firstNonBlank(String... values) {
-        for (String value : values) {
-            if (value != null && !value.isBlank()) {
-                return value;
-            }
-        }
-        return "";
-    }
 }

@@ -6,6 +6,8 @@ import java.util.List;
 
 public class Cover {
 
+    public static final String RATING_COVER = "RATING_COVER";
+
     private String coverageCode;
     private String coverageName;
     private List<String> risks;

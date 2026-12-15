@@ -30,6 +30,15 @@ public class InsuredObject {
     @JsonProperty("sumInsured")
     private BigDecimal sumInsured;
 
+    @JsonProperty("premium")
+    private BigDecimal premium;
+
+    @JsonProperty("deductibleId")
+    private Long deductibleId;
+
+    @JsonProperty("deductibleText")
+    private String deductibleText;
+
     // Additional attributes
     private Map<String, Object> additionalAttributes;
 
@@ -52,6 +61,30 @@ public class InsuredObject {
 
     public void setSumInsured(BigDecimal sumInsured) {
         this.sumInsured = sumInsured;
+    }
+
+    public BigDecimal getPremium() {
+        return premium;
+    }
+
+    public void setPremium(BigDecimal premium) {
+        this.premium = premium;
+    }
+
+    public Long getDeductibleId() {
+        return deductibleId;
+    }
+
+    public void setDeductibleId(Long deductibleId) {
+        this.deductibleId = deductibleId;
+    }
+
+    public String getDeductibleText() {
+        return deductibleText;
+    }
+
+    public void setDeductibleText(String deductibleText) {
+        this.deductibleText = deductibleText;
     }
 
     public String getPackageCode() {
@@ -102,7 +135,7 @@ public class InsuredObject {
     // Serialize additional attributes back to JSON as top-level properties
     @JsonAnyGetter
     public Map<String, Object> getAdditionalAttributesForJson() {
-        return additionalAttributes != null && !additionalAttributes.isEmpty() ? additionalAttributes : null;
+        return AdditionalAttributesJson.forJson(additionalAttributes);
     }
 
     public String getIoType() {

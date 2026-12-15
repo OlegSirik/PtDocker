@@ -46,7 +46,7 @@ public final class TextDocumentView {
         PvVarDefinition def = ctx.getDefinition(key);
         if (def == null) {
             LOGGER.trace("No definition found for key: {}", key);
-            return key + " Not Found";
+            return key;
         }
         if (def.getSourceType() != PvVarDefinition.VarSourceType.TEXT) {
             return ctx.getString(key);

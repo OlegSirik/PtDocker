@@ -37,6 +37,9 @@ public final class PolicyDtoMapper {
         dst.setPackageCode(src.getPackageCode());
         dst.setObjectId(src.getObjectId());
         dst.setSumInsured(src.getSumInsured());
+        dst.setPremium(src.getPremium());
+        dst.setDeductibleId(src.getDeductibleId());
+        dst.setDeductibleText(src.getDeductibleText());
         dst.setIoType(src.getIoType());
         dst.setCoverages(fromDtoCoverList(src.getCoverages()));
         if (src.getAdditionalAttributes() != null) {
@@ -53,6 +56,9 @@ public final class PolicyDtoMapper {
         dst.setPackageCode(src.getPackageCode());
         dst.setObjectId(src.getObjectId());
         dst.setSumInsured(src.getSumInsured());
+        dst.setPremium(src.getPremium());
+        dst.setDeductibleId(src.getDeductibleId());
+        dst.setDeductibleText(src.getDeductibleText());
         dst.setIoType(src.getIoType());
         dst.setCoverages(toDtoCoverList(src.getCoverages()));
         if (src.getAdditionalAttributes() != null) {

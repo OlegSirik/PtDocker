@@ -250,9 +250,6 @@ export class TreeTableComponent<T extends TreeTableSourceRow = TreeTableSourceRo
 
   onBuiltInDeleteClick(node: T, event: MouseEvent): void {
     event.stopPropagation();
-    if (node.isSystem === true) {
-      return;
-    }
     this.markRowDeleted(node);
   }
 
@@ -278,6 +275,8 @@ export class TreeTableComponent<T extends TreeTableSourceRow = TreeTableSourceRo
         Object.assign(row, {
           varList: res.varList,
           varValue: res.varValue,
+          format: res.format,
+          example: res.example,
         });
       } else {
         Object.assign(row, {
@@ -286,6 +285,8 @@ export class TreeTableComponent<T extends TreeTableSourceRow = TreeTableSourceRo
           varType: res.varType,
           varDataType: res.varDataType,
           varList: res.varList,
+          format: res.format,
+          example: res.example,
           varPath: res.varPath,
           varValue: res.varValue,
           varNr: res.varNr ?? 0,

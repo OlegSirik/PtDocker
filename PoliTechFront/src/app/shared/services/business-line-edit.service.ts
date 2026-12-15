@@ -16,6 +16,8 @@ export interface BusinessLineVar {
   id?: number;
   parent_id?: number;
   varList?: string;
+  format?: string;
+  example?: string;
   isSystem?: boolean;
   isDeleted?: boolean;
   name?: string;
@@ -81,6 +83,10 @@ export class BusinessLineEditService extends BaseApiService<BusinessLineEdit> {
 
   listFileTypes(): Observable<RefFileType[]> {
     return this.http.get<RefFileType[]>(`${this.authService.baseApiUrl}/admin/ref-file-types`);
+  }
+
+  listFileRenderTypes(): Observable<RefFileType[]> {
+    return this.http.get<RefFileType[]>(`${this.authService.baseApiUrl}/admin/ref-file-render-types`);
   }
 
   getBusinessLineByCode(code: String): Observable<BusinessLineEdit> {
@@ -206,4 +212,6 @@ export interface LobExtensionAttributeRequest {
   varDataType: 'STRING' | 'NUMBER';
   varName: string;
   varList?: string | null;
+  format?: string | null;
+  example?: string | null;
 }

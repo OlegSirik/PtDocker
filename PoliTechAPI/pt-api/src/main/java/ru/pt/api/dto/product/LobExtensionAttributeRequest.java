@@ -34,6 +34,12 @@ public class LobExtensionAttributeRequest {
     @JsonProperty("varList")
     private String varList;
 
+    @JsonProperty("format")
+    private String format;
+
+    @JsonProperty("example")
+    private String example;
+
     public String getParent() {
         return parent;
     }
@@ -72,5 +78,21 @@ public class LobExtensionAttributeRequest {
 
     public void setVarList(String varList) {
         this.varList = varList;
+    }
+
+    public String getFormat() {
+        return format;
+    }
+
+    public void setFormat(String format) {
+        this.format = format;
+    }
+
+    public String getExample() {
+        return example;
+    }
+
+    public void setExample(String example) {
+        this.example = example;
     }
 }

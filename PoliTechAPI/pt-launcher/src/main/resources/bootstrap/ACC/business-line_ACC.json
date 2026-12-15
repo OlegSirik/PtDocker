@@ -11,12 +11,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "1",
-      "id": 10371,
+      "id": 10365,
       "parent_id": null,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -26,12 +29,15 @@
       "varType": "TEXT",
       "varValue": "Договор страхования № {{pl_policyNumber}} от {{pl_issueDate|dd.MM.yyyy}}",
       "varNr": "1101",
-      "id": 10713,
+      "id": 10701,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -41,12 +47,15 @@
       "varType": "TEXT",
       "varValue": "{{ph_birthDate|dd.MM.yyyy}}",
       "varNr": "1104",
-      "id": 10714,
+      "id": 10702,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -56,12 +65,15 @@
       "varType": "TEXT",
       "varValue": "Адрес регистрации: {{ph_addr_addressStr}}",
       "varNr": "1105",
-      "id": 10715,
+      "id": 10703,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -71,12 +83,15 @@
       "varType": "TEXT",
       "varValue": "Телефон: {{ph_phone}}",
       "varNr": "1106",
-      "id": 10716,
+      "id": 10704,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -86,12 +101,15 @@
       "varType": "TEXT",
       "varValue": "{{ph_email}}",
       "varNr": "1107",
-      "id": 10717,
+      "id": 10705,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -99,14 +117,17 @@
       "varName": "Страхователь документ, удостоверяющий личность наименование",
       "varPath": "",
       "varType": "TEXT",
-      "varValue": "{{#if ph_doc_serial}}серия: {{ph_doc_serial}}{{/if}}{{#if ph_doc_number}}  номер: {{ph_doc_number}}{{/if}}{{#if ph_doc_whom}}  кем выдан: {{ph_doc_whom}}{{/if}}{{#if ph_doc_dateIssue}}  дата выдачи:{{ph_doc_dateIssue|dd.MM.yyyy}}{{/if}}\\n",
+      "varValue": "{{ph_doc_typeCode|identifierType}} {{#if ph_doc_serial}}серия: {{ph_doc_serial}}{{/if}}{{#if ph_doc_number}}  номер: {{ph_doc_number}}{{/if}}{{#if ph_doc_whom}}  кем выдан: {{ph_doc_whom}}{{/if}}{{#if ph_doc_dateIssue}}  дата выдачи:{{ph_doc_dateIssue|dd.MM.yyyy}}{{/if}}\\n",
       "varNr": "1108",
-      "id": 10718,
+      "id": 10706,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -116,12 +137,15 @@
       "varType": "TEXT",
       "varValue": "Серия: {{ph_doc_serial}}",
       "varNr": "1109",
-      "id": 10719,
+      "id": 10707,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -131,12 +155,15 @@
       "varType": "TEXT",
       "varValue": "Номер: {{ph_doc_number}}",
       "varNr": "1110",
-      "id": 10720,
+      "id": 10708,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -146,12 +173,15 @@
       "varType": "TEXT",
       "varValue": "Дата выдачи: {{ph_doc_dateIssue|dd.MM.yyyy}}",
       "varNr": "1111",
-      "id": 10721,
+      "id": 10709,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -161,12 +191,15 @@
       "varType": "TEXT",
       "varValue": "{{ph_doc_whom}}",
       "varNr": "1112",
-      "id": 10722,
+      "id": 10710,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -176,12 +209,15 @@
       "varType": "TEXT",
       "varValue": "{{ic_name}}",
       "varNr": "1116",
-      "id": 10723,
+      "id": 10711,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -191,12 +227,15 @@
       "varType": "TEXT",
       "varValue": "Договор страхования № {{pl_policyNumber}} от {{pl_issueDate|dd MMMM yyyy}}г.",
       "varNr": "1119",
-      "id": 10724,
+      "id": 10712,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -206,12 +245,15 @@
       "varType": "TEXT",
       "varValue": "{{io_sumInsured|money}}",
       "varNr": "1121",
-      "id": 10725,
+      "id": 10713,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -221,12 +263,15 @@
       "varType": "TEXT",
       "varValue": "{{ph_citizenship|country2}}",
       "varNr": "1122",
-      "id": 10726,
+      "id": 10714,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -236,12 +281,15 @@
       "varType": "TEXT",
       "varValue": "{{pl_premium|money}} рублей.",
       "varNr": "1123",
-      "id": 10727,
+      "id": 10715,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -251,12 +299,15 @@
       "varType": "TEXT",
       "varValue": "{{pl_paymentDate|dd MMMM yyyy}}",
       "varNr": "1124",
-      "id": 10728,
+      "id": 10716,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -266,12 +317,15 @@
       "varType": "TEXT",
       "varValue": "с {{pl_startDate|date}} по {{pl_endDate|date}}",
       "varNr": "1125",
-      "id": 10729,
+      "id": 10717,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -281,12 +335,15 @@
       "varType": "TEXT",
       "varValue": "{{pl_issueDate|dd.MM.yyyy}}",
       "varNr": "1128",
-      "id": 10730,
+      "id": 10718,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -296,12 +353,15 @@
       "varType": "TEXT",
       "varValue": "с 00 часов {{pl_startDate|dd MMMM yyyy}}г. но не ранее времени фактической оплаты страховой премии в полном объеме.",
       "varNr": "1145",
-      "id": 10731,
+      "id": 10719,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -311,12 +371,15 @@
       "varType": "TEXT",
       "varValue": "до 24 часов {{pl_endDate|dd MMMM yyyy}}г.",
       "varNr": "1146",
-      "id": 10732,
+      "id": 10720,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -324,44 +387,35 @@
       "varName": "Объект страхования",
       "varPath": "",
       "varType": "TEXT",
-      "varValue": "{{io_device_model}} {{io_device_name}}",
+      "varValue": "Объект страхования",
       "varNr": "1147",
-      "id": 10733,
+      "id": 10721,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_sports",
-      "varName": "Все виды спорта",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "{{#if rf_sport1}}{{rf_sport1}}{{/if}}{{#if rf_sport2}},{{rf_sport2}}{{/if}}{{#if rf_sport3}},{{rf_sport3}}{{/if}}{{#if rf_sport4}},{{rf_sport4}}{{/if}}{{#if rf_sport5}},{{rf_sport5}}{{/if}}",
-      "varNr": "1148",
-      "id": 10734,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
       "varCode": "ph_digest",
-      "varName": "Страхователь ( для ЛК)",
+      "varName": "Страхователь",
       "varPath": "",
       "varType": "TEXT",
       "varValue": "{{ph_lastName}} {{ph_firstName}} {{ph_middleName}}",
       "varNr": "1148",
-      "id": 10735,
+      "id": 10723,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -371,12 +425,15 @@
       "varType": "TEXT",
       "varValue": "Весь мир",
       "varNr": "1240",
-      "id": 10736,
+      "id": 10724,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -386,12 +443,15 @@
       "varType": "TEXT",
       "varValue": "единовременно",
       "varNr": "1241",
-      "id": 10737,
+      "id": 10725,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -401,12 +461,15 @@
       "varType": "TEXT",
       "varValue": "{{ph_lastName}} {{ph_firstName}} {{ph_middleName}}",
       "varNr": "1243",
-      "id": 10738,
+      "id": 10726,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -416,12 +479,15 @@
       "varType": "TEXT",
       "varValue": "",
       "varNr": "1243",
-      "id": 10739,
+      "id": 10727,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -431,12 +497,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10372,
-      "parent_id": 10371,
+      "id": 10366,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -446,12 +515,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "2",
-      "id": 10373,
-      "parent_id": 10371,
+      "id": 10367,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -461,12 +533,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10690,
-      "parent_id": 10371,
+      "id": 10678,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -476,12 +551,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10691,
-      "parent_id": 10371,
+      "id": 10679,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -491,12 +569,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "5",
-      "id": 10374,
-      "parent_id": 10371,
+      "id": 10368,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -506,12 +587,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10692,
-      "parent_id": 10371,
+      "id": 10680,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -521,12 +605,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "7",
-      "id": 10693,
-      "parent_id": 10371,
+      "id": 10681,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -536,12 +623,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "100",
-      "id": 10375,
-      "parent_id": 10371,
+      "id": 10369,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -551,12 +641,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "120",
-      "id": 10694,
-      "parent_id": 10371,
+      "id": 10682,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -566,12 +659,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "200",
-      "id": 10387,
-      "parent_id": 10371,
+      "id": 10381,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -581,12 +677,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "300",
-      "id": 10393,
-      "parent_id": 10371,
+      "id": 10387,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
-      "isDeleted": true,
-      "defaultState": "ENABLED"
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -596,12 +695,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "400",
-      "id": 10396,
-      "parent_id": 10371,
+      "id": 10390,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -611,12 +713,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "450",
-      "id": 10689,
-      "parent_id": 10371,
+      "id": 10677,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -626,12 +731,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "480",
-      "id": 10699,
-      "parent_id": 10371,
+      "id": 10687,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -641,12 +749,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "1000",
-      "id": 10402,
-      "parent_id": 10371,
+      "id": 10396,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -656,12 +767,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "2000",
-      "id": 10407,
-      "parent_id": 10371,
+      "id": 10401,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -671,12 +785,33 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "3000",
-      "id": 10478,
-      "parent_id": 10371,
+      "id": 10472,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "NUMBER",
+      "varCode": "io_deductibleText",
+      "varName": "Текст франшизы",
+      "varPath": "insuredObjects[0].deductibleText",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "3",
+      "id": null,
+      "parent_id": 10472,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": true,
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "20% после второго случая"
     },
     {
       "varDataType": "OBJECT",
@@ -686,12 +821,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "5000",
-      "id": 10706,
-      "parent_id": 10371,
+      "id": 10694,
+      "parent_id": 10365,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -701,12 +839,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "10",
-      "id": 10376,
-      "parent_id": 10375,
+      "id": 10370,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -716,12 +857,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "15",
-      "id": 10385,
-      "parent_id": 10375,
+      "id": 10379,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -731,12 +875,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "16",
-      "id": 10386,
-      "parent_id": 10375,
+      "id": 10380,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -746,12 +893,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "23",
-      "id": 10377,
-      "parent_id": 10375,
+      "id": 10371,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -761,12 +911,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "29",
-      "id": 10378,
-      "parent_id": 10375,
+      "id": 10372,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -776,12 +929,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "125",
-      "id": 10379,
-      "parent_id": 10375,
+      "id": 10373,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -791,12 +947,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "143",
-      "id": 10380,
-      "parent_id": 10375,
+      "id": 10374,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -806,12 +965,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "144",
-      "id": 10381,
-      "parent_id": 10375,
+      "id": 10375,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -821,12 +983,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "145",
-      "id": 10382,
-      "parent_id": 10375,
+      "id": 10376,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -836,12 +1001,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "146",
-      "id": 10383,
-      "parent_id": 10375,
+      "id": 10377,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -851,12 +1019,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "147",
-      "id": 10384,
-      "parent_id": 10375,
+      "id": 10378,
+      "parent_id": 10369,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -866,12 +1037,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "0",
-      "id": 10388,
-      "parent_id": 10387,
+      "id": 10382,
+      "parent_id": 10381,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -881,12 +1055,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "20",
-      "id": 10389,
-      "parent_id": 10387,
+      "id": 10383,
+      "parent_id": 10381,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -896,12 +1073,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "22",
-      "id": 10391,
-      "parent_id": 10387,
+      "id": 10385,
+      "parent_id": 10381,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -911,12 +1091,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "23",
-      "id": 10392,
-      "parent_id": 10387,
+      "id": 10386,
+      "parent_id": 10381,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -926,12 +1109,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "25",
-      "id": 10390,
-      "parent_id": 10387,
+      "id": 10384,
+      "parent_id": 10381,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -941,12 +1127,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "10",
-      "id": 10394,
-      "parent_id": 10393,
+      "id": 10388,
+      "parent_id": 10387,
       "varList": "installmentType",
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -956,12 +1145,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "32",
-      "id": 10395,
-      "parent_id": 10393,
+      "id": 10389,
+      "parent_id": 10387,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -971,12 +1163,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "1",
-      "id": 10397,
-      "parent_id": 10396,
+      "id": 10391,
+      "parent_id": 10390,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -986,12 +1181,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "2",
-      "id": 10398,
-      "parent_id": 10396,
+      "id": 10392,
+      "parent_id": 10390,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -1001,12 +1199,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10399,
-      "parent_id": 10396,
+      "id": 10393,
+      "parent_id": 10390,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -1016,12 +1217,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10400,
-      "parent_id": 10396,
+      "id": 10394,
+      "parent_id": 10390,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -1031,12 +1235,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "138",
-      "id": 10401,
-      "parent_id": 10396,
+      "id": 10395,
+      "parent_id": 10390,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1046,12 +1253,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "1",
-      "id": 10403,
-      "parent_id": 10402,
+      "id": 10397,
+      "parent_id": 10396,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1061,12 +1271,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "2",
-      "id": 10404,
-      "parent_id": 10402,
+      "id": 10398,
+      "parent_id": 10396,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1076,12 +1289,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "10",
-      "id": 10405,
-      "parent_id": 10402,
+      "id": 10399,
+      "parent_id": 10396,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1091,12 +1307,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "12",
-      "id": 10406,
-      "parent_id": 10402,
+      "id": 10400,
+      "parent_id": 10396,
       "varList": null,
       "isSystem": true,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -1106,12 +1325,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "5",
-      "id": 10475,
-      "parent_id": 10407,
+      "id": 10469,
+      "parent_id": 10401,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -1121,12 +1343,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "10",
-      "id": 10408,
-      "parent_id": 10407,
+      "id": 10402,
+      "parent_id": 10401,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -1136,12 +1361,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "11",
-      "id": 10425,
-      "parent_id": 10407,
+      "id": 10419,
+      "parent_id": 10401,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -1151,12 +1379,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "12",
-      "id": 10432,
-      "parent_id": 10407,
+      "id": 10426,
+      "parent_id": 10401,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -1166,12 +1397,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "13",
-      "id": 10447,
-      "parent_id": 10407,
+      "id": 10441,
+      "parent_id": 10401,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -1181,12 +1415,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "14",
-      "id": 10458,
-      "parent_id": 10407,
+      "id": 10452,
+      "parent_id": 10401,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1196,12 +1433,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "0",
-      "id": 10424,
-      "parent_id": 10408,
+      "id": 10418,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1211,12 +1451,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10409,
-      "parent_id": 10408,
+      "id": 10403,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1226,12 +1469,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10410,
-      "parent_id": 10408,
+      "id": 10404,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1241,12 +1487,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10411,
-      "parent_id": 10408,
+      "id": 10405,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1256,12 +1505,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "7",
-      "id": 10412,
-      "parent_id": 10408,
+      "id": 10406,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1271,12 +1523,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "9",
-      "id": 10413,
-      "parent_id": 10408,
+      "id": 10407,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1286,12 +1541,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "12",
-      "id": 10414,
-      "parent_id": 10408,
+      "id": 10408,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1301,12 +1559,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "13",
-      "id": 10415,
-      "parent_id": 10408,
+      "id": 10409,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1316,12 +1577,15 @@
       "varType": "IN",
       "varValue": "RU",
       "varNr": "16",
-      "id": 10416,
-      "parent_id": 10408,
+      "id": 10410,
+      "parent_id": 10402,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1331,12 +1595,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "18",
-      "id": 10417,
-      "parent_id": 10408,
+      "id": 10411,
+      "parent_id": 10402,
       "varList": "gender",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1346,12 +1613,15 @@
       "varType": "IN",
       "varValue": "SINGLE",
       "varNr": "20",
-      "id": 10418,
-      "parent_id": 10408,
+      "id": 10412,
+      "parent_id": 10402,
       "varList": "familyState",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1361,12 +1631,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "26",
-      "id": 10419,
-      "parent_id": 10408,
+      "id": 10413,
+      "parent_id": 10402,
       "varList": "yesNo",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1376,12 +1649,15 @@
       "varType": "IN",
       "varValue": "true",
       "varNr": "28",
-      "id": 10420,
-      "parent_id": 10408,
+      "id": 10414,
+      "parent_id": 10402,
       "varList": "yesNo",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1391,42 +1667,51 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "31",
-      "id": 10421,
-      "parent_id": 10408,
+      "id": 10415,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
       "varCode": "ph_age_end",
       "varName": "Страхователь.возраст на дату окончания договора",
       "varPath": "policyHolder.person.ageAtEndDate",
-      "varType": "IN",
+      "varType": "VAR",
       "varValue": "",
       "varNr": "141",
-      "id": 10422,
-      "parent_id": 10408,
+      "id": 10416,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
       "varCode": "ph_age_issue",
       "varName": "Страхователь.возраст на дату выпуска договора",
       "varPath": "policyHolder.person.ageAtIssueDate",
-      "varType": "IN",
+      "varType": "VAR",
       "varValue": "",
       "varNr": "142",
-      "id": 10423,
-      "parent_id": 10408,
+      "id": 10417,
+      "parent_id": 10402,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -1436,12 +1721,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "10",
-      "id": 10428,
-      "parent_id": 10425,
+      "id": 10422,
+      "parent_id": 10419,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1451,12 +1739,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "49",
-      "id": 10426,
-      "parent_id": 10425,
+      "id": 10420,
+      "parent_id": 10419,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": "@phone_ru",
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1466,12 +1757,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "52",
-      "id": 10427,
-      "parent_id": 10425,
+      "id": 10421,
+      "parent_id": 10419,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1481,12 +1775,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10429,
-      "parent_id": 10428,
+      "id": 10423,
+      "parent_id": 10422,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1496,12 +1793,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10430,
-      "parent_id": 10428,
+      "id": 10424,
+      "parent_id": 10422,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1511,12 +1811,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10431,
-      "parent_id": 10428,
+      "id": 10425,
+      "parent_id": 10422,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1526,12 +1829,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "35",
-      "id": 10433,
-      "parent_id": 10432,
+      "id": 10427,
+      "parent_id": 10426,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1541,12 +1847,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "36",
-      "id": 10434,
-      "parent_id": 10432,
+      "id": 10428,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1556,12 +1865,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "37",
-      "id": 10435,
-      "parent_id": 10432,
+      "id": 10429,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1571,12 +1883,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "38",
-      "id": 10436,
-      "parent_id": 10432,
+      "id": 10430,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1586,12 +1901,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "39",
-      "id": 10437,
-      "parent_id": 10432,
+      "id": 10431,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1601,12 +1919,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "40",
-      "id": 10438,
-      "parent_id": 10432,
+      "id": 10432,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1616,12 +1937,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "41",
-      "id": 10439,
-      "parent_id": 10432,
+      "id": 10433,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1631,12 +1955,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "42",
-      "id": 10440,
-      "parent_id": 10432,
+      "id": 10434,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1646,12 +1973,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "43",
-      "id": 10441,
-      "parent_id": 10432,
+      "id": 10435,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1661,12 +1991,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "44",
-      "id": 10442,
-      "parent_id": 10432,
+      "id": 10436,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1676,12 +2009,15 @@
       "varType": "IN",
       "varValue": "true",
       "varNr": "45",
-      "id": 10443,
-      "parent_id": 10432,
+      "id": 10437,
+      "parent_id": 10426,
       "varList": "yesNo",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1691,12 +2027,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "46",
-      "id": 10444,
-      "parent_id": 10432,
+      "id": 10438,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1706,12 +2045,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "47",
-      "id": 10445,
-      "parent_id": 10432,
+      "id": 10439,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1721,12 +2063,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "48",
-      "id": 10446,
-      "parent_id": 10432,
+      "id": 10440,
+      "parent_id": 10426,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1736,12 +2081,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "0",
-      "id": 10457,
-      "parent_id": 10447,
+      "id": 10451,
+      "parent_id": 10441,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1751,12 +2099,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "55",
-      "id": 10448,
-      "parent_id": 10447,
+      "id": 10442,
+      "parent_id": 10441,
       "varList": "identifierType",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1766,12 +2117,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "57",
-      "id": 10449,
-      "parent_id": 10447,
+      "id": 10443,
+      "parent_id": 10441,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1781,12 +2135,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "60",
-      "id": 10450,
-      "parent_id": 10447,
+      "id": 10444,
+      "parent_id": 10441,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1796,12 +2153,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "61",
-      "id": 10451,
-      "parent_id": 10447,
+      "id": 10445,
+      "parent_id": 10441,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1811,12 +2171,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "64",
-      "id": 10452,
-      "parent_id": 10447,
+      "id": 10446,
+      "parent_id": 10441,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1826,12 +2189,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "65",
-      "id": 10453,
-      "parent_id": 10447,
+      "id": 10447,
+      "parent_id": 10441,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1841,12 +2207,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "67",
-      "id": 10454,
-      "parent_id": 10447,
+      "id": 10448,
+      "parent_id": 10441,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1856,12 +2225,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "70",
-      "id": 10455,
-      "parent_id": 10447,
+      "id": 10449,
+      "parent_id": 10441,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1871,12 +2243,15 @@
       "varType": "IN",
       "varValue": "RU",
       "varNr": "72",
-      "id": 10456,
-      "parent_id": 10447,
+      "id": 10450,
+      "parent_id": 10441,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1886,12 +2261,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "0",
-      "id": 10474,
-      "parent_id": 10458,
+      "id": 10468,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1901,12 +2279,15 @@
       "varType": "IN",
       "varValue": "REGISTRATION",
       "varNr": "74",
-      "id": 10459,
-      "parent_id": 10458,
+      "id": 10453,
+      "parent_id": 10452,
       "varList": "addressType",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1916,12 +2297,15 @@
       "varType": "IN",
       "varValue": "RU",
       "varNr": "76",
-      "id": 10460,
-      "parent_id": 10458,
+      "id": 10454,
+      "parent_id": 10452,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1931,12 +2315,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "77",
-      "id": 10461,
-      "parent_id": 10458,
+      "id": 10455,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1946,12 +2333,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "79",
-      "id": 10462,
-      "parent_id": 10458,
+      "id": 10456,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1961,12 +2351,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "81",
-      "id": 10463,
-      "parent_id": 10458,
+      "id": 10457,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1976,12 +2369,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "83",
-      "id": 10464,
-      "parent_id": 10458,
+      "id": 10458,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -1991,12 +2387,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "86",
-      "id": 10465,
-      "parent_id": 10458,
+      "id": 10459,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2006,12 +2405,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "87",
-      "id": 10466,
-      "parent_id": 10458,
+      "id": 10460,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2021,12 +2423,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "89",
-      "id": 10467,
-      "parent_id": 10458,
+      "id": 10461,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2036,12 +2441,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "92",
-      "id": 10468,
-      "parent_id": 10458,
+      "id": 10462,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2051,12 +2459,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "93",
-      "id": 10469,
-      "parent_id": 10458,
+      "id": 10463,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2066,12 +2477,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "95",
-      "id": 10470,
-      "parent_id": 10458,
+      "id": 10464,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2081,12 +2495,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "98",
-      "id": 10471,
-      "parent_id": 10458,
+      "id": 10465,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2096,12 +2513,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "99",
-      "id": 10472,
-      "parent_id": 10458,
+      "id": 10466,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2111,12 +2531,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "101",
-      "id": 10473,
-      "parent_id": 10458,
+      "id": 10467,
+      "parent_id": 10452,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2126,12 +2549,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10476,
-      "parent_id": 10475,
+      "id": 10470,
+      "parent_id": 10469,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2141,12 +2567,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10477,
-      "parent_id": 10475,
+      "id": 10471,
+      "parent_id": 10469,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2156,12 +2585,15 @@
       "varType": "IN",
       "varValue": "0",
       "varNr": "1",
-      "id": 10479,
-      "parent_id": 10478,
+      "id": 10473,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2171,12 +2603,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10658,
-      "parent_id": 10478,
+      "id": 10646,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2186,12 +2621,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10659,
-      "parent_id": 10478,
+      "id": 10647,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -2201,12 +2639,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10660,
-      "parent_id": 10478,
+      "id": 10648,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -2216,12 +2657,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10661,
-      "parent_id": 10478,
+      "id": 10649,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2231,12 +2675,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "6",
-      "id": 10662,
-      "parent_id": 10478,
+      "id": 10650,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -2246,12 +2693,15 @@
       "varType": "IN",
       "varValue": "100000",
       "varNr": "10",
-      "id": 10480,
-      "parent_id": 10478,
+      "id": 10474,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2261,12 +2711,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "15",
-      "id": 10665,
-      "parent_id": 10478,
+      "id": 10653,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2276,12 +2729,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "20",
-      "id": 10481,
-      "parent_id": 10478,
+      "id": 10475,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2291,12 +2747,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "21",
-      "id": 10498,
-      "parent_id": 10478,
+      "id": 10492,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2306,12 +2765,267 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "22",
-      "id": 10505,
-      "parent_id": 10478,
+      "id": 10499,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_country",
+      "varName": "Застрахованный.код страны регистрации",
+      "varPath": "insuredObjects[0].organization.country",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "35",
+      "id": null,
+      "parent_id": 10499,
+      "varList": "country2",
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_inn",
+      "varName": "Застрахованный.инн юр.лица",
+      "varPath": "insuredObjects[0].organization.inn",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "36",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "7707083893"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_fullName",
+      "varName": "Застрахованный.полное наименование юр.лица",
+      "varPath": "insuredObjects[0].organization.fullName",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "37",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "ООО «Пример»"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_fullNameEn",
+      "varName": "Застрахованный.полное наименование  юр.лица англ",
+      "varPath": "insuredObjects[0].organization.fullNameEn",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "38",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "Example LLC"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_shortName",
+      "varName": "Застрахованный.краткое наименование юр.лица",
+      "varPath": "insuredObjects[0].organization.shortName",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "39",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "ООО «Пример»"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_legalForm",
+      "varName": "Застрахованный.организационно-правовая форма",
+      "varPath": "insuredObjects[0].organization.legalForm",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "40",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "ООО"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_kpp",
+      "varName": "Застрахованный.кпп",
+      "varPath": "insuredObjects[0].organization.kpp",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "41",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "773601001"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_ogrn",
+      "varName": "Застрахованный.огрн",
+      "varPath": "insuredObjects[0].organization.ogrn",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "42",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "1027700132195"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_okpo",
+      "varName": "Застрахованный.окпо",
+      "varPath": "insuredObjects[0].organization.okpo",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "43",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "12345678"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_bic",
+      "varName": "Застрахованный.бик",
+      "varPath": "insuredObjects[0].organization.bic",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "44",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "044525225"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_isResident",
+      "varName": "Застрахованный.резидент рф юр.лица",
+      "varPath": "insuredObjects[0].organization.isResident",
+      "varType": "IN",
+      "varValue": "true",
+      "varNr": "45",
+      "id": null,
+      "parent_id": 10499,
+      "varList": "yesNo",
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_group",
+      "varName": "Застрахованный.gруппа страхователя юл",
+      "varPath": "insuredObjects[0].organization.group",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "46",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "1"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_ext_id",
+      "varName": "Застрахованный.внешний id (юрик)",
+      "varPath": "insuredObjects[0].organization.externalId",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "47",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "EXT-1"
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_org_nciCode",
+      "varName": "Застрахованный.нси код",
+      "varPath": "insuredObjects[0].organization.nciCode",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "48",
+      "id": null,
+      "parent_id": 10499,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "0001"
     },
     {
       "varDataType": "OBJECT",
@@ -2321,12 +3035,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "23",
-      "id": 10506,
-      "parent_id": 10478,
+      "id": 10500,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2336,12 +3053,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "24",
-      "id": 10517,
-      "parent_id": 10478,
+      "id": 10511,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2351,12 +3071,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "25",
-      "id": 10534,
-      "parent_id": 10478,
+      "id": 10528,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2366,12 +3089,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "26",
-      "id": 10546,
-      "parent_id": 10478,
+      "id": 10540,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2381,27 +3107,33 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "27",
-      "id": 10565,
-      "parent_id": 10478,
+      "id": 10559,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
-      "varCode": "io_attributes",
+      "varCode": "io_attr",
       "varName": "Доп. атрибуты",
       "varPath": "insuredObjects[0].attributes",
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "28",
-      "id": 10581,
-      "parent_id": 10478,
+      "id": 10575,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": true,
-      "isDeleted": false,
-      "defaultState": "ENABLED"
+      "isDeleted": true,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2411,12 +3143,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "30",
-      "id": 10588,
-      "parent_id": 10478,
+      "id": 10576,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2426,12 +3161,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "31",
-      "id": 10608,
-      "parent_id": 10478,
+      "id": 10596,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2441,12 +3179,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "131",
-      "id": 10615,
-      "parent_id": 10478,
+      "id": 10603,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2456,12 +3197,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "132",
-      "id": 10628,
-      "parent_id": 10478,
+      "id": 10616,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -2471,12 +3215,15 @@
       "varType": "VAR",
       "varValue": "",
       "varNr": "134",
-      "id": 10657,
-      "parent_id": 10478,
+      "id": 10645,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": true,
       "isDeleted": true,
-      "defaultState": "DISABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2486,12 +3233,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "160",
-      "id": 10675,
-      "parent_id": 10478,
+      "id": 10663,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2501,12 +3251,33 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "180",
-      "id": 10682,
-      "parent_id": 10478,
+      "id": 10670,
+      "parent_id": 10472,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "NUMBER",
+      "varCode": "io_insureds_size",
+      "varName": "Количество застрахованных",
+      "varPath": "insuredObjects[0].subjects[?(@.roles[*].role == 'IO')].size()",
+      "varType": "VAR",
+      "varValue": "",
+      "varNr": "10",
+      "id": null,
+      "parent_id": 10670,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": "1"
     },
     {
       "varDataType": "STRING",
@@ -2516,12 +3287,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "0",
-      "id": 10497,
-      "parent_id": 10481,
+      "id": 10491,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2531,12 +3305,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10482,
-      "parent_id": 10481,
+      "id": 10476,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2546,12 +3323,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10483,
-      "parent_id": 10481,
+      "id": 10477,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2561,12 +3341,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10484,
-      "parent_id": 10481,
+      "id": 10478,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2576,12 +3359,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "8",
-      "id": 10485,
-      "parent_id": 10481,
+      "id": 10479,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2591,12 +3377,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "10",
-      "id": 10486,
-      "parent_id": 10481,
+      "id": 10480,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2606,12 +3395,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "11",
-      "id": 10487,
-      "parent_id": 10481,
+      "id": 10481,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2621,12 +3413,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "14",
-      "id": 10488,
-      "parent_id": 10481,
+      "id": 10482,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2636,12 +3431,15 @@
       "varType": "IN",
       "varValue": "RU",
       "varNr": "15",
-      "id": 10489,
-      "parent_id": 10481,
+      "id": 10483,
+      "parent_id": 10475,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2651,12 +3449,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "17",
-      "id": 10490,
-      "parent_id": 10481,
+      "id": 10484,
+      "parent_id": 10475,
       "varList": "gender",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2666,12 +3467,15 @@
       "varType": "IN",
       "varValue": "SINGLE",
       "varNr": "21",
-      "id": 10491,
-      "parent_id": 10481,
+      "id": 10485,
+      "parent_id": 10475,
       "varList": "familyState",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2681,12 +3485,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "25",
-      "id": 10492,
-      "parent_id": 10481,
+      "id": 10486,
+      "parent_id": 10475,
       "varList": "yesNo",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2696,12 +3503,15 @@
       "varType": "IN",
       "varValue": "true",
       "varNr": "27",
-      "id": 10493,
-      "parent_id": 10481,
+      "id": 10487,
+      "parent_id": 10475,
       "varList": "yesNo",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2711,42 +3521,51 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "33",
-      "id": 10494,
-      "parent_id": 10481,
+      "id": 10488,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
       "varCode": "io_age_issue",
       "varName": "Возраст застрахованного на дату выпуска полиса",
       "varPath": "insuredObjects[0].person.ageAtIssueDate",
-      "varType": "IN",
+      "varType": "VAR",
       "varValue": "",
       "varNr": "139",
-      "id": 10495,
-      "parent_id": 10481,
+      "id": 10489,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
       "varCode": "io_age_end",
       "varName": "Возраст застрахованного на дату окончания полиса",
       "varPath": "insuredObjects[0].person.ageAtEndDate",
-      "varType": "IN",
+      "varType": "VAR",
       "varValue": "",
       "varNr": "140",
-      "id": 10496,
-      "parent_id": 10481,
+      "id": 10490,
+      "parent_id": 10475,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -2756,12 +3575,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "10",
-      "id": 10501,
-      "parent_id": 10498,
+      "id": 10495,
+      "parent_id": 10492,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2771,12 +3593,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "50",
-      "id": 10499,
-      "parent_id": 10498,
+      "id": 10493,
+      "parent_id": 10492,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2786,12 +3611,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "51",
-      "id": 10500,
-      "parent_id": 10498,
+      "id": 10494,
+      "parent_id": 10492,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2801,12 +3629,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10502,
-      "parent_id": 10501,
+      "id": 10496,
+      "parent_id": 10495,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2816,12 +3647,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10503,
-      "parent_id": 10501,
+      "id": 10497,
+      "parent_id": 10495,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2831,12 +3665,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10504,
-      "parent_id": 10501,
+      "id": 10498,
+      "parent_id": 10495,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2846,12 +3683,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "0",
-      "id": 10516,
-      "parent_id": 10506,
+      "id": 10510,
+      "parent_id": 10500,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2861,12 +3701,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "55",
-      "id": 10507,
-      "parent_id": 10506,
+      "id": 10501,
+      "parent_id": 10500,
       "varList": "identifierType",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2876,12 +3719,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "57",
-      "id": 10508,
-      "parent_id": 10506,
+      "id": 10502,
+      "parent_id": 10500,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2891,12 +3737,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "60",
-      "id": 10509,
-      "parent_id": 10506,
+      "id": 10503,
+      "parent_id": 10500,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2906,12 +3755,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "61",
-      "id": 10510,
-      "parent_id": 10506,
+      "id": 10504,
+      "parent_id": 10500,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2921,12 +3773,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "64",
-      "id": 10511,
-      "parent_id": 10506,
+      "id": 10505,
+      "parent_id": 10500,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2936,12 +3791,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "65",
-      "id": 10512,
-      "parent_id": 10506,
+      "id": 10506,
+      "parent_id": 10500,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2951,12 +3809,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "67",
-      "id": 10513,
-      "parent_id": 10506,
+      "id": 10507,
+      "parent_id": 10500,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2966,12 +3827,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "70",
-      "id": 10514,
-      "parent_id": 10506,
+      "id": 10508,
+      "parent_id": 10500,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2981,12 +3845,15 @@
       "varType": "IN",
       "varValue": "RU",
       "varNr": "72",
-      "id": 10515,
-      "parent_id": 10506,
+      "id": 10509,
+      "parent_id": 10500,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -2996,12 +3863,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "0",
-      "id": 10533,
-      "parent_id": 10517,
+      "id": 10527,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3011,12 +3881,15 @@
       "varType": "IN",
       "varValue": "REGISTRATION",
       "varNr": "73",
-      "id": 10518,
-      "parent_id": 10517,
+      "id": 10512,
+      "parent_id": 10511,
       "varList": "addressType",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3026,12 +3899,15 @@
       "varType": "IN",
       "varValue": "RU",
       "varNr": "75",
-      "id": 10519,
-      "parent_id": 10517,
+      "id": 10513,
+      "parent_id": 10511,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3041,12 +3917,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "78",
-      "id": 10520,
-      "parent_id": 10517,
+      "id": 10514,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3056,12 +3935,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "80",
-      "id": 10521,
-      "parent_id": 10517,
+      "id": 10515,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3071,12 +3953,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "82",
-      "id": 10522,
-      "parent_id": 10517,
+      "id": 10516,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3086,12 +3971,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "84",
-      "id": 10523,
-      "parent_id": 10517,
+      "id": 10517,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3101,12 +3989,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "85",
-      "id": 10524,
-      "parent_id": 10517,
+      "id": 10518,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3116,12 +4007,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "88",
-      "id": 10525,
-      "parent_id": 10517,
+      "id": 10519,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3131,12 +4025,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "90",
-      "id": 10526,
-      "parent_id": 10517,
+      "id": 10520,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3146,12 +4043,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "91",
-      "id": 10527,
-      "parent_id": 10517,
+      "id": 10521,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3161,12 +4061,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "94",
-      "id": 10528,
-      "parent_id": 10517,
+      "id": 10522,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3176,12 +4079,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "96",
-      "id": 10529,
-      "parent_id": 10517,
+      "id": 10523,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3191,12 +4097,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "97",
-      "id": 10530,
-      "parent_id": 10517,
+      "id": 10524,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3206,12 +4115,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "100",
-      "id": 10531,
-      "parent_id": 10517,
+      "id": 10525,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3221,12 +4133,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "102",
-      "id": 10532,
-      "parent_id": 10517,
+      "id": 10526,
+      "parent_id": 10511,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3236,12 +4151,15 @@
       "varType": "IN",
       "varValue": "Телефон",
       "varNr": "103",
-      "id": 10535,
-      "parent_id": 10534,
+      "id": 10529,
+      "parent_id": 10528,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3251,12 +4169,15 @@
       "varType": "IN",
       "varValue": "PHONE",
       "varNr": "106",
-      "id": 10536,
-      "parent_id": 10534,
+      "id": 10530,
+      "parent_id": 10528,
       "varList": "deviceType",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3266,12 +4187,15 @@
       "varType": "IN",
       "varValue": "Samsung",
       "varNr": "108",
-      "id": 10537,
-      "parent_id": 10534,
+      "id": 10531,
+      "parent_id": 10528,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3281,12 +4205,15 @@
       "varType": "IN",
       "varValue": "Galaxy S21",
       "varNr": "110",
-      "id": 10538,
-      "parent_id": 10534,
+      "id": 10532,
+      "parent_id": 10528,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3296,12 +4223,15 @@
       "varType": "IN",
       "varValue": "1234567890",
       "varNr": "112",
-      "id": 10539,
-      "parent_id": 10534,
+      "id": 10533,
+      "parent_id": 10528,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3311,12 +4241,15 @@
       "varType": "IN",
       "varValue": "1234567890",
       "varNr": "114",
-      "id": 10540,
-      "parent_id": 10534,
+      "id": 10534,
+      "parent_id": 10528,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3326,12 +4259,15 @@
       "varType": "IN",
       "varValue": "1234567890",
       "varNr": "115",
-      "id": 10541,
-      "parent_id": 10534,
+      "id": 10535,
+      "parent_id": 10528,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3341,12 +4277,15 @@
       "varType": "IN",
       "varValue": "10",
       "varNr": "116",
-      "id": 10542,
-      "parent_id": 10534,
+      "id": 10536,
+      "parent_id": 10528,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3356,12 +4295,15 @@
       "varType": "IN",
       "varValue": "Android",
       "varNr": "117",
-      "id": 10543,
-      "parent_id": 10534,
+      "id": 10537,
+      "parent_id": 10528,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3371,12 +4313,15 @@
       "varType": "IN",
       "varValue": "RU",
       "varNr": "118",
-      "id": 10544,
-      "parent_id": 10534,
+      "id": 10538,
+      "parent_id": 10528,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3386,12 +4331,15 @@
       "varType": "IN",
       "varValue": "10000",
       "varNr": "119",
-      "id": 10545,
-      "parent_id": 10534,
+      "id": 10539,
+      "parent_id": 10528,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3401,12 +4349,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "104",
-      "id": 10547,
-      "parent_id": 10546,
+      "id": 10541,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3416,12 +4367,15 @@
       "varType": "IN",
       "varValue": "77:07:0018002:2590",
       "varNr": "120",
-      "id": 10548,
-      "parent_id": 10546,
+      "id": 10542,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3431,12 +4385,15 @@
       "varType": "IN",
       "varValue": "Каменные, кирпичные",
       "varNr": "121",
-      "id": 10549,
-      "parent_id": 10546,
+      "id": 10543,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3446,12 +4403,15 @@
       "varType": "IN",
       "varValue": "Каменные, кирпичные",
       "varNr": "122",
-      "id": 10550,
-      "parent_id": 10546,
+      "id": 10544,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3461,12 +4421,15 @@
       "varType": "IN",
       "varValue": "Смешанные",
       "varNr": "123",
-      "id": 10551,
-      "parent_id": 10546,
+      "id": 10545,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3476,12 +4439,15 @@
       "varType": "IN",
       "varValue": "Смешанные",
       "varNr": "124",
-      "id": 10552,
-      "parent_id": 10546,
+      "id": 10546,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3491,12 +4457,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "125",
-      "id": 10553,
-      "parent_id": 10546,
+      "id": 10547,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3506,12 +4475,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "126",
-      "id": 10554,
-      "parent_id": 10546,
+      "id": 10548,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3521,12 +4493,15 @@
       "varType": "IN",
       "varValue": "0",
       "varNr": "127",
-      "id": 10555,
-      "parent_id": 10546,
+      "id": 10549,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3536,12 +4511,15 @@
       "varType": "IN",
       "varValue": "0",
       "varNr": "128",
-      "id": 10556,
-      "parent_id": 10546,
+      "id": 10550,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3551,12 +4529,15 @@
       "varType": "IN",
       "varValue": "0",
       "varNr": "129",
-      "id": 10557,
-      "parent_id": 10546,
+      "id": 10551,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3566,12 +4547,15 @@
       "varType": "IN",
       "varValue": "0",
       "varNr": "130",
-      "id": 10558,
-      "parent_id": 10546,
+      "id": 10552,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3581,12 +4565,15 @@
       "varType": "IN",
       "varValue": "0",
       "varNr": "131",
-      "id": 10559,
-      "parent_id": 10546,
+      "id": 10553,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3596,12 +4583,15 @@
       "varType": "IN",
       "varValue": "В многоквартирном доме",
       "varNr": "132",
-      "id": 10560,
-      "parent_id": 10546,
+      "id": 10554,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3611,12 +4601,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "133",
-      "id": 10561,
-      "parent_id": 10546,
+      "id": 10555,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3626,12 +4619,15 @@
       "varType": "IN",
       "varValue": "0",
       "varNr": "134",
-      "id": 10562,
-      "parent_id": 10546,
+      "id": 10556,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3641,12 +4637,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "135",
-      "id": 10563,
-      "parent_id": 10546,
+      "id": 10557,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3656,12 +4655,15 @@
       "varType": "IN",
       "varValue": "0",
       "varNr": "136",
-      "id": 10564,
-      "parent_id": 10546,
+      "id": 10558,
+      "parent_id": 10540,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3671,12 +4673,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "53",
-      "id": 10566,
-      "parent_id": 10565,
+      "id": 10560,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -3686,12 +4691,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "56",
-      "id": 10567,
-      "parent_id": 10565,
+      "id": 10561,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3701,12 +4709,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "105",
-      "id": 10568,
-      "parent_id": 10565,
+      "id": 10562,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3716,12 +4727,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "107",
-      "id": 10569,
-      "parent_id": 10565,
+      "id": 10563,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3731,12 +4745,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "108",
-      "id": 10580,
-      "parent_id": 10565,
+      "id": 10574,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3746,12 +4763,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "109",
-      "id": 10570,
-      "parent_id": 10565,
+      "id": 10564,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3761,12 +4781,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "111",
-      "id": 10571,
-      "parent_id": 10565,
+      "id": 10565,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3776,12 +4799,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "113",
-      "id": 10572,
-      "parent_id": 10565,
+      "id": 10566,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3791,12 +4817,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "201",
-      "id": 10573,
-      "parent_id": 10565,
+      "id": 10567,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3806,12 +4835,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "202",
-      "id": 10574,
-      "parent_id": 10565,
+      "id": 10568,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3821,12 +4853,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "203",
-      "id": 10575,
-      "parent_id": 10565,
+      "id": 10569,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3836,12 +4871,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "204",
-      "id": 10576,
-      "parent_id": 10565,
+      "id": 10570,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3851,12 +4889,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "205",
-      "id": 10577,
-      "parent_id": 10565,
+      "id": 10571,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3866,12 +4907,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "206",
-      "id": 10578,
-      "parent_id": 10565,
+      "id": 10572,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3881,102 +4925,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "207",
-      "id": 10579,
-      "parent_id": 10565,
+      "id": 10573,
+      "parent_id": 10559,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "rf_sport1",
-      "varName": "Доп.риск спорт #1",
-      "varPath": "insuredObjects[0].attributes.sport1",
-      "varType": "IN",
-      "varValue": "",
-      "varNr": "145",
-      "id": 10582,
-      "parent_id": 10581,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": "ENABLED"
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "rf_sport2",
-      "varName": "Доп.риск спорт #2",
-      "varPath": "insuredObjects[0].attributes.sport2",
-      "varType": "IN",
-      "varValue": "",
-      "varNr": "146",
-      "id": 10583,
-      "parent_id": 10581,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": "ENABLED"
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "rf_sport3",
-      "varName": "Доп.риск спорт #3",
-      "varPath": "insuredObjects[0].attributes.sport3",
-      "varType": "IN",
-      "varValue": "",
-      "varNr": "147",
-      "id": 10584,
-      "parent_id": 10581,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": "ENABLED"
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "rf_sport4",
-      "varName": "Доп.риск спорт #4",
-      "varPath": "insuredObjects[0].attributes.sport4",
-      "varType": "IN",
-      "varValue": "",
-      "varNr": "148",
-      "id": 10585,
-      "parent_id": 10581,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": "ENABLED"
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "rf_sport5",
-      "varName": "Доп.риск спорт #5",
-      "varPath": "insuredObjects[0].attributes.sport5",
-      "varType": "IN",
-      "varValue": "",
-      "varNr": "149",
-      "id": 10586,
-      "parent_id": 10581,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": "ENABLED"
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "rf_profSport",
-      "varName": "Профессиональный спорт",
-      "varPath": "insuredObjects[0].riskFactors.profSport",
-      "varType": "IN",
-      "varValue": "",
-      "varNr": "150",
-      "id": 10587,
-      "parent_id": 10581,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -3986,12 +4943,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10589,
-      "parent_id": 10588,
+      "id": 10577,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4001,12 +4961,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10590,
-      "parent_id": 10588,
+      "id": 10578,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4016,12 +4979,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10591,
-      "parent_id": 10588,
+      "id": 10579,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4031,12 +4997,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10592,
-      "parent_id": 10588,
+      "id": 10580,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -4046,12 +5015,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10593,
-      "parent_id": 10588,
+      "id": 10581,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -4061,12 +5033,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10594,
-      "parent_id": 10588,
+      "id": 10582,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4076,12 +5051,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "7",
-      "id": 10595,
-      "parent_id": 10588,
+      "id": 10583,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4091,12 +5069,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "8",
-      "id": 10596,
-      "parent_id": 10588,
+      "id": 10584,
+      "parent_id": 10576,
       "varList": "yesNo",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4106,12 +5087,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "9",
-      "id": 10597,
-      "parent_id": 10588,
+      "id": 10585,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4121,12 +5105,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "10",
-      "id": 10598,
-      "parent_id": 10588,
+      "id": 10586,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -4136,12 +5123,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "20",
-      "id": 10599,
-      "parent_id": 10588,
+      "id": 10587,
+      "parent_id": 10576,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4151,12 +5141,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10600,
-      "parent_id": 10599,
+      "id": 10588,
+      "parent_id": 10587,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4166,12 +5159,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10601,
-      "parent_id": 10599,
+      "id": 10589,
+      "parent_id": 10587,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -4181,12 +5177,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10602,
-      "parent_id": 10599,
+      "id": 10590,
+      "parent_id": 10587,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4196,12 +5195,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10603,
-      "parent_id": 10599,
+      "id": 10591,
+      "parent_id": 10587,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -4211,12 +5213,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10604,
-      "parent_id": 10599,
+      "id": 10592,
+      "parent_id": 10587,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -4226,12 +5231,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10605,
-      "parent_id": 10599,
+      "id": 10593,
+      "parent_id": 10587,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4241,12 +5249,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "7",
-      "id": 10606,
-      "parent_id": 10599,
+      "id": 10594,
+      "parent_id": 10587,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4256,12 +5267,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "8",
-      "id": 10607,
-      "parent_id": 10599,
+      "id": 10595,
+      "parent_id": 10587,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4271,12 +5285,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10609,
-      "parent_id": 10608,
+      "id": 10597,
+      "parent_id": 10596,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4286,12 +5303,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10610,
-      "parent_id": 10608,
+      "id": 10598,
+      "parent_id": 10596,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4301,12 +5321,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10611,
-      "parent_id": 10608,
+      "id": 10599,
+      "parent_id": 10596,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4316,12 +5339,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10612,
-      "parent_id": 10608,
+      "id": 10600,
+      "parent_id": 10596,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4331,12 +5357,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10613,
-      "parent_id": 10608,
+      "id": 10601,
+      "parent_id": 10596,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4346,12 +5375,15 @@
       "varType": "IN",
       "varValue": "RU",
       "varNr": "6",
-      "id": 10614,
-      "parent_id": 10608,
+      "id": 10602,
+      "parent_id": 10596,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4361,12 +5393,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10616,
-      "parent_id": 10615,
+      "id": 10604,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4376,12 +5411,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10617,
-      "parent_id": 10615,
+      "id": 10605,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4391,12 +5429,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10618,
-      "parent_id": 10615,
+      "id": 10606,
+      "parent_id": 10603,
       "varList": "cargoCategory",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4406,12 +5447,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10619,
-      "parent_id": 10615,
+      "id": 10607,
+      "parent_id": 10603,
       "varList": "cargoCondition",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4421,12 +5465,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10620,
-      "parent_id": 10615,
+      "id": 10608,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4436,12 +5483,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10621,
-      "parent_id": 10615,
+      "id": 10609,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4451,12 +5501,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "7",
-      "id": 10622,
-      "parent_id": 10615,
+      "id": 10610,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4466,12 +5519,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "8",
-      "id": 10623,
-      "parent_id": 10615,
+      "id": 10611,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4481,12 +5537,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "9",
-      "id": 10624,
-      "parent_id": 10615,
+      "id": 10612,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4496,12 +5555,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "10",
-      "id": 10625,
-      "parent_id": 10615,
+      "id": 10613,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4511,12 +5573,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "11",
-      "id": 10626,
-      "parent_id": 10615,
+      "id": 10614,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4526,12 +5591,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "12",
-      "id": 10627,
-      "parent_id": 10615,
+      "id": 10615,
+      "parent_id": 10603,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -4541,12 +5609,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "141",
-      "id": 10629,
-      "parent_id": 10628,
+      "id": 10617,
+      "parent_id": 10616,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -4556,12 +5627,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "142",
-      "id": 10648,
-      "parent_id": 10628,
+      "id": 10636,
+      "parent_id": 10616,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -4571,12 +5645,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "143",
-      "id": 10651,
-      "parent_id": 10628,
+      "id": 10639,
+      "parent_id": 10616,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -4586,12 +5663,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "144",
-      "id": 10654,
-      "parent_id": 10628,
+      "id": 10642,
+      "parent_id": 10616,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4601,12 +5681,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10630,
-      "parent_id": 10629,
+      "id": 10618,
+      "parent_id": 10617,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4616,12 +5699,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10631,
-      "parent_id": 10629,
+      "id": 10619,
+      "parent_id": 10617,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4631,12 +5717,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10632,
-      "parent_id": 10629,
+      "id": 10620,
+      "parent_id": 10617,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4646,12 +5735,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10633,
-      "parent_id": 10629,
+      "id": 10621,
+      "parent_id": 10617,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -4661,12 +5753,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "5",
-      "id": 10637,
-      "parent_id": 10629,
+      "id": 10625,
+      "parent_id": 10617,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -4676,12 +5771,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "6",
-      "id": 10638,
-      "parent_id": 10629,
+      "id": 10626,
+      "parent_id": 10617,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4691,12 +5789,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10634,
-      "parent_id": 10633,
+      "id": 10622,
+      "parent_id": 10621,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4706,12 +5807,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10635,
-      "parent_id": 10633,
+      "id": 10623,
+      "parent_id": 10621,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4721,12 +5825,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "10",
-      "id": 10636,
-      "parent_id": 10633,
+      "id": 10624,
+      "parent_id": 10621,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4736,12 +5843,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10639,
-      "parent_id": 10638,
+      "id": 10627,
+      "parent_id": 10626,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4751,12 +5861,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10640,
-      "parent_id": 10638,
+      "id": 10628,
+      "parent_id": 10626,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4766,12 +5879,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10641,
-      "parent_id": 10638,
+      "id": 10629,
+      "parent_id": 10626,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4781,12 +5897,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10642,
-      "parent_id": 10638,
+      "id": 10630,
+      "parent_id": 10626,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4796,12 +5915,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10643,
-      "parent_id": 10638,
+      "id": 10631,
+      "parent_id": 10626,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4811,12 +5933,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10644,
-      "parent_id": 10638,
+      "id": 10632,
+      "parent_id": 10626,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4826,12 +5951,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "7",
-      "id": 10645,
-      "parent_id": 10638,
+      "id": 10633,
+      "parent_id": 10626,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4841,12 +5969,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "8",
-      "id": 10646,
-      "parent_id": 10638,
+      "id": 10634,
+      "parent_id": 10626,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4856,12 +5987,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "9",
-      "id": 10647,
-      "parent_id": 10638,
+      "id": 10635,
+      "parent_id": 10626,
       "varList": "country2",
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4871,12 +6005,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10649,
-      "parent_id": 10648,
+      "id": 10637,
+      "parent_id": 10636,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4886,12 +6023,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10650,
-      "parent_id": 10648,
+      "id": 10638,
+      "parent_id": 10636,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4901,12 +6041,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10652,
-      "parent_id": 10651,
+      "id": 10640,
+      "parent_id": 10639,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4916,12 +6059,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10653,
-      "parent_id": 10651,
+      "id": 10641,
+      "parent_id": 10639,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4931,12 +6077,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10655,
-      "parent_id": 10654,
+      "id": 10643,
+      "parent_id": 10642,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4946,12 +6095,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10656,
-      "parent_id": 10654,
+      "id": 10644,
+      "parent_id": 10642,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4961,12 +6113,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10663,
-      "parent_id": 10662,
+      "id": 10651,
+      "parent_id": 10650,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4976,12 +6131,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10664,
-      "parent_id": 10662,
+      "id": 10652,
+      "parent_id": 10650,
       "varList": null,
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -4991,12 +6149,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10666,
-      "parent_id": 10665,
+      "id": 10654,
+      "parent_id": 10653,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5006,12 +6167,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10667,
-      "parent_id": 10665,
+      "id": 10655,
+      "parent_id": 10653,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5021,12 +6185,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10668,
-      "parent_id": 10665,
+      "id": 10656,
+      "parent_id": 10653,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5036,12 +6203,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10669,
-      "parent_id": 10665,
+      "id": 10657,
+      "parent_id": 10653,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5051,12 +6221,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10670,
-      "parent_id": 10665,
+      "id": 10658,
+      "parent_id": 10653,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -5066,12 +6239,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10671,
-      "parent_id": 10665,
+      "id": 10659,
+      "parent_id": 10653,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -5081,12 +6257,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "7",
-      "id": 10672,
-      "parent_id": 10665,
+      "id": 10660,
+      "parent_id": 10653,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -5096,12 +6275,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "8",
-      "id": 10673,
-      "parent_id": 10665,
+      "id": 10661,
+      "parent_id": 10653,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5111,12 +6293,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "9",
-      "id": 10674,
-      "parent_id": 10665,
+      "id": 10662,
+      "parent_id": 10653,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5126,12 +6311,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10676,
-      "parent_id": 10675,
+      "id": 10664,
+      "parent_id": 10663,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5141,12 +6329,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10677,
-      "parent_id": 10675,
+      "id": 10665,
+      "parent_id": 10663,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5156,12 +6347,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10678,
-      "parent_id": 10675,
+      "id": 10666,
+      "parent_id": 10663,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5171,12 +6365,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10679,
-      "parent_id": 10675,
+      "id": 10667,
+      "parent_id": 10663,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5186,12 +6383,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10680,
-      "parent_id": 10675,
+      "id": 10668,
+      "parent_id": 10663,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5201,12 +6401,33 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10681,
-      "parent_id": 10675,
+      "id": 10669,
+      "parent_id": 10663,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "io_pet_chipNumber",
+      "varName": "ChipNumber",
+      "varPath": "insuredObjects[0].pet.chipNumber",
+      "varType": "IN",
+      "varValue": "",
+      "varNr": "7",
+      "id": null,
+      "parent_id": 10663,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": true,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": ""
     },
     {
       "varDataType": "OBJECT",
@@ -5216,12 +6437,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "1",
-      "id": 10683,
-      "parent_id": 10682,
+      "id": 10671,
+      "parent_id": 10670,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -5231,12 +6455,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "2",
-      "id": 10686,
-      "parent_id": 10682,
+      "id": 10674,
+      "parent_id": 10670,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5246,12 +6473,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10684,
-      "parent_id": 10683,
+      "id": 10672,
+      "parent_id": 10671,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5261,12 +6491,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10685,
-      "parent_id": 10683,
+      "id": 10673,
+      "parent_id": 10671,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5276,12 +6509,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10687,
-      "parent_id": 10686,
+      "id": 10675,
+      "parent_id": 10674,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -5291,12 +6527,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "2",
-      "id": 10688,
-      "parent_id": 10686,
+      "id": 10676,
+      "parent_id": 10674,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5306,12 +6545,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10695,
-      "parent_id": 10694,
+      "id": 10683,
+      "parent_id": 10682,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5321,12 +6563,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10696,
-      "parent_id": 10694,
+      "id": 10684,
+      "parent_id": 10682,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -5336,12 +6581,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10697,
-      "parent_id": 10694,
+      "id": 10685,
+      "parent_id": 10682,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5351,12 +6599,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10698,
-      "parent_id": 10694,
+      "id": 10686,
+      "parent_id": 10682,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "DISABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -5366,12 +6617,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "1",
-      "id": 10700,
-      "parent_id": 10699,
+      "id": 10688,
+      "parent_id": 10687,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -5381,12 +6635,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "2",
-      "id": 10703,
-      "parent_id": 10699,
+      "id": 10691,
+      "parent_id": 10687,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5396,12 +6653,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10701,
-      "parent_id": 10700,
+      "id": 10689,
+      "parent_id": 10688,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5411,12 +6671,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10702,
-      "parent_id": 10700,
+      "id": 10690,
+      "parent_id": 10688,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5426,12 +6689,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10704,
-      "parent_id": 10703,
+      "id": 10692,
+      "parent_id": 10691,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "OBJECT",
@@ -5441,12 +6707,15 @@
       "varType": "OBJECT",
       "varValue": "",
       "varNr": "2",
-      "id": 10705,
-      "parent_id": 10703,
+      "id": 10693,
+      "parent_id": 10691,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5456,12 +6725,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "1",
-      "id": 10707,
-      "parent_id": 10706,
+      "id": 10695,
+      "parent_id": 10694,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5471,12 +6743,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "2",
-      "id": 10708,
-      "parent_id": 10706,
+      "id": 10696,
+      "parent_id": 10694,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5486,12 +6761,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "3",
-      "id": 10709,
-      "parent_id": 10706,
+      "id": 10697,
+      "parent_id": 10694,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "NUMBER",
@@ -5501,12 +6779,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "4",
-      "id": 10710,
-      "parent_id": 10706,
+      "id": 10698,
+      "parent_id": 10694,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5516,12 +6797,15 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "5",
-      "id": 10711,
-      "parent_id": 10706,
+      "id": 10699,
+      "parent_id": 10694,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
@@ -5531,252 +6815,195 @@
       "varType": "IN",
       "varValue": "",
       "varNr": "6",
-      "id": 10712,
-      "parent_id": 10706,
+      "id": 10700,
+      "parent_id": 10694,
       "varList": null,
       "isSystem": false,
       "isDeleted": true,
-      "defaultState": "ENABLED"
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
-      "varCode": "txt_insured",
-      "varName": "Страховщик",
+      "varCode": "txt_io",
+      "varName": "ФИО застрахованный",
       "varPath": "",
       "varType": "TEXT",
-      "varValue": "{{#if ph_fullName}}{{ph_fullName}}{{/if}}{{#if !ph_fullName}}{{ph_lastName}} {{ph_firstName}} {{ph_middleName}} {{/if}}\n\n",
-      "varNr": "1117",
+      "varValue": "{{io_lastName}} {{io_firstName}} {{io_middleName}}",
+      "varNr": "1382",
       "id": null,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
-      "varCode": "txt_io_citizenship",
-      "varName": "Застрахованное лицо гражданство",
+      "varCode": "txt_io_birthDate",
+      "varName": "Застрахованный дата рождения",
       "varPath": "",
       "varType": "TEXT",
-      "varValue": "{{io_citizenship|country2}}",
-      "varNr": "1113",
+      "varValue": "{{io_birthDate|dd.MM.yyyy}}",
+      "varNr": "1384",
       "id": null,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
       "varCode": "txt_io_dob",
-      "varName": "Застрахованное лицо дата рождения",
+      "varName": "Застрахованный дата рождения",
       "varPath": "",
       "varType": "TEXT",
       "varValue": "{{io_birthDate|dd.MM.yyyy}}",
-      "varNr": "1114",
+      "varNr": "1386",
       "id": null,
       "parent_id": null,
       "varList": null,
       "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_io_address",
-      "varName": "Застрахованное лицо адрес регистрации",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "{{io_addr_addressStr}}",
-      "varNr": "1115",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     },
     {
       "varDataType": "STRING",
       "varCode": "txt_io_id",
-      "varName": "Застрахованное лицо документ наименование",
+      "varName": "Застрахованный документ, удостоверяющий личность наименование",
       "varPath": "",
       "varType": "TEXT",
-      "varValue": "{{#if io_doc_serial}}серия: {{io_doc_serial}}{{/if}}{{#if io_doc_number}}  номер: {{io_doc_number}}{{/if}}{{#if io_doc_whom}}  кем выдан: {{io_doc_whom}}{{/if}}{{#if io_doc_dateIssue}}  дата выдачи:{{io_doc_dateIssue|dd.MM.yyyy}}{{/if}}\n",
-      "varNr": "1116",
+      "varValue": "{{io_doc_typeCode|identifierType}} {{#if io_doc_serial}}серия: {{io_doc_serial}}{{/if}}{{#if io_doc_number}} номер:{{io_doc_number}}{{/if}}{{#if io_doc_whom}} кем выдан:{{io_doc_whom}}{{/if}}{{#if io_doc_dateIssue}} дата выдачи:{{io_doc_dateIssue|dd.MM.yyyy}}{{/if}}",
+      "varNr": "1385",
       "id": null,
       "parent_id": null,
       "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_io_id_serial",
-      "varName": "Застрахованное лицо документ серия",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "Серия: {{io_doc_serial}}",
-      "varNr": "1117",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_io_id_number",
-      "varName": "Застрахованное лицо документ номер",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "Номер: {{io_doc_number}}",
-      "varNr": "1118",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_io_id_date",
-      "varName": "Застрахованное лицо документ дата выдачи",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "Дата выдачи: {{io_doc_dateIssue|dd.MM.yyyy}}",
-      "varNr": "1119",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_io_id_whom",
-      "varName": "Застрахованное лицо документ кем выдан",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "{{io_doc_whom}}",
-      "varNr": "1120",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_period",
-      "varName": "Период ответственности Страховщика:",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "Круглосуточно{{#if rf_sport1}}, включая тренировки и соревнования по следующим видам спорта: {{txt_sports}}{{/if}}",
-      "varNr": "1147",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_ph_name",
-      "varName": "ФИО страхователя",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "{{ph_lastName}} {{ph_firstName}} {{ph_middleName}}",
-      "varNr": "1249",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt2_ph_id",
-      "varName": "Документ страхователя",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "{{#if ph_doc_serial}}серия: {{ph_doc_serial}}{{/if}}{{#if ph_doc_number}}  номер: {{ph_doc_number}}{{/if}}{{#if ph_doc_whom}}  кем выдан: {{ph_doc_whom}}{{/if}}{{#if ph_doc_dateIssue}}  дата выдачи:{{ph_doc_dateIssue|dd.MM.yyyy}}{{/if}}\n",
-      "varNr": "1250",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_io_name",
-      "varName": "Застрахованный ФИО",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "{{io_lastName}} {{io_firstName}} {{io_middleName}}",
-      "varNr": "1251",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_header2",
-      "varName": "Шапка договора 2",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "{{pl_productName}}",
-      "varNr": "1252",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "txt_policy_period",
-      "varName": "срок действия договора",
-      "varPath": "",
-      "varType": "TEXT",
-      "varValue": "с 00:00 {{pl_startDate|dd MMMM yyyy}}г. до 23:59:59 {{pl_endDate|dd MMMM yyyy}}г.",
-      "varNr": "1254",
-      "id": null,
-      "parent_id": null,
-      "varList": null,
-      "isSystem": false,
-      "isDeleted": true,
-      "defaultState": null
-    },
-    {
-      "varDataType": "STRING",
-      "varCode": "pl_attr_sport1",
-      "varName": "sport1",
-      "varPath": "attributes.sport1",
-      "varType": "IN",
-      "varValue": "",
-      "varNr": "0",
-      "id": 10740,
-      "parent_id": 10689,
-      "varList": "sport",
       "isSystem": false,
       "isDeleted": false,
-      "defaultState": null
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_policy_number_full",
+      "varName": "Номер договора полный",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "Договор страхования № {{pl_policyNumber}} от {{pl_issueDate|dd.MM.yyyy}}",
+      "varNr": "1102",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_startDate",
+      "varName": "Дата начала договора",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{pl_startDate|dd.MM.yyyy}}\n",
+      "varNr": "1379",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_termMonths",
+      "varName": "Срок страхования в месяцах",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{pl_termMonths}} месяцев\n",
+      "varNr": "1380",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_endDate",
+      "varName": "Дата окончания договора",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{pl_endDate|dd.MM.yyyy}}",
+      "varNr": "1381",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_io_sumInsured",
+      "varName": "Страховая сумма объекта",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{ratingCover_sumInsured|money}}",
+      "varNr": "1387",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
+    },
+    {
+      "varDataType": "STRING",
+      "varCode": "txt_io_deductible",
+      "varName": "Франшиза объекта страхования",
+      "varPath": "",
+      "varType": "TEXT",
+      "varValue": "{{io_deductibleText}}",
+      "varNr": "1388",
+      "id": null,
+      "parent_id": null,
+      "varList": null,
+      "isSystem": false,
+      "isDeleted": false,
+      "defaultState": "ENABLED",
+      "masterDocumentId": null,
+      "format": null,
+      "example": null
     }
   ],
   "mpCovers": [
@@ -5924,152 +7151,8 @@
     },
     {
       "fileCode": "insuredlist1",
-      "fileName": "Список застрахованных"
+      "fileName": "Список застрахованных ( ФИО+Др)"
     }
   ],
-  "mpCoefficients": [
-    {
-      "varCode": "k_age",
-      "varName": "Возрастной тариф НС",
-      "altVarCode": "",
-      "altVarValue": 0,
-      "errorTextIfNotFound": null,
-      "columns": [
-        {
-          "nr": 1,
-          "varCode": "io_age_issue",
-          "varDataType": "NUMBER",
-          "conditionOperator": "<=",
-          "sortOrder": "NONE"
-        },
-        {
-          "nr": 2,
-          "varCode": "io_age_issue",
-          "varDataType": "NUMBER",
-          "conditionOperator": ">=",
-          "sortOrder": "NONE"
-        }
-      ]
-    },
-    {
-      "varCode": "k_period",
-      "varName": "Коэф. за период",
-      "altVarCode": "",
-      "altVarValue": 0,
-      "errorTextIfNotFound": null,
-      "columns": [
-        {
-          "nr": 1,
-          "varCode": "pl_TermMonths",
-          "varDataType": "NUMBER",
-          "conditionOperator": "=",
-          "sortOrder": "NONE"
-        }
-      ]
-    },
-    {
-      "varCode": "k_Nsib_Tariff",
-      "varName": "НСиБ тариф ( возраст, пол, период страхования )",
-      "altVarCode": "",
-      "altVarValue": 0,
-      "errorTextIfNotFound": null,
-      "columns": [
-        {
-          "nr": 1,
-          "varCode": "pl_TermMonths",
-          "varDataType": "NUMBER",
-          "conditionOperator": "<=",
-          "sortOrder": "NONE"
-        },
-        {
-          "nr": 2,
-          "varCode": "pl_TermMonths",
-          "varDataType": "NUMBER",
-          "conditionOperator": ">=",
-          "sortOrder": "NONE"
-        },
-        {
-          "nr": 3,
-          "varCode": "io_gender",
-          "varDataType": "STRING",
-          "conditionOperator": "=",
-          "sortOrder": "NONE"
-        },
-        {
-          "nr": 4,
-          "varCode": "io_age_issue",
-          "varDataType": "NUMBER",
-          "conditionOperator": "=",
-          "sortOrder": "NONE"
-        }
-      ]
-    },
-    {
-      "varCode": "SI_ACCIDENT_Check",
-      "varName": "Проверка страх.сумм. для покрытий НС",
-      "altVarCode": "",
-      "altVarValue": null,
-      "errorTextIfNotFound": "Страховая сумма не соответствует условиям тарифа",
-      "columns": [
-        {
-          "nr": 1,
-          "varCode": "io_age_issue",
-          "varDataType": "NUMBER",
-          "conditionOperator": "<=",
-          "sortOrder": "NONE"
-        },
-        {
-          "nr": 2,
-          "varCode": "io_age_issue",
-          "varDataType": "NUMBER",
-          "conditionOperator": ">=",
-          "sortOrder": "NONE"
-        },
-        {
-          "nr": 3,
-          "varCode": "io_sumInsured",
-          "varDataType": "NUMBER",
-          "conditionOperator": "<=",
-          "sortOrder": "NONE"
-        },
-        {
-          "nr": 4,
-          "varCode": "io_sumInsured",
-          "varDataType": "NUMBER",
-          "conditionOperator": ">=",
-          "sortOrder": "NONE"
-        }
-      ]
-    },
-    {
-      "varCode": "SI_DISEASE_Check",
-      "varName": "Лимит страх.сумм. для болезней",
-      "altVarCode": "",
-      "altVarValue": null,
-      "errorTextIfNotFound": "Страховая сумма не соответствует условиям тарифа",
-      "columns": [
-        {
-          "nr": 1,
-          "varCode": "io_age_issue",
-          "varDataType": "NUMBER",
-          "conditionOperator": "<=",
-          "sortOrder": "NONE"
-        },
-        {
-          "nr": 2,
-          "varCode": "io_age_issue",
-          "varDataType": "NUMBER",
-          "conditionOperator": ">=",
-          "sortOrder": "NONE"
-        },
-        {
-          "nr": 3,
-          "varCode": "io_sumInsured",
-          "varDataType": "NUMBER",
-          "conditionOperator": ">=",
-          "sortOrder": "NONE"
-        }
-      ]
-    }
-  ]
+  "lockVersion": 35
 }

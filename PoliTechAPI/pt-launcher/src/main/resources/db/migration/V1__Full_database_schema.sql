@@ -1,4 +1,7 @@
--- Squashed greenfield schema (former V1 + DDL from V4..V8, V15, V22).
+-- Squashed greenfield schema: structure only.
+-- Includes former V5 (lock_version), V6 (ref_file_types), V7–V8 (ref_formats, var_format), V9 (var_example).
+-- Seed data: V2__Init_setup.sql (справочники и tid=1), V3__demo_tenant.sql (копия в demo tid=10).
+-- Уже развёрнутая база может иметь историю Flyway до v9. Следующий файл миграции — V10 или выше.
 -- mt_attribute_def rows are NOT seeded here; loaded from bootstrap/Metadata/*.json
 
 -- V24: Greenfield baseline — full DDL for a new database (structure only, no reference/seed data).
@@ -473,6 +476,8 @@ CREATE TABLE mt_attribute_def (
     var_data_type    VARCHAR(20)    NOT NULL,
     var_value        VARCHAR(500),
     var_list         VARCHAR(100),
+    var_format       VARCHAR(100),
+    var_example      VARCHAR(100),
     is_system        BOOLEAN        NOT NULL DEFAULT FALSE,
     default_state    VARCHAR(30)    NOT NULL DEFAULT 'ENABLED',
     master_document_id VARCHAR(30),
@@ -605,8 +610,8 @@ insert into pt_installment_templates (tid, installment_type, installment_templat
 create table if not exists pt_rules (
     id                  bigint primary key default nextval('pt_seq'),
     tid                 bigint not null,
-    code                varchar(64) not null,
-    name                varchar(300) not null,
+    code                varchar(128) not null,
+    name                varchar(320) not null,
     scope_type          varchar(16) not null,
     scope_code          varchar(128) not null,
     rule_type           varchar(32) not null,
@@ -619,7 +624,7 @@ create table if not exists pt_rules (
     created_at          timestamptz not null default now(),
     updated_at          timestamptz not null default now(),
     constraint chk_pt_rules_scope check (scope_type in ('PRODUCT','PACKAGE','LOB','TENANT','CLIENT')),
-    constraint chk_pt_rules_status check (record_status in ('ACTIVE','INACTIVE','DELETED'))
+    constraint chk_pt_rules_status check (record_status in ('ACTIVE','SUSPENDED','DELETED'))
 );
 
 create unique index if not exists ux_pt_rules_tid_code_active
@@ -676,4 +681,36 @@ CREATE UNIQUE INDEX pt_policy_forms_tid_page_uk
     WHERE record_status = 'ACTIVE';
 
 -- Seed rows: V2__Init_setup.sql (after acc_tenants tid=1 exists)
+
+CREATE TABLE ref_file_types (
+    code VARCHAR(30) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+INSERT INTO ref_file_types (code, name) VALUES
+('policy', 'договор страхования'),
+('kid', 'КИД'),
+('insuredlist1', 'Список застрахованных ( ФИО+Др)'),
+('insuredlist2', 'Список застрахованных ( ФИО+Паспорт+Адрес+Др)');
+
+CREATE TABLE ref_formats (
+    code VARCHAR(30) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+INSERT INTO ref_formats (code, name) VALUES
+('email', 'Электронная почта'),
+('phone_ru', 'Телефон (Россия)'),
+('date', 'Дата'),
+('date-time', 'Дата и время'),
+('duration', 'Продолжительность (ISO 8601)'),
+('snils', 'СНИЛС'),
+('inn_f', 'ИНН физического лица'),
+('inn_u', 'ИНН юридического лица'),
+('uuid', 'Уникальный идентификатор UUID'),
+('url', 'URL (веб-адрес)'),
+('ogrn', 'ОГРН'),
+('kpp', 'КПП'),
+('bik', 'БИК'),
+('phone', 'Телефон (международный формат E.164)');
 

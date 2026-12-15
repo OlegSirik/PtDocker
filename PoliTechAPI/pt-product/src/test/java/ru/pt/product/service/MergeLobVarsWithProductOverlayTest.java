@@ -74,6 +74,26 @@ class MergeLobVarsWithProductOverlayTest {
         assertFalse(merged.get(1).getIsTarifFactor());
     }
 
+    @Test
+    void textVarValueAlwaysFromLob() {
+        LobVar text = lob("T", "Text", false, "new");
+        text.setVarType("TEXT");
+
+        PvVar overlay = pv("T", true, "old", true);
+        overlay.setIsOptional(false);
+
+        List<PvVar> merged = ProductServiceImpl.mergeLobVarsWithProductOverlay(
+                List.of(text),
+                List.of(overlay));
+
+        assertEquals(1, merged.size());
+        PvVar t = merged.get(0);
+        assertEquals("new", t.getVarValue());
+        assertTrue(t.getIsDeleted());
+        assertTrue(t.getIsTarifFactor());
+        assertFalse(t.getIsOptional());
+    }
+
     private static LobVar lob(String code, String name, boolean deleted, String value) {
         LobVar v = new LobVar(code, name, "path." + code, "ATTRIBUTE", VarDataType.STRING);
         v.setIsDeleted(deleted);

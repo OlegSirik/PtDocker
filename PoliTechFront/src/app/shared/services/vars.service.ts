@@ -91,6 +91,8 @@ export interface LobVar {
   id: number;
   parent_id: number | null;
   varList: string | null;
+  format?: string | null;
+  example?: string | null;
   isSystem: boolean;
   isDeleted: boolean;
   /** ENABLED / DISABLED — mt_attribute_def.default_state */
@@ -114,6 +116,8 @@ export interface ContractSchemaNode {
   varValue?: string;
   varNr?: string | number;
   varList?: string | null;
+  format?: string | null;
+  example?: string | null;
   isSystem?: boolean;
   defaultState?: string;
   children?: ContractSchemaNode[];

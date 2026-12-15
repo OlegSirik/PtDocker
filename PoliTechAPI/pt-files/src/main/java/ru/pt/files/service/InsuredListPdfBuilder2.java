@@ -86,7 +86,6 @@ public class InsuredListPdfBuilder2 {
         float contentBottom = MARGIN + PAGE_NUMBER_BAND;
 
         int index = 0;
-        int pageNo = 1;
         boolean firstPage = true;
         while (true) {
             PDPage page = new PDPage(landscape);
@@ -107,9 +106,6 @@ public class InsuredListPdfBuilder2 {
                     index++;
                     drawn++;
                 }
-                String pageLabel = String.valueOf(pageNo);
-                float labelWidth = textWidth(font, 8f, pageLabel);
-                drawText(cs, font, 8f, pageWidth - MARGIN - labelWidth, MARGIN, pageLabel);
             }
             if (index >= rows.size()) {
                 return;
@@ -117,7 +113,6 @@ public class InsuredListPdfBuilder2 {
             if (drawn == 0) {
                 throw new IllegalStateException("Insured list row does not fit on a page");
             }
-            pageNo++;
         }
     }
 
