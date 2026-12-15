@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { catchError, delay, tap } from 'rxjs/operators';
@@ -11,6 +11,8 @@ export interface Product {
   lob: string;
   code: string;
   name: string;
+  /** Optimistic lock ({@code pt_product_versions.lock_version}); also returned as ETag. */
+  lockVersion?: number | null;
   /** pt_insurance_company.id; опционально */
   insCompanyId?: number | null;
   versionNo: number;
@@ -35,9 +37,7 @@ export interface Product {
   saveValidator: QuoteValidator[];
   packages: Package[];
   vars: PolicyVar[];
-  rules: {
-    insuredEqualsPolicyHolder: boolean | false;
-  };
+  rules: Record<string, unknown>;
   /** CEL rules from pt_rules (product / LOB / tenant scope); populated on load only */
   celRules?: Rule[];
   /** Optional LK form page id (pt_policy_forms.page_id) */
@@ -48,6 +48,10 @@ export interface Product {
   installmentTypeCode?: string[];
   /** Allowed contract currencies (refdict contractCurrencyCode); multi-select */
   contractCurrencyCode?: string[];
+  /** Allowed payment currencies (refdict currencyCode); multi-select */
+  paymentCurrencyCode?: string[];
+  /** Allowed insured-object currencies (refdict currencyCode); multi-select */
+  insuredObjectCurrencyCodes?: string[];
 }
 
 export interface ProductDocumentation {
@@ -61,6 +65,8 @@ export interface PolicyVar {
   id?: number;
   parent_id?: number | null;
   varList?: string;
+  format?: string;
+  example?: string;
   isSystem?: boolean;
   isDeleted?: boolean;
   name?: string;
@@ -98,8 +104,8 @@ export interface PackageFile {
   fileId?: number;
   /** Порядковый номер части ПФ (merge). */
   fileNr?: number;
-  /** true — PDF без AcroForm. */
-  isStatic?: boolean;
+  /** FORM | STATIC | IOLIST1 | IOLIST2 */
+  fileRenderType?: string;
 }
 
 export interface Package {
@@ -130,6 +136,16 @@ export interface Cover {
 export interface Deductible {
   id: number;
   text: string;
+}
+
+/** Пакет: продукт, калькуляторы с тарифными таблицами и тестовые примеры. */
+export interface ProductBundle {
+  product: Product;
+  calculators?: unknown[];
+  examples?: {
+    quote?: unknown;
+    policy?: unknown;
+  };
 }
 
 export interface UiProductData {
@@ -170,7 +186,7 @@ export class ProductService {
     saveValidator: [],
     packages: [],
     vars: [],
-    rules: { insuredEqualsPolicyHolder: false }
+    rules: {}
   };
 
   // GET - Get product by ID
@@ -195,7 +211,7 @@ export class ProductService {
         this.mockData.packages = [];
       }
       if (!this.mockData.rules || typeof this.mockData.rules !== 'object') {
-        this.mockData.rules = { insuredEqualsPolicyHolder: false };
+        this.mockData.rules = {};
       }
     }
   }
@@ -205,9 +221,9 @@ export class ProductService {
     let baseUrl = this.authService.baseApiUrl + '/admin/products/' + id + '/versions/' + versionNo;
 
     return this.http.get<Product>(baseUrl).pipe(
-      tap(data => {
-          this.fixProduct();
-      })
+      tap((data) => {
+        this.applyProduct(data);
+      }),
     );
   }
 
@@ -240,198 +256,259 @@ export class ProductService {
     return of({ ...product }).pipe(delay(500));
   }
 
-  publishToProd(id: number, versionNo: number): Observable<Product> {
-    return this.http.post<Product>(`${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}/cmd/publish`, {}).pipe(
-      tap(publishedProduct => {
-        this.mockData = { ...publishedProduct };
-        this.fixProduct();
-      })
-    );
+  publishToProd(
+    id: number,
+    versionNo: number,
+    lockVersion?: number | null,
+    ignoreReview = false,
+  ): Observable<Product> {
+    const review = ignoreReview ? '?ignoreReview=true' : '';
+    return this.http
+      .post<Product>(
+        `${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}/cmd/publish${review}`,
+        {},
+        this.ifMatchOptions(lockVersion),
+      )
+      .pipe(tap((publishedProduct) => this.applyProduct(publishedProduct)));
   }
 
   createVersion(id: number, versionNo: number): Observable<Product> {
     return this.http.post<Product>(`${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}/cmd/create`, {}).pipe(
-      tap(createdProduct => {
-        this.mockData = { ...createdProduct };
-        this.fixProduct();
-      })
+      tap((createdProduct) => this.applyProduct(createdProduct)),
     );
   }
 
   // PUT - Update existing product
   updateProduct(id: number, product: Product): Observable<Product> {
-
     const versionNo = product.versionNo;
-
     if (this.http) {
-      return this.http.put<Product>(`${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}`, product).pipe(
-        tap(updatedProduct => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        }),
-        catchError(error => {
-          console.error('Error updating product:', error);
-          // Fallback to mockData in case of error
-          return of({ ...this.mockData });
-        })
-      );
+      return this.http
+        .put<Product>(
+          `${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}`,
+          product,
+          this.ifMatchOptions(product.lockVersion),
+        )
+        .pipe(
+          tap((updatedProduct) => this.applyProduct(updatedProduct)),
+          catchError((error) => {
+            console.error('Error updating product:', error);
+            return throwError(() => error);
+          }),
+        );
     }
-    // Fallback to mock if http is not available
     this.mockData = { ...product, id };
     return of({ ...this.mockData }).pipe(delay(500));
   }
 
-  addPackage(productId: number, versionNo: number, pkg: Package): Observable<Product> {
+  addPackage(
+    productId: number,
+    versionNo: number,
+    pkg: Package,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
-      .post<Product>(`${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/packages`, pkg)
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .post<Product>(
+        `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/packages`,
+        pkg,
+        this.ifMatchOptions(lockVersion),
+      )
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  updatePackage(productId: number, versionNo: number, packageCode: string, pkg: Package): Observable<Product> {
+  updatePackage(
+    productId: number,
+    versionNo: number,
+    packageCode: string,
+    pkg: Package,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
       .put<Product>(
         `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/packages/${encodeURIComponent(packageCode)}`,
-        pkg
+        pkg,
+        this.ifMatchOptions(lockVersion),
       )
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  deletePackage(productId: number, versionNo: number, packageCode: string): Observable<Product> {
+  deletePackage(
+    productId: number,
+    versionNo: number,
+    packageCode: string,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
       .delete<Product>(
-        `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/packages/${encodeURIComponent(packageCode)}`
+        `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/packages/${encodeURIComponent(packageCode)}`,
+        this.ifMatchOptions(lockVersion),
       )
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  addCover(productId: number, versionNo: number, packageCode: string, cover: Cover): Observable<Product> {
+  addCover(
+    productId: number,
+    versionNo: number,
+    packageCode: string,
+    cover: Cover,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
       .post<Product>(
         `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/packages/${encodeURIComponent(packageCode)}/covers`,
-        cover
+        cover,
+        this.ifMatchOptions(lockVersion),
       )
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  updateCover(productId: number, versionNo: number, packageCode: string, coverCode: string, cover: Cover): Observable<Product> {
+  updateCover(
+    productId: number,
+    versionNo: number,
+    packageCode: string,
+    coverCode: string,
+    cover: Cover,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
       .put<Product>(
         `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/packages/${encodeURIComponent(packageCode)}/covers/${encodeURIComponent(coverCode)}`,
-        cover
+        cover,
+        this.ifMatchOptions(lockVersion),
       )
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  deleteCover(productId: number, versionNo: number, packageCode: string, coverCode: string): Observable<Product> {
+  deleteCover(
+    productId: number,
+    versionNo: number,
+    packageCode: string,
+    coverCode: string,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
       .delete<Product>(
-        `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/packages/${encodeURIComponent(packageCode)}/covers/${encodeURIComponent(coverCode)}`
+        `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/packages/${encodeURIComponent(packageCode)}/covers/${encodeURIComponent(coverCode)}`,
+        this.ifMatchOptions(lockVersion),
       )
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  updateVar(productId: number, versionNo: number, varCode: string, variable: PolicyVar): Observable<Product> {
+  updateVar(
+    productId: number,
+    versionNo: number,
+    varCode: string,
+    variable: PolicyVar,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
       .put<Product>(
         `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/vars/${encodeURIComponent(varCode)}`,
-        variable
+        variable,
+        this.ifMatchOptions(lockVersion),
       )
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  deleteVar(productId: number, versionNo: number, varCode: string): Observable<Product> {
+  deleteVar(
+    productId: number,
+    versionNo: number,
+    varCode: string,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
-      .delete<Product>(`${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/vars/${encodeURIComponent(varCode)}`)
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .delete<Product>(
+        `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/vars/${encodeURIComponent(varCode)}`,
+        this.ifMatchOptions(lockVersion),
+      )
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  addValidator(productId: number, versionNo: number, rule: QuoteValidator): Observable<Product> {
+  addValidator(
+    productId: number,
+    versionNo: number,
+    rule: QuoteValidator,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
-      .post<Product>(`${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/validators`, rule)
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .post<Product>(
+        `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/validators`,
+        rule,
+        this.ifMatchOptions(lockVersion),
+      )
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  updateValidator(productId: number, versionNo: number, rule: QuoteValidator): Observable<Product> {
+  updateValidator(
+    productId: number,
+    versionNo: number,
+    rule: QuoteValidator,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
-      .put<Product>(`${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/validators`, rule)
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .put<Product>(
+        `${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/validators`,
+        rule,
+        this.ifMatchOptions(lockVersion),
+      )
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
   }
 
-  deleteValidator(productId: number, versionNo: number, rule: QuoteValidator): Observable<Product> {
+  deleteValidator(
+    productId: number,
+    versionNo: number,
+    rule: QuoteValidator,
+    lockVersion?: number | null,
+  ): Observable<Product> {
     return this.http
       .delete<Product>(`${this.authService.baseApiUrl}/admin/products/${productId}/versions/${versionNo}/validators`, {
         body: rule,
+        ...this.ifMatchOptions(lockVersion),
       })
-      .pipe(
-        tap((updatedProduct) => {
-          this.mockData = { ...updatedProduct };
-          this.fixProduct();
-        })
-      );
+      .pipe(tap((updatedProduct) => this.applyProduct(updatedProduct)));
+  }
+
+  /** Apply server product (incl. new lockVersion) onto in-memory document. */
+  private applyProduct(updatedProduct: Product): void {
+    this.mockData = { ...updatedProduct };
+    this.fixProduct();
+  }
+
+  /**
+   * Current optimistic lock of the loaded product version (from last GET/mutation).
+   * Prefer passing explicit lockVersion into mutators when the UI holds {@link Product}.
+   */
+  get currentLockVersion(): number {
+    return this.mockData?.lockVersion ?? 0;
+  }
+
+  private ifMatchOptions(lockVersion?: number | null): { headers: HttpHeaders } {
+    const v = lockVersion ?? this.mockData?.lockVersion;
+    if (v == null) {
+      console.warn('Product If-Match: lockVersion is missing; sending "0"');
+    }
+    return { headers: new HttpHeaders({ 'If-Match': `"${v ?? 0}"` }) };
   }
 
   // DELETE - Delete product
   deleteProduct(id: number): Observable<void> {
-    const index = this.mockData
-
-      this.mockData;
-      return of(void 0).pipe(delay(500));
+    if (this.http) {
+      return this.http.delete<void>(`${this.authService.baseApiUrl}/admin/products/${id}`).pipe(
+        catchError((error) => {
+          this.handleHttpError(error);
+          return throwError(() => error);
+        }),
+      );
+    }
+    return of(void 0).pipe(delay(500));
   }
 
   // DELETE - Delete product version
-  deleteProductVersion(id: number, versionNo: number): Observable<void> {
+  deleteProductVersion(id: number, versionNo: number, lockVersion?: number | null): Observable<void> {
     if (this.http) {
-      return this.http.delete<void>(`${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}`).pipe(
+      return this.http.delete<void>(
+        `${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}`,
+        this.ifMatchOptions(lockVersion),
+      ).pipe(
         catchError(error => {
           this.handleHttpError(error);
           return throwError(() => error);
@@ -522,5 +599,34 @@ handleHttpError(error: any): string {
   getUiProductData(productId: number): Observable<UiProductData> {
     const url = `${this.authService.baseApiUrl}/admin/products/${productId}/forms`;
     return this.http.get<UiProductData>(url);
+  }
+
+  exportBundle(id: number, versionNo: number): Observable<ProductBundle> {
+    const url = `${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}/bundle`;
+    return this.http.get<ProductBundle>(url);
+  }
+
+  importBundle(bundle: ProductBundle): Observable<Product> {
+    return this.http.post<Product>(`${this.authService.baseApiUrl}/admin/products/bundle`, bundle).pipe(
+      tap((created) => this.applyProduct(created)),
+      catchError((error) => {
+        this.handleHttpError(error);
+        return throwError(() => error);
+      }),
+    );
+  }
+
+  replaceBundle(id: number, versionNo: number, bundle: ProductBundle, lockVersion?: number | null): Observable<Product> {
+    return this.http.put<Product>(
+      `${this.authService.baseApiUrl}/admin/products/${id}/versions/${versionNo}/bundle`,
+      bundle,
+      this.ifMatchOptions(lockVersion),
+    ).pipe(
+      tap((updated) => this.applyProduct(updated)),
+      catchError((error) => {
+        this.handleHttpError(error);
+        return throwError(() => error);
+      }),
+    );
   }
 }

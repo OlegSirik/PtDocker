@@ -17,6 +17,9 @@ import { AddonPricelistService, PricelistDto, AddonProductRef } from '../../../s
 import { AddonProvidersService, ProviderDto } from '../../../shared/services/api/addon-providers.service';
 import { ProductService } from '../../../shared/services/product.service';
 import { ProductList } from '../../../shared/services/products.service';
+import { Rule, RulesService } from '../../../shared/services/api/rules.service';
+import { LlmAssistResponse, LlmRuleDraft, LlmService } from '../../../shared/services/api/llm.service';
+import { resolveLlmErrorMessage } from '../../../shared/utils/llm-error.util';
 
 @Component({
   selector: 'app-pricelist-edit',
@@ -47,6 +50,7 @@ export class PricelistEditComponent implements OnInit {
   private snack = inject(MatSnackBar);
   private authService = inject(AuthService);
   private dialog = inject(MatDialog);
+  private rulesService = inject(RulesService);
 
   pricelist: PricelistDto = {
     providerId: 0,
@@ -60,6 +64,7 @@ export class PricelistEditComponent implements OnInit {
   loading = false;
   loadingProducts = false;
   loadingProductList = false;
+  optionRules: Rule[] = [];
   productColumns = ['productId', 'productName', 'preconditions', 'actions'];
 
   get addonProducts(): AddonProductRef[] {
@@ -84,6 +89,7 @@ export class PricelistEditComponent implements OnInit {
           this.pricelist = { ...pl };
           this.loadProvider();
           this.loadProductsList();
+          this.loadOptionRules();
           this.loading = false;
         },
         error: () => {
@@ -212,6 +218,22 @@ export class PricelistEditComponent implements OnInit {
   }
 
   removeProduct(productId: number): void {
+    const rule = this.optionRules.find(item => item.code === this.optionRuleCode(productId));
+    const unlink = () => this.unlinkProduct(productId);
+    if (rule?.id) {
+      this.rulesService.delete(rule.id).subscribe({
+        next: () => {
+          this.optionRules = this.optionRules.filter(item => item.id !== rule.id);
+          unlink();
+        },
+        error: () => this.snack.open('Не удалось снять правило', 'OK', { duration: 2500 }),
+      });
+      return;
+    }
+    unlink();
+  }
+
+  private unlinkProduct(productId: number): void {
     const refs = (this.pricelist.addonProducts || []).filter(ap => ap.productId !== productId);
     this.pricelist = { ...this.pricelist, addonProducts: refs };
     if (!this.isNewRecord && this.pricelist.id) {
@@ -232,6 +254,57 @@ export class PricelistEditComponent implements OnInit {
   getProductName(productId: number): string {
     const p = this.productsList.find(pl => pl.id === productId);
     return p ? (p.name || p.code || String(productId)) : String(productId);
+  }
+
+  loadOptionRules(): void {
+    this.rulesService.list({
+      ruleType: 'POLICY_OPTION',
+      scopeType: 'PRODUCT',
+      recordStatus: 'ACTIVE',
+    }).subscribe({
+      next: (rules) => this.optionRules = rules || [],
+      error: () => this.optionRules = [],
+    });
+  }
+
+  optionRuleCode(productId: number): string | null {
+    const product = this.productsList.find(pl => pl.id === productId);
+    if (!product?.code || !this.pricelist.code) {
+      return null;
+    }
+    return `${this.pricelist.code}-${product.code}`;
+  }
+
+  hasOptionRule(productId: number): boolean {
+    const code = this.optionRuleCode(productId);
+    return !!code && this.optionRules.some(rule => rule.code === code);
+  }
+
+  openOptionRuleDialog(ap: AddonProductRef): void {
+    const product = this.productsList.find(pl => pl.id === ap.productId);
+    if (!product?.code || !product.id || !this.pricelist.code) {
+      this.snack.open('У опции и страхового продукта должен быть код', 'OK', { duration: 2500 });
+      return;
+    }
+    const code = `${this.pricelist.code}-${product.code}`;
+    const existing = this.optionRules.find(rule => rule.code === code) ?? null;
+    const dialogRef = this.dialog.open(AddonOptionRuleDialogComponent, {
+      width: '640px',
+      data: {
+        optionName: this.pricelist.name || this.pricelist.code,
+        optionCode: this.pricelist.code,
+        productName: product.name || product.code,
+        productCode: product.code,
+        productId: product.id,
+        versionNo: product.devVersionNo ?? product.prodVersionNo,
+        rule: existing,
+      },
+    });
+    dialogRef.afterClosed().subscribe((saved: boolean) => {
+      if (saved) {
+        this.loadOptionRules();
+      }
+    });
   }
 }
 
@@ -287,5 +360,140 @@ export class AddonProductDialogComponent {
   onSave(): void {
     if (!this.selectedProductId) return;
     this.dialogRef.close(this.selectedProductId);
+  }
+}
+
+export interface AddonOptionRuleDialogData {
+  optionName: string;
+  optionCode: string;
+  productName: string;
+  productCode: string;
+  productId: number;
+  versionNo?: number;
+  rule: Rule | null;
+}
+
+@Component({
+  selector: 'app-addon-option-rule-dialog',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatSnackBarModule,
+  ],
+  template: `
+    <h2 mat-dialog-title style="color: #495057; font-size: 18px; font-weight: 600;">
+      Доступность доп продукта {{ data.optionName }} для {{ data.productName }}
+    </h2>
+    <div mat-dialog-content style="padding-top: 20px;">
+      <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
+        <mat-label>Текст для LLM</mat-label>
+        <textarea matInput rows="3" [(ngModel)]="llmText"></textarea>
+      </mat-form-field>
+      <div style="margin-bottom: 16px;">
+        <button mat-stroked-button type="button" [disabled]="askingLlm || !llmText.trim()" (click)="createRule()">
+          Создать правило
+        </button>
+      </div>
+      <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
+        <mat-label>Текст правила на CEL</mat-label>
+        <textarea matInput rows="4" [(ngModel)]="expression"></textarea>
+      </mat-form-field>
+    </div>
+    <div mat-dialog-actions align="end">
+      <button mat-button mat-dialog-close>Отмена</button>
+      <button mat-raised-button color="primary" [disabled]="saving || !expression.trim()" (click)="save()">
+        Сохранить
+      </button>
+    </div>
+  `,
+})
+export class AddonOptionRuleDialogComponent {
+  private llmService = inject(LlmService);
+  private rulesService = inject(RulesService);
+  private snack = inject(MatSnackBar);
+
+  llmText = '';
+  expression = '';
+  askingLlm = false;
+  saving = false;
+
+  constructor(
+    @Inject(MAT_DIALOG_DATA) public data: AddonOptionRuleDialogData,
+    private dialogRef: MatDialogRef<AddonOptionRuleDialogComponent, boolean>,
+  ) {
+    this.llmText = data.rule?.llmText || '';
+    this.expression = data.rule?.expression || '';
+  }
+
+  createRule(): void {
+    const text = this.llmText.trim();
+    if (!text) {
+      return;
+    }
+    if (!this.data.versionNo) {
+      this.snack.open('У страхового продукта нет версии для LLM', 'OK', { duration: 3500 });
+      return;
+    }
+    this.askingLlm = true;
+    this.llmService.assist(this.data.productId, this.data.versionNo, text, 'RULE').subscribe({
+      next: (response) => this.applyLlmResponse(response),
+      error: (err) => {
+        this.askingLlm = false;
+        this.snack.open(resolveLlmErrorMessage(err), 'OK', { duration: 5000 });
+      },
+    });
+  }
+
+  private applyLlmResponse(response: LlmAssistResponse): void {
+    this.askingLlm = false;
+    if (!response.success) {
+      this.snack.open(response.errors?.join('; ') || 'LLM вернул ошибку', 'OK', { duration: 4000 });
+      return;
+    }
+    const draft = response.result as LlmRuleDraft | undefined;
+    if (!draft?.condition) {
+      this.snack.open('В ответе нет CEL-выражения', 'OK', { duration: 3000 });
+      return;
+    }
+    this.expression = draft.condition;
+    this.snack.open('CEL-выражение подставлено', 'OK', { duration: 2000 });
+  }
+
+  save(): void {
+    const expression = this.expression.trim();
+    if (!expression) {
+      return;
+    }
+    const payload: Rule = {
+      code: `${this.data.optionCode}-${this.data.productCode}`,
+      name: `Option:${this.data.optionName}`,
+      scopeType: 'PRODUCT',
+      scopeCode: this.data.productCode,
+      ruleType: 'POLICY_OPTION',
+      expression,
+      llmText: this.llmText,
+      message: 'Опция недоступна',
+      recordStatus: 'ACTIVE',
+      priority: this.data.rule?.priority ?? 100,
+    };
+    this.saving = true;
+    const request = this.data.rule?.id
+      ? this.rulesService.update(this.data.rule.id, payload)
+      : this.rulesService.create(payload);
+    request.subscribe({
+      next: () => {
+        this.saving = false;
+        this.dialogRef.close(true);
+      },
+      error: () => {
+        this.saving = false;
+        this.snack.open('Ошибка сохранения правила', 'OK', { duration: 2500 });
+      },
+    });
   }
 }

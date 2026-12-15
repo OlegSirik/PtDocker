@@ -16,6 +16,7 @@ import ru.pt.api.dto.exception.BadRequestException;
 import ru.pt.api.dto.exception.ForbiddenException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.product.ContractModelDto;
+import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.LobVar;
 import ru.pt.api.dto.product.VarDataType;
 import ru.pt.api.dto.schema.AttributeDefaultState;
@@ -365,6 +366,8 @@ public class SchemaServiceImpl implements SchemaService {
                 .varType(e.getVarType())
                 .varDataType(vdt)
                 .varList(e.getVarList())
+                .format(e.getVarFormat())
+                .example(e.getVarExample())
                 .isSystem(e.isSystem())
                 .varPath(e.getVarPath())
                 .varValue(e.getVarValue() != null ? e.getVarValue() : "")
@@ -385,6 +388,8 @@ public class SchemaServiceImpl implements SchemaService {
         e.setVarDataType(varDataTypeToDb(v.getVarDataType()));
         e.setVarValue(v.getVarValue());
         e.setVarList(v.getVarList());
+        e.setVarFormat(normalizeVarFormat(v.getFormat()));
+        e.setVarExample(normalizeVarExample(v.getExample()));
         e.setSystem(v.getIsSystem());
         e.setDefaultState(AttributeDefaultState.normalize(v.getDefaultState()));
         e.setMasterDocumentId(normalizeMasterDocumentId(v.getVarType(), v.getMasterDocumentId()));
@@ -399,6 +404,22 @@ public class SchemaServiceImpl implements SchemaService {
 
     private static String blankToNull(String s) {
         return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    private static String normalizeVarFormat(String format) {
+        String value = blankToNull(format);
+        if (value != null && value.length() > 100) {
+            throw new BadRequestException("format max length is 100");
+        }
+        return value;
+    }
+
+    private static String normalizeVarExample(String example) {
+        String value = blankToNull(example);
+        if (value != null && value.length() > 100) {
+            throw new BadRequestException("example max length is 100");
+        }
+        return value;
     }
 
     /**
@@ -419,102 +440,10 @@ public class SchemaServiceImpl implements SchemaService {
         return md;
     }
 
-    /**
-     * Ищет ближайший {@code master_document_id} у узла или предков.
-     * @return код мастер-документа или {@code null}
-     */
-    private String findMasterDocumentUp(AttributeDefEntity node) {
-        AttributeDefEntity cur = node;
-        int guard = 0;
-        while (cur != null && guard++ < 1000) {
-            String md = blankToNull(cur.getMasterDocumentId());
-            if (md != null) {
-                return md;
-            }
-            if (cur.getParentId() == null) {
-                return null;
-            }
-            cur = attributeDefRepository.findById(cur.getParentId()).orElse(null);
-        }
-        return null;
-    }
-
-    /** Запрет удаления атрибута, входящего в мастер-документ. */
-    private void assertNotUnderMasterDocument(AttributeDefEntity node) {
-        String masterDoc = findMasterDocumentUp(node);
-        if (masterDoc != null) {
-            throw new BadRequestException(
-                    "Редактирование возможно только через документ " + masterDoc);
-        }
-    }
-
-    /**
-     * Запрет добавления/переноса под OBJECT с {@code master_document_id}
-     * (или под потомка такого OBJECT).
-     */
-    private void assertParentNotUnderMasterDocument(Long parentId) {
-        if (parentId == null) {
-            return;
-        }
-        AttributeDefEntity parent = attributeDefRepository.findById(parentId)
-                .orElseThrow(() -> new NotFoundException("Schema node not found: " + parentId));
-        String masterDoc = findMasterDocumentUp(parent);
-        if (masterDoc != null) {
-            throw new BadRequestException(
-                    "Добавление возможно только через документ " + masterDoc);
-        }
-    }
-
-    private static boolean sameLong(Long a, Long b) {
-        return a == null ? b == null : a.equals(b);
-    }
-
     private static boolean sameStr(String a, String b) {
         String x = a == null || a.isBlank() ? "" : a.trim();
         String y = b == null || b.isBlank() ? "" : b.trim();
         return x.equals(y);
-    }
-
-    /**
-     * Под мастер-документом на PUT разрешены {@code defaultState} и {@code varCode};
-     * остальные поля должны совпадать с БД.
-     */
-    private boolean isAllowedUnderMasterChange(AttributeDefEntity e, LobVar v) {
-        if (!sameLong(e.getParentId(), v.getParent_id())) {
-            return false;
-        }
-        if (!sameStr(e.getVarName(), v.getVarName())) {
-            return false;
-        }
-        String path = v.getVarPath();
-        if (!sameStr(e.getVarPath(), path != null && !path.isBlank() ? path : "")) {
-            return false;
-        }
-        long ord = parseVarOrd(v.getVarNr());
-        long existingOrd = e.getVarOrd() != null ? e.getVarOrd() : 0L;
-        if (ord != existingOrd) {
-            return false;
-        }
-        if (!sameStr(e.getVarType(), v.getVarType())) {
-            return false;
-        }
-        if (!sameStr(e.getVarDataType(), varDataTypeToDb(v.getVarDataType()))) {
-            return false;
-        }
-        if (!sameStr(e.getVarValue(), v.getVarValue())) {
-            return false;
-        }
-        if (!sameStr(e.getVarList(), v.getVarList())) {
-            return false;
-        }
-        if (e.isSystem() != v.getIsSystem()) {
-            return false;
-        }
-        String incomingMd = blankToNull(v.getMasterDocumentId());
-        if (!sameStr(e.getMasterDocumentId(), incomingMd)) {
-            return false;
-        }
-        return true;
     }
 
     private static String normalizeJsonPath(String path) {
@@ -584,6 +513,8 @@ public class SchemaServiceImpl implements SchemaService {
         copy.setVarDataType(master.getVarDataType());
         copy.setVarValue(master.getVarValue());
         copy.setVarList(master.getVarList());
+        copy.setVarFormat(master.getVarFormat());
+        copy.setVarExample(master.getVarExample());
         copy.setSystem(master.isSystem());
         copy.setDefaultState(AttributeDefaultState.normalize(master.getDefaultState()));
         copy.setMasterDocumentId(null);
@@ -677,6 +608,8 @@ public class SchemaServiceImpl implements SchemaService {
                         copy.setVarDataType(master.getVarDataType());
                         copy.setVarValue(master.getVarValue());
                         copy.setVarList(master.getVarList());
+                        copy.setVarFormat(master.getVarFormat());
+                        copy.setVarExample(master.getVarExample());
                         copy.setSystem(master.isSystem());
                         copy.setDefaultState(AttributeDefaultState.normalize(master.getDefaultState()));
                         AttributeDefEntity saved = attributeDefRepository.save(copy);
@@ -793,6 +726,8 @@ public class SchemaServiceImpl implements SchemaService {
         n.setVarDataType(t.getVarDataType());
         n.setVarValue(t.getVarValue());
         n.setVarList(t.getVarList());
+        n.setVarFormat(t.getVarFormat());
+        n.setVarExample(t.getVarExample());
         n.setSystem(t.isSystem());
         n.setDefaultState(AttributeDefaultState.normalize(t.getDefaultState()));
         n.setMasterDocumentId(blankToNull(t.getMasterDocumentId()));
@@ -897,7 +832,6 @@ public class SchemaServiceImpl implements SchemaService {
         if (lobVar.getParent_id() != null) {
             assertNodeInSchema(lobVar.getParent_id(), tenantId, documentId);
         }
-        assertParentNotUnderMasterDocument(lobVar.getParent_id());
 
         AttributeDefEntity e = new AttributeDefEntity();
         e.setTenantId(tenantId);
@@ -944,28 +878,6 @@ public class SchemaServiceImpl implements SchemaService {
             throw new NotFoundException("Schema node not found: " + lobVar.getId());
         }
 
-        String masterDoc = findMasterDocumentUp(e);
-        if (masterDoc != null) {
-            // под мастер-документом — defaultState и varCode
-            if (!isAllowedUnderMasterChange(e, lobVar)) {
-                throw new BadRequestException(
-                        "Редактирование возможно только через документ " + masterDoc);
-            }
-            String oldVarCode = e.getVarCode();
-            String newVarCode = lobVar.getVarCode().trim();
-            if (!sameStr(oldVarCode, newVarCode)
-                    && attributeDefRepository.existsByTenantIdAndDocumentIdAndVarCode(
-                            tenantId, documentId, newVarCode)) {
-                throw new BadRequestException("Attribute varCode already exists: " + newVarCode);
-            }
-            e.setVarCode(newVarCode);
-            e.setDefaultState(AttributeDefaultState.normalize(lobVar.getDefaultState()));
-            AttributeDefEntity saved = attributeDefRepository.save(e);
-            lobService.getObject().syncSchemaAttributeUpdate(tenantId, toLobVar(saved), oldVarCode);
-            return;
-        }
-
-        assertParentNotUnderMasterDocument(lobVar.getParent_id());
         String previousVarCode = e.getVarCode();
         if (!sameStr(previousVarCode, lobVar.getVarCode())
                 && attributeDefRepository.existsByTenantIdAndDocumentIdAndVarCode(
@@ -1000,7 +912,6 @@ public class SchemaServiceImpl implements SchemaService {
         if (!tenantId.equals(existing.getTenantId()) || !documentId.equals(existing.getDocumentId())) {
             throw new NotFoundException("Schema node not found: " + lobVar.getId());
         }
-        assertNotUnderMasterDocument(existing);
 
         if (attributeDefRepository.existsByParentIdAndTenantIdAndDocumentId(
                 lobVar.getId(), tenantId, documentId)) {
@@ -1140,7 +1051,9 @@ public class SchemaServiceImpl implements SchemaService {
         n.setVarValue(e.getVarValue() != null ? e.getVarValue() : "");
         n.setVarNr(e.getVarOrd() != null ? e.getVarOrd().toString() : null);
         n.setVarList(e.getVarList());
-        n.setSystem(e.isSystem());
+        n.setFormat(e.getVarFormat());
+        n.setExample(e.getVarExample());
+        n.setIsSystem(e.isSystem());
         n.setDefaultState(AttributeDefaultState.normalize(e.getDefaultState()));
         n.setMasterDocumentId(blankToNull(e.getMasterDocumentId()));
         return n;
@@ -1178,7 +1091,9 @@ public class SchemaServiceImpl implements SchemaService {
         e.setVarDataType(varDataTypeToDb(node.getVarDataType()));
         e.setVarValue(node.getVarValue());
         e.setVarList(node.getVarList());
-        e.setSystem(node.isSystem());
+        e.setVarFormat(normalizeVarFormat(node.getFormat()));
+        e.setVarExample(normalizeVarExample(node.getExample()));
+        e.setSystem(node.getIsSystem());
         e.setDefaultState(AttributeDefaultState.normalize(node.getDefaultState()));
         e.setMasterDocumentId(masterDocumentId);
         AttributeDefEntity saved = attributeDefRepository.save(e);
@@ -1191,5 +1106,23 @@ public class SchemaServiceImpl implements SchemaService {
                 }
             }
         }
+    }
+
+    @Override
+    @Transactional
+    public int push2Lobs(Long tenantId) {
+        AuthenticatedUser user = getCurrentUser();
+        authorizationService.check(user, AuthZ.ResourceType.TENANT, null, tenantId, AuthZ.Action.MANAGE);
+
+        LobService lobs = lobService.getObject();
+        int updated = 0;
+        for (LobModel summary : lobs.listActiveSummaries(tenantId)) {
+            if (summary == null || summary.getId() == null) {
+                continue;
+            }
+            lobs.reloadSchema(tenantId, summary.getId());
+            updated++;
+        }
+        return updated;
     }
 }

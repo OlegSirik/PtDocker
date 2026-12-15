@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 
 import ru.pt.api.dto.calculator.CalculatorModel;
 import ru.pt.api.dto.exception.BadRequestException;
+import ru.pt.api.dto.exception.ConflictException;
+import ru.pt.api.http.OptimisticLockHolder;
 import ru.pt.api.dto.exception.ForbiddenException;
 import ru.pt.api.dto.exception.InternalServerErrorException;
 import ru.pt.api.dto.numbers.NumberGeneratorDescription;
@@ -35,14 +37,11 @@ import ru.pt.product.repository.ProductVersionRepository;
 
 import ru.pt.product.utils.ProductMapper;
 
-import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import org.hibernate.grammars.hql.HqlParser;
 
-import static ru.pt.api.utils.DateTimeUtils.formattedNow;
-import static ru.pt.api.utils.DateTimeUtils.formatter;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
 
@@ -216,43 +215,13 @@ public class ProductServiceImpl implements ProductService {
 
         log.info("Getting lob data by code {}", productVersionModel.getLob());
 
-        Set<String> newVarCodes = new HashSet<>();
-        for (PvVar var : productVersionModel.getVars()) {
-            newVarCodes.add(var.getVarCode());
-        }
-
-        productVersionModel.setVars(new ArrayList<>());
-
+        List<PvVar> requestedOverlay = productVersionModel.getVars();
         LobModel lob = lobService.getByCode(tenantId, productVersionModel.getLob());
-        if (lob != null) {
-            if (productVersionModel.getVars() == null) {
-                productVersionModel.setVars(new ArrayList<>());
-            }
-            for (LobVar var : lob.getMpVars()) {
-                PvVar pvVar = new PvVar();
-                pvVar.setVarCode(var.getVarCode());
-                pvVar.setVarName(var.getVarName());
-                pvVar.setVarPath(var.getVarPath());
-                pvVar.setVarType(var.getVarType());
-                pvVar.setVarValue(var.getVarValue());
-                pvVar.setVarDataType(var.getVarDataType());
-                pvVar.setVarNr(var.getVarNr());
-                pvVar.setId(var.getId());
-                pvVar.setParent_id(var.getParent_id());
-                pvVar.setVarList(var.getVarList() != null ? var.getVarList() : "");
-                pvVar.setIsSystem(var.getIsSystem());
-                pvVar.setIsDeleted(var.getIsDeleted());
-                pvVar.setIsTarifFactor(false);
-                pvVar.setName(var.getName());
-
-                if ( newVarCodes.size() > 0 && !newVarCodes.contains(var.getVarCode()) ) {
-                    pvVar.setIsDeleted(true);
-                }
-
-                productVersionModel.getVars().add(pvVar);
-            }
+        if (lob != null && lob.getMpVars() != null) {
+            productVersionModel.setVars(mergeLobVarsWithProductOverlay(lob.getMpVars(), requestedOverlay));
         } else {
             log.warn("No variables copied from lob!!");
+            productVersionModel.setVars(new ArrayList<>());
         }
 
 
@@ -282,7 +251,8 @@ public class ProductServiceImpl implements ProductService {
         }
         pv.setProduct(productJson);
 
-        productVersionRepository.save(pv);
+        ProductVersionEntity savedVersion = productVersionRepository.save(pv);
+        productVersionModel.setLockVersion(savedVersion.getLockVersion());
         
         // Для каждого пакета создать пустой калькулятор
 /* 
@@ -334,22 +304,39 @@ public class ProductServiceImpl implements ProductService {
         }
         ProductVersionEntity pv = productVersionRepository.findByProductIdAndVersionNo(tenantId, productId, product.getDevVersionNo())
                 .orElseThrow(() -> new NotFoundException("Version not found"));
+        OptimisticLockHolder.assertCurrent(pv.getLockVersion());
         ProductVersionModel productVersionModel;
         try {
             productVersionModel = objectMapper.readValue(pv.getProduct(), ProductVersionModel.class);
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error reading product version model from JSON", e);
         }
-        // Snapshot current LOB TEXT into the version before freezing as PROD
-        replaceTextVarsFromLob(tenantId, productVersionModel);
+        // Ensure DEV snapshot is aligned with current LOB before freeze
+        if (productVersionModel.getLob() != null) {
+            rematerializeDevProductsForLob(tenantId, productVersionModel.getLob());
+            try {
+                productVersionModel = objectMapper.readValue(
+                        productVersionRepository
+                                .findByProductIdAndVersionNo(tenantId, productId, product.getDevVersionNo())
+                                .orElseThrow(() -> new NotFoundException("Version not found"))
+                                .getProduct(),
+                        ProductVersionModel.class);
+                pv = productVersionRepository
+                        .findByProductIdAndVersionNo(tenantId, productId, product.getDevVersionNo())
+                        .orElseThrow(() -> new NotFoundException("Version not found"));
+            } catch (JsonProcessingException e) {
+                throw new InternalServerErrorException("Error reading product version model from JSON", e);
+            }
+        }
         productVersionModel.setVersionStatus("PROD");
         productVersionModel.setVersionNo(versionNo);
+        productVersionModel.setLockVersion(null);
         try {
             pv.setProduct(objectMapper.writeValueAsString(productVersionModel));
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error writing product version model to JSON", e);
         }
-        
+
         productVersionRepository.save(pv);
 
         product.setProdVersionNo(product.getDevVersionNo());
@@ -370,7 +357,6 @@ public class ProductServiceImpl implements ProductService {
             Action.VIEW);
 
         ProductVersionModel model = productServiceCRUD.getVersion(tenantId, productId, versionNo);
-        applyTextOverlayIfDev(tenantId, model);
         attachCelRules(model, tenantId);
         return model;
     }
@@ -425,7 +411,12 @@ public class ProductServiceImpl implements ProductService {
         }
 
         LobModel lob = lobService.getByCode(tenantId, productVersionModel.getLob());
-        productVersionModel.setVars(mergeProductVarsWithLob(productVersionModel.getVars(), lob));
+        List<PvVar> previousOverlays = productVersionModel.getVars();
+        if (lob != null && lob.getMpVars() != null) {
+            productVersionModel.setVars(mergeLobVarsWithProductOverlay(lob.getMpVars(), previousOverlays));
+        } else {
+            productVersionModel.setVars(new ArrayList<>());
+        }
 
         productVersionModel.setVersionNo(newVersion);
         productVersionModel.setVersionStatus("DEV");
@@ -441,7 +432,8 @@ public class ProductServiceImpl implements ProductService {
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error writing product version model to JSON", e);
         }
-        productVersionRepository.save(pv);
+        ProductVersionEntity savedVersion = productVersionRepository.save(pv);
+        productVersionModel.setLockVersion(savedVersion.getLockVersion());
 
         product.setDevVersionNo(newVersion);
         productRepository.save(product);
@@ -452,45 +444,6 @@ public class ProductServiceImpl implements ProductService {
         );
 
         return productVersionModel;
-    }
-
-    /**
-     * Новая DEV-версия: полный словарь из LOB; для каждого varCode, отсутствующего в PROD-версии — isDeleted=true.
-     * Если код есть в PROD — переносим настройки продукта (isDeleted, isTarifFactor, isOptional, varValue).
-     */
-    private List<PvVar> mergeProductVarsWithLob(List<PvVar> prodVars, LobModel lob) {
-        Map<String, PvVar> prodByCode = new LinkedHashMap<>();
-        if (prodVars != null) {
-            for (PvVar var : prodVars) {
-                if (var != null && var.getVarCode() != null && !var.getVarCode().isBlank()) {
-                    prodByCode.put(var.getVarCode(), var);
-                }
-            }
-        }
-
-        if (lob == null || lob.getMpVars() == null || lob.getMpVars().isEmpty()) {
-            return List.of();
-        }
-
-        List<PvVar> merged = new ArrayList<>();
-        for (LobVar lobVar : lob.getMpVars()) {
-            if (lobVar == null || lobVar.getVarCode() == null || lobVar.getVarCode().isBlank()) {
-                continue;
-            }
-            PvVar pvVar = new PvVar(lobVar);
-            PvVar prodVar = prodByCode.get(lobVar.getVarCode());
-            if (prodVar != null) {
-                pvVar.setIsDeleted(prodVar.getIsDeleted());
-                pvVar.setIsTarifFactor(prodVar.getIsTarifFactor());
-                pvVar.setIsOptional(prodVar.getIsOptional());
-                pvVar.setVarValue(prodVar.getVarValue());
-            } else {
-                pvVar.setIsDeleted(true);
-                pvVar.setIsTarifFactor(false);
-            }
-            merged.add(pvVar);
-        }
-        return merged;
     }
 
     @Override
@@ -516,6 +469,16 @@ public class ProductServiceImpl implements ProductService {
         ProductVersionEntity pv = productVersionRepository.findByProductIdAndVersionNo(tenantId, productId, versionNo)
                 .orElseThrow(() -> new NotFoundException("Version not found"));
 
+        if (newProductVersionModel.getLockVersion() == null) {
+            newProductVersionModel.setLockVersion(OptimisticLockHolder.getExpected());
+        }
+        OptimisticLockHolder.assertCurrent(pv.getLockVersion());
+        if (newProductVersionModel.getLockVersion() != null
+                && pv.getLockVersion() != null
+                && !newProductVersionModel.getLockVersion().equals(pv.getLockVersion())) {
+            throw new ConflictException(
+                    "Product version was modified by another request (lockVersion mismatch)");
+        }
 
         if ( versionNo == 1 ) {
                     // code
@@ -532,6 +495,8 @@ public class ProductServiceImpl implements ProductService {
 
         assertPolicyFormAllowed(tenantId, newProductVersionModel);
 
+        Long lock = newProductVersionModel.getLockVersion();
+        newProductVersionModel.setLockVersion(null);
         String newProductVersionJson;
         try {
             newProductVersionJson = objectMapper.writeValueAsString(newProductVersionModel);
@@ -540,7 +505,9 @@ public class ProductServiceImpl implements ProductService {
         }
 
         pv.setProduct(newProductVersionJson);
-        productVersionRepository.save(pv);
+        // flush so @Version is incremented before we return lockVersion to the client
+        ProductVersionEntity saved = productVersionRepository.saveAndFlush(pv);
+        newProductVersionModel.setLockVersion(saved.getLockVersion() != null ? saved.getLockVersion() : lock);
 /* 
         newProductVersionModel.getPackages().forEach(pkg ->
             calculatorService.createCalculatorIfMissing(tenantId, productId, newProductVersionModel.getCode(), versionNo, pkg.getCode())
@@ -585,6 +552,7 @@ public class ProductServiceImpl implements ProductService {
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error reading product version model from JSON", e);
         }
+        productVersionModel.setLockVersion(pv.getLockVersion());
 
         return productVersionModel;
     }
@@ -592,15 +560,30 @@ public class ProductServiceImpl implements ProductService {
         ProductVersionEntity pv = productVersionRepository.findByProductIdAndVersionNo(tenantId, productId, versionNo)
             .orElseThrow(() -> new NotFoundException("Version not found"));
 
+        if (productVersionModel.getLockVersion() == null) {
+            productVersionModel.setLockVersion(OptimisticLockHolder.getExpected());
+        }
+        OptimisticLockHolder.assertCurrent(pv.getLockVersion());
+        if (productVersionModel.getLockVersion() != null
+                && pv.getLockVersion() != null
+                && !productVersionModel.getLockVersion().equals(pv.getLockVersion())) {
+            throw new ConflictException(
+                    "Product version was modified by another request (lockVersion mismatch)");
+        }
+
         assertPolicyFormAllowed(tenantId, productVersionModel);
 
+        Long lock = productVersionModel.getLockVersion();
+        productVersionModel.setLockVersion(null);
         try {
             pv.setProduct(objectMapper.writeValueAsString(productVersionModel));
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error writing product version model to JSON", e);
         }
-        productVersionRepository.save(pv);
-        
+        // flush so @Version is incremented before we return lockVersion to the client
+        ProductVersionEntity saved = productVersionRepository.saveAndFlush(pv);
+        productVersionModel.setLockVersion(saved.getLockVersion() != null ? saved.getLockVersion() : lock);
+
         return productVersionModel;
     }
 
@@ -618,6 +601,7 @@ public class ProductServiceImpl implements ProductService {
                 PvFile file = new PvFile();
                 file.setFileCode(f.getFileCode());
                 file.setFileName(f.getFilename());
+                file.setFileRenderType(PvFile.RENDER_FORM);
                 pkg.getFiles().add(file);
             });
         }
@@ -659,7 +643,11 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductVersionModel addCover( Long tenantId, Long productId, Long versionNo, String packageCode, PvCover cover ) {
         ProductVersionModel pv = getVersion4Update(tenantId, productId, versionNo);
+        applyCoverNameFromLob(tenantId, pv, cover);
         pv.getPackages().stream().filter(p -> p.getCode().equals(packageCode)).findFirst().ifPresent(p -> {
+            if (p.getCovers() == null) {
+                p.setCovers(new ArrayList<>());
+            }
             p.getCovers().add(cover);
         });
         return saveVersion(tenantId, productId, versionNo, pv);
@@ -667,10 +655,12 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductVersionModel updateCover( Long tenantId, Long productId, Long versionNo, String packageCode, PvCover cover ) {
         ProductVersionModel pv = getVersion4Update(tenantId, productId, versionNo);
+        applyCoverNameFromLob(tenantId, pv, cover);
 
         pv.getPackages().stream().filter(p -> p.getCode().equals(packageCode)).findFirst().ifPresent(p -> {
             p.getCovers().stream().filter(c -> c.getCode().equals(cover.getCode())).findFirst().ifPresent(c -> {
                 c.setCode(cover.getCode());
+                c.setName(cover.getName());
                 c.setIsMandatory(cover.getIsMandatory());
                 c.setWaitingPeriod(cover.getWaitingPeriod());
                 c.setCoverageTerm(cover.getCoverageTerm());
@@ -680,6 +670,27 @@ public class ProductServiceImpl implements ProductService {
             });
         });
         return saveVersion(tenantId, productId, versionNo, pv);
+    }
+
+    /** Sets PvCover.name from LOB mpCovers.coverName by cover code (client need not send name). */
+    private void applyCoverNameFromLob(Long tenantId, ProductVersionModel pv, PvCover cover) {
+        if (cover == null || cover.getCode() == null || cover.getCode().isBlank()) {
+            return;
+        }
+        String lobCode = pv != null ? pv.getLob() : null;
+        if (lobCode == null || lobCode.isBlank()) {
+            return;
+        }
+        LobModel lob = lobService.getByCode(tenantId, lobCode);
+        if (lob == null || lob.getMpCovers() == null) {
+            return;
+        }
+        lob.getMpCovers().stream()
+                .filter(lc -> lc != null && cover.getCode().equals(lc.getCoverCode()))
+                .map(LobCover::getCoverName)
+                .filter(n -> n != null && !n.isBlank())
+                .findFirst()
+                .ifPresent(cover::setName);
     }
     @Transactional
     public ProductVersionModel deleteCover( Long tenantId, Long productId, Long versionNo, String packageCode, String coverCode ) {
@@ -720,6 +731,8 @@ public class ProductServiceImpl implements ProductService {
       //      v.setVarDataType(var.getVarDataType());
             v.setVarValue(var.getVarValue());
             v.setVarList(var.getVarList());
+            v.setFormat(normalizeVarFormat(var != null ? var.getFormat() : null));
+            v.setExample(normalizeVarExample(var != null ? var.getExample() : null));
       //      v.setVarCdm(var.getVarCdm());
       //      v.setVarNr(var.getVarNr());
       //      v.setIsSystem(var.getIsSystem());
@@ -814,7 +827,7 @@ public class ProductServiceImpl implements ProductService {
                 vr.setKeyRightCustomValue(true);
                 vr.setUpdatable(false);
                 vr.setValidatorType("SAVE");
-                vr.setErrorText("Допустимые значения для поля " + var.getName() + " - " + var.getVarValue());
+                vr.setErrorText("Допустимые значения для поля " + displayName(var) + " - " + var.getVarValue());
                 saveValidatorRules.add(vr);
             }
         }
@@ -840,7 +853,7 @@ public class ProductServiceImpl implements ProductService {
                 vr.setKeyRightCustomValue(true);
                 vr.setUpdatable(false);
                 vr.setValidatorType("SAVE");
-                vr.setErrorText("Поле " + var.getName() + " должно быть заполнено");
+                vr.setErrorText("Поле " + displayName(var) + " должно быть заполнено");
                 saveValidatorRules.add(vr);
             }
     }
@@ -863,9 +876,19 @@ public class ProductServiceImpl implements ProductService {
                 vr.setKeyRightCustomValue(true);
                 vr.setUpdatable(false);
                 vr.setValidatorType("QUOTE");
-                vr.setErrorText("Поле " + var.getName() + " должно быть заполнено");
+                vr.setErrorText("Поле " + displayName(var) + " должно быть заполнено");
                 validatorRules.add(vr);
             }
+    }
+
+    private static String displayName(PvVar var) {
+        if (var.getVarName() != null && !var.getVarName().isBlank()) {
+            return var.getVarName();
+        }
+        if (var.getName() != null && !var.getName().isBlank()) {
+            return var.getName();
+        }
+        return var.getVarCode();
     }
     /******************** */
     @Override
@@ -880,7 +903,7 @@ public class ProductServiceImpl implements ProductService {
 
         ProductEntity product = productRepository.findById(tenantId, id)
                 .orElseThrow(() -> new NotFoundException("Product not found"));
-        product.setRecordStatus(RecordStatus.DELETED.getValue());
+        product.setRecordStatus(RecordStatus.SUSPENDED.getValue());
         productRepository.save(product);
     }
 
@@ -902,6 +925,7 @@ public class ProductServiceImpl implements ProductService {
         }
         ProductVersionEntity pvEntity = productVersionRepository.findByProductIdAndVersionNo(tenantId, id, versionNo)
                 .orElseThrow(() -> new NotFoundException("Version not found"));
+        OptimisticLockHolder.assertCurrent(pvEntity.getLockVersion());
         ProductVersionModel pvModel;
         try {
             pvModel = objectMapper.readValue(pvEntity.getProduct(), ProductVersionModel.class);
@@ -970,8 +994,12 @@ public class ProductServiceImpl implements ProductService {
     }
 
     /**
-     * Карта для metadata JSON: ключ = {@link PvVar#getVarPath()} (JsonPath), не {@code varCode}.
-     * {@code quoteOnly}: только {@code isSystem} или {@code isTarifFactor}; иначе все с {@code isDeleted=false}.
+     * Карта для metadata JSON: ключ = нормализованный JsonPath ({@link PvVar#getVarPath()}), не {@code varCode}.
+     * Quote и policy: {@code productCode} и {@code packageCode} всегда.
+     * Остальные только {@code IN}, {@code isDeleted = false}.
+     * Quote: {@code isTarifFactor = true}.
+     * Policy: {@code isTarifFactor = true} или {@code isOptional = false}.
+     * У справочника ({@code varList}) значение — {@code varValue}, иначе {@code example}.
      */
     private Map<String, String> buildExampleVarValuesByPath(
             ProductVersionModel productVersionModel, boolean quoteOnly) {
@@ -979,60 +1007,85 @@ public class ProductServiceImpl implements ProductService {
         List<PvVar> vars = productVersionModel.getVars();
         if (vars != null) {
             for (PvVar var : vars) {
-                if (var.getIsDeleted()) {
+                if (var == null || var.getIsDeleted()) {
                     continue;
                 }
-                if (quoteOnly && !var.getIsSystem() && !var.getIsTarifFactor()) {
+                if (!"IN".equalsIgnoreCase(var.getVarType() != null ? var.getVarType().trim() : "")) {
                     continue;
                 }
-                putExamplePathValue(varValues, var.getVarPath(), var.getVarValue());
+                if (quoteOnly) {
+                    if (!var.getIsTarifFactor()) {
+                        continue;
+                    }
+                } else if (!var.getIsTarifFactor() && var.getIsOptional()) {
+                    continue;
+                }
+                String value = hasDictionary(var) ? var.getVarValue() : var.getExample();
+                putExamplePathValue(varValues, var.getVarPath(), value);
             }
         }
 
         putExamplePathValue(varValues, "productCode", productVersionModel.getCode());
-        putExamplePathValue(varValues, "issueDate", formattedNow());
-        putExamplePathValue(varValues, "insuredObjects[0].packageCode", "0");
-        try {
-            if (productVersionModel.getWaitingPeriod().getValidatorType().equals("LIST")) {
-                String[] values = productVersionModel.getWaitingPeriod().getValidatorValue().split(",");
-                if (values.length > 1) {
-                    putExamplePathValue(varValues, "waitingPeriod", values[0].trim());
-                }
-            } else {
-                putExamplePathValue(varValues, "startDate", formattedNow());
-            }
-        } catch (Exception ignored) {
-        }
-
-        try {
-            if (productVersionModel.getPolicyTerm().getValidatorType().equals("LIST")) {
-                String[] values = productVersionModel.getPolicyTerm().getValidatorValue().split(",");
-                if (values.length > 1) {
-                    putExamplePathValue(varValues, "policyTerm", values[0].trim());
-                }
-            } else {
-                putExamplePathValue(
-                        varValues, "endDate", ZonedDateTime.now().plusYears(1).format(formatter));
-            }
-        } catch (Exception ignored) {
-        }
+        putExamplePathValue(varValues, "insuredObjects[0].packageCode", firstPackageCode(productVersionModel));
         return varValues;
+    }
+
+    private static String firstPackageCode(ProductVersionModel model) {
+        if (model.getPackages() != null) {
+            for (PvPackage pkg : model.getPackages()) {
+                if (pkg != null && pkg.getCode() != null && !pkg.getCode().isBlank()) {
+                    return pkg.getCode().trim();
+                }
+            }
+        }
+        return "0";
+    }
+
+    private static boolean hasDictionary(PvVar var) {
+        return var.getVarList() != null && !var.getVarList().isBlank();
     }
 
     private static void putExamplePathValue(Map<String, String> map, String varPath, String value) {
         if (varPath == null || varPath.isBlank()) {
             return;
         }
-        map.put(varPath.trim(), value != null ? value : "");
+        String key = normalizeExamplePath(varPath);
+        if (key.isEmpty()) {
+            return;
+        }
+        map.put(key, value != null ? value : "");
+    }
+
+    /** Same normalization as schema metadata skeleton paths ({@code $.} strip, filters → [0]). */
+    private static String normalizeExamplePath(String varPath) {
+        String s = varPath.trim();
+        if (s.isEmpty() || "*".equals(s) || "null".equalsIgnoreCase(s)) {
+            return "";
+        }
+        if (s.startsWith("$.")) {
+            s = s.substring(2);
+        } else if (s.startsWith("$")) {
+            s = s.substring(1);
+            if (s.startsWith(".")) {
+                s = s.substring(1);
+            }
+        }
+        s = s.replaceAll("\\[\\?\\([^\\]]*\\)\\]", "[0]");
+        s = s.replace("[*]", "[0]");
+        s = s.replace("[]", "[0]");
+        return s.trim();
     }
 
     @Override
     public ProductDocumentationDto generateDocumentation(Long tenantId, Long productId, Long versionNo) {
         ProductVersionModel productVersionModel = getVersion(tenantId, productId, versionNo);
+        String quoteExample = getJsonExampleQuote(tenantId, productId, versionNo);
+        String saveExample = getJsonExampleSave(tenantId, productId, versionNo);
         ProductDocumentationDto dto = new ProductDocumentationDto();
         dto.setProductId(productId);
         dto.setVersionNo(versionNo);
-        dto.setMarkdown(productDocumentationGenerator.generate(productVersionModel, tenantId));
+        dto.setMarkdown(productDocumentationGenerator.generate(
+                productVersionModel, tenantId, quoteExample, saveExample));
         return dto;
     }
 
@@ -1046,64 +1099,141 @@ public class ProductServiceImpl implements ProductService {
             Action.VIEW);
 
         ProductVersionModel model = productServiceCRUD.getProduct(tenantId, id, forDev);
-        applyTextOverlayIfDev(tenantId, model);
         attachCelRules(model, tenantId);
         return model;
     }
 
-    /**
-     * DEV: TEXT always from current LOB. PROD / other statuses: leave stored vars as-is.
-     * Write paths ({@code getVersion4Update}) must not call this.
-     */
-    private void applyTextOverlayIfDev(Long tenantId, ProductVersionModel model) {
-        if (model == null || !"DEV".equals(model.getVersionStatus())) {
-            return;
+    private static String normalizeVarFormat(String format) {
+        if (format == null || format.isBlank()) {
+            return null;
         }
-        replaceTextVarsFromLob(tenantId, model);
+        String value = format.trim();
+        if (value.length() > 100) {
+            throw new BadRequestException("format max length is 100");
+        }
+        return value;
+    }
+
+    private static String normalizeVarExample(String example) {
+        if (example == null || example.isBlank()) {
+            return null;
+        }
+        String value = example.trim();
+        if (value.length() > 100) {
+            throw new BadRequestException("example max length is 100");
+        }
+        return value;
     }
 
     /**
-     * Drop product TEXT vars and append TEXT vars from LOB ({@code model.lob}).
+     * {@code product.vars = lob.mpVars} + overlay {@code isDeleted}/{@code varValue}/{@code isTarifFactor}
+     * from current product vars (by varCode).
+     * {@code isSystem} from LOB baseline on rematerialize/create (not rewritten on product save).
+     * For {@code TEXT}, {@code varValue} always comes from LOB (product overlay does not override it).
      */
-    private void replaceTextVarsFromLob(Long tenantId, ProductVersionModel model) {
-        if (model == null) {
-            return;
-        }
-        List<PvVar> vars = model.getVars() == null
-                ? new ArrayList<>()
-                : new ArrayList<>(model.getVars());
-        vars.removeIf(v -> v != null && "TEXT".equals(v.getVarType()));
-
-        String lobCode = model.getLob();
-        if (lobCode != null && !lobCode.isBlank()) {
-            LobModel lobModel = lobService.getByCode(tenantId, lobCode);
-            if (lobModel != null && lobModel.getMpVars() != null) {
-                for (LobVar lobVar : lobModel.getMpVars()) {
-                    if (lobVar != null && "TEXT".equals(lobVar.getVarType())) {
-                        vars.add(lobVarToPvVar(lobVar));
-                    }
+    static List<PvVar> mergeLobVarsWithProductOverlay(List<LobVar> lobVars, List<PvVar> currentProductVars) {
+        Map<String, PvVar> overlayByCode = new LinkedHashMap<>();
+        if (currentProductVars != null) {
+            for (PvVar var : currentProductVars) {
+                if (var != null && var.getVarCode() != null && !var.getVarCode().isBlank()) {
+                    overlayByCode.put(var.getVarCode(), var);
                 }
             }
         }
-        model.setVars(vars);
+        List<PvVar> merged = new ArrayList<>();
+        if (lobVars == null) {
+            return merged;
+        }
+        for (LobVar lobVar : lobVars) {
+            if (lobVar == null || lobVar.getVarCode() == null || lobVar.getVarCode().isBlank()) {
+                continue;
+            }
+            PvVar pvVar = new PvVar(lobVar);
+            // isSystem / baseline isDeleted from LOB (PvVar(LobVar)); overlay is product-owned only.
+            pvVar.setIsSystem(lobVar.getIsSystem());
+            pvVar.setIsDeleted(lobVar.getIsDeleted());
+            pvVar.setVarValue(lobVar.getVarValue() != null ? lobVar.getVarValue() : "");
+            pvVar.setIsTarifFactor(false);
+            boolean textFromLob = "TEXT".equals(lobVar.getVarType());
+            PvVar overlay = overlayByCode.get(lobVar.getVarCode());
+            if (overlay != null) {
+                pvVar.setIsDeleted(overlay.getIsDeleted());
+                if (!textFromLob) {
+                    pvVar.setVarValue(overlay.getVarValue() != null ? overlay.getVarValue() : "");
+                }
+                pvVar.setIsTarifFactor(overlay.getIsTarifFactor());
+                if (overlay.getVarList() != null) {
+                    pvVar.setVarList(overlay.getVarList());
+                }
+                if (overlay.getFormat() != null) {
+                    pvVar.setFormat(overlay.getFormat());
+                }
+                if (overlay.getExample() != null) {
+                    pvVar.setExample(overlay.getExample());
+                }
+                pvVar.setIsOptional(overlay.getIsOptional());
+            }
+            merged.add(pvVar);
+        }
+        return merged;
     }
 
-    private static PvVar lobVarToPvVar(LobVar lob) {
-        PvVar v = new PvVar();
-        v.setVarCode(lob.getVarCode());
-        v.setVarName(lob.getVarName());
-        v.setVarPath(lob.getVarPath());
-        v.setVarType("TEXT");
-        v.setVarDataType(lob.getVarDataType());
-        v.setVarValue(lob.getVarValue());
-        v.setVarNr(lob.getVarNr());
-        v.setId(lob.getId());
-        v.setParent_id(lob.getParent_id());
-        v.setVarList(lob.getVarList());
-        v.setIsSystem(lob.getIsSystem());
-        v.setIsDeleted(lob.getIsDeleted());
-        v.setName(lob.getName());
-        return v;
+    @Override
+    @Transactional
+    public void rematerializeDevProductsForLob(Long tenantId, String lobCode) {
+        if (lobCode == null || lobCode.isBlank()) {
+            return;
+        }
+        LobModel lob = lobService.getByCode(tenantId, lobCode);
+        if (lob == null || lob.getMpVars() == null) {
+            log.warn("rematerializeDevProductsForLob: LOB not found or empty vars: {}", lobCode);
+            return;
+        }
+        List<ProductEntity> products = productRepository.findActiveByTidAndLobWithDevVersion(tenantId, lobCode);
+        for (ProductEntity product : products) {
+            Long versionNo = product.getDevVersionNo();
+            if (versionNo == null) {
+                continue;
+            }
+            try {
+                rematerializeOneDevProduct(tenantId, product.getId(), versionNo, lob.getMpVars());
+            } catch (RuntimeException ex) {
+                log.warn(
+                        "Skip rematerialize productId={}, versionNo={}, lob={}: {}",
+                        product.getId(),
+                        versionNo,
+                        lobCode,
+                        ex.getMessage());
+            }
+        }
+    }
+
+    private void rematerializeOneDevProduct(
+            Long tenantId, Long productId, Long versionNo, List<LobVar> lobVars) {
+        ProductVersionEntity pv = productVersionRepository
+                .findByProductIdAndVersionNo(tenantId, productId, versionNo)
+                .orElse(null);
+        if (pv == null) {
+            return;
+        }
+        ProductVersionModel model;
+        try {
+            model = objectMapper.readValue(pv.getProduct(), ProductVersionModel.class);
+        } catch (JsonProcessingException e) {
+            throw new InternalServerErrorException("Error reading product version model from JSON", e);
+        }
+        model.setVars(mergeLobVarsWithProductOverlay(lobVars, model.getVars()));
+        Long lock = model.getLockVersion();
+        model.setLockVersion(null);
+        try {
+            pv.setProduct(objectMapper.writeValueAsString(model));
+        } catch (JsonProcessingException e) {
+            throw new InternalServerErrorException("Error writing product version model to JSON", e);
+        }
+        if (lock != null) {
+            model.setLockVersion(lock);
+        }
+        productVersionRepository.save(pv);
     }
 
     private void attachCelRules(ProductVersionModel model, Long tenantId) {
@@ -1154,7 +1284,7 @@ authService.check(
         try {
             ProductVersionModel model = objectMapper.readValue(pv.getProduct(), ProductVersionModel.class);
             model.setInsCompanyId(entity.getInsCompanyId());
-            applyTextOverlayIfDev(tenantId, model);
+            model.setLockVersion(pv.getLockVersion());
             return model;
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error reading product version model from JSON", e);
@@ -1181,7 +1311,7 @@ authService.check(
         try {
             ProductVersionModel model = objectMapper.readValue(pv.getProduct(), ProductVersionModel.class);
             model.setInsCompanyId(entity.getInsCompanyId());
-            applyTextOverlayIfDev(tenantId, model);
+            model.setLockVersion(pv.getLockVersion());
             return model;
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error reading product version model from JSON", e);

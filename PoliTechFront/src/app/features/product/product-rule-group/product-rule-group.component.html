@@ -1,7 +1,10 @@
 <div class="product-rule-group">
   <div class="product-rule-group-header">
     <h4 class="product-rule-group-title">{{ title }}</h4>
-    <button mat-stroked-button type="button" (click)="onAdd()">Добавить</button>
+    <div class="product-rule-group-actions">
+      <button mat-stroked-button type="button" (click)="onAdd()">На продукт</button>
+      <button mat-stroked-button type="button" (click)="onAddPackage()">На пакет</button>
+    </div>
   </div>
 
   @if (sortedRules.length > 0) {
@@ -10,6 +13,11 @@
         <ng-container matColumnDef="code">
           <th mat-header-cell *matHeaderCellDef>Код</th>
           <td mat-cell *matCellDef="let row">{{ row.code }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="scope">
+          <th mat-header-cell *matHeaderCellDef>Scope</th>
+          <td mat-cell *matCellDef="let row">{{ row.scopeType }} / {{ row.scopeCode }}</td>
         </ng-container>
 
         <ng-container matColumnDef="priority">

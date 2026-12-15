@@ -76,6 +76,17 @@ function parseVarValueCodes(value: string | undefined): string[] {
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="full">
+          <mat-label>Формат</mat-label>
+          <input matInput name="format" [(ngModel)]="model.format" maxlength="100" />
+          <mat-hint>&#64;email или регулярное выражение</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Пример</mat-label>
+          <input matInput name="example" [(ngModel)]="model.example" maxlength="100" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full">
           <mat-label>varList</mat-label>
           <input matInput [value]="varListDisplay" readonly />
         </mat-form-field>
@@ -154,6 +165,8 @@ export class ProductPvVarEditDialogComponent implements OnInit {
       varCdm: data.variable.varCdm ?? '',
       varNr: data.variable.varNr ?? 0,
       varList: data.variable.varList ?? '',
+      format: data.variable.format ?? '',
+      example: data.variable.example ?? '',
       isSystem: data.variable.isSystem ?? false,
       isDeleted: data.variable.isDeleted ?? false,
       isTarifFactor: data.variable.isTarifFactor ?? false,
@@ -216,6 +229,8 @@ export class ProductPvVarEditDialogComponent implements OnInit {
     }
     this.model.varCode = this.model.varCode.trim();
     this.model.varName = this.model.varName.trim();
+    this.model.format = (this.model.format ?? '').trim();
+    this.model.example = (this.model.example ?? '').trim();
     this.model.varValue = this.selectedVarListCode
       ? this.selectedVarValues.join(',')
       : (this.model.varValue ?? '').trim();

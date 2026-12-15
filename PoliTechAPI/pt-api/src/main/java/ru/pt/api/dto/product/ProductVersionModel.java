@@ -32,6 +32,10 @@ public class ProductVersionModel {
     @JsonProperty("versionStatus")
     private String versionStatus;
 
+    /** Optimistic lock ({@code pt_product_versions.lock_version}). Not stored inside product JSON column. */
+    @JsonProperty("lockVersion")
+    private Long lockVersion;
+
     @JsonProperty("phType")
     private String phType;
 
@@ -92,6 +96,20 @@ public class ProductVersionModel {
      */
     @JsonProperty("contractCurrencyCode")
     private List<String> contractCurrencyCode;
+
+    /**
+     * Allowed payment currencies for the product (codes from refdict {@code currencyCode}).
+     * Optional; multi-select.
+     */
+    @JsonProperty("paymentCurrencyCode")
+    private List<String> paymentCurrencyCode;
+
+    /**
+     * Allowed insured-object currencies for the product (codes from refdict {@code currencyCode}).
+     * Optional; multi-select.
+     */
+    @JsonProperty("insuredObjectCurrencyCodes")
+    private List<String> insuredObjectCurrencyCodes;
 
     public Long getId() {
         return id;
@@ -171,6 +189,14 @@ public class ProductVersionModel {
 
     public void setVersionStatus(String versionStatus) {
         this.versionStatus = versionStatus;
+    }
+
+    public Long getLockVersion() {
+        return lockVersion;
+    }
+
+    public void setLockVersion(Long lockVersion) {
+        this.lockVersion = lockVersion;
     }
 
     public List<ValidatorRule> getQuoteValidator() {
@@ -267,6 +293,22 @@ public class ProductVersionModel {
 
     public void setContractCurrencyCode(List<String> contractCurrencyCode) {
         this.contractCurrencyCode = contractCurrencyCode;
+    }
+
+    public List<String> getPaymentCurrencyCode() {
+        return paymentCurrencyCode;
+    }
+
+    public void setPaymentCurrencyCode(List<String> paymentCurrencyCode) {
+        this.paymentCurrencyCode = paymentCurrencyCode;
+    }
+
+    public List<String> getInsuredObjectCurrencyCodes() {
+        return insuredObjectCurrencyCodes;
+    }
+
+    public void setInsuredObjectCurrencyCodes(List<String> insuredObjectCurrencyCodes) {
+        this.insuredObjectCurrencyCodes = insuredObjectCurrencyCodes;
     }
 
 }

@@ -66,6 +66,32 @@ public class ApiExceptionHandler {
                 .body(ex.getErrorModel());
     }
 
+    @ExceptionHandler({
+            ConflictException.class,
+            org.springframework.orm.ObjectOptimisticLockingFailureException.class,
+            jakarta.persistence.OptimisticLockException.class
+    })
+    public ResponseEntity<ErrorModel> handleConflict(Exception ex) {
+        log.error("Error: {}", ex.getMessage(), ex);
+        if (ex instanceof ConflictException conflict) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(conflict.getErrorModel());
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorModel(409, "Optimistic lock conflict: " + ex.getMessage()));
+    }
+
+    @ExceptionHandler(PreconditionFailedException.class)
+    public ResponseEntity<ErrorModel> handlePreconditionFailed(PreconditionFailedException ex) {
+        log.error("Error: {}", ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.PRECONDITION_FAILED).body(ex.getErrorModel());
+    }
+
+    @ExceptionHandler(PreconditionRequiredException.class)
+    public ResponseEntity<ErrorModel> handlePreconditionRequired(PreconditionRequiredException ex) {
+        log.error("Error: {}", ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED).body(ex.getErrorModel());
+    }
+
     @ExceptionHandler(UnprocessableEntityException.class)
     public ResponseEntity<ErrorModel> handleUnprocessableEntity(UnprocessableEntityException ex) {
         log.error("Error: {}", ex.getMessage(), ex);

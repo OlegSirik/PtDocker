@@ -15,6 +15,8 @@ import ru.pt.api.dto.schema.ContractSchemaExportDto;
 import ru.pt.api.service.schema.SchemaService;
 import ru.pt.auth.security.UserDetailsImpl;
 
+import java.util.Map;
+
 /**
  * Экспорт/импорт модели договора (JSON).
  * <ul>
@@ -46,5 +48,17 @@ public class ContractSchemaExportController {
             @RequestBody ContractSchemaExportDto body,
             @AuthenticationPrincipal UserDetailsImpl user) {
         return ResponseEntity.ok(schemaService.importContractSchema(user.getTenantId(), body));
+    }
+
+    /**
+     * Протолкнуть схему во все активные LOB ({@code LobService.reloadSchema}).
+     */
+    @PostMapping("/push2Lobs")
+    @PreAuthorize("hasRole('PRODUCT_ADMIN') or hasRole('SYS_ADMIN')")
+    public ResponseEntity<Map<String, Object>> push2Lobs(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user) {
+        int updated = schemaService.push2Lobs(user.getTenantId());
+        return ResponseEntity.ok(Map.of("updated", updated));
     }
 }

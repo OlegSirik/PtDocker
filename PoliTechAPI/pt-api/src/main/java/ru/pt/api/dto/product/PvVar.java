@@ -38,6 +38,12 @@ public class PvVar {
     @JsonProperty("varList")
     private String varList;
 
+    @JsonProperty("format")
+    private String format;
+
+    @JsonProperty("example")
+    private String example;
+
     @JsonProperty("isSystem")
     private boolean isSystem;
 
@@ -94,8 +100,10 @@ public class PvVar {
         this.id = lobVar.getId();
         this.parent_id = lobVar.getParent_id();
         this.varList = lobVar.getVarList() != null ? lobVar.getVarList() : "";
-        this.isSystem = true;
-        this.isDeleted = false;
+        this.format = lobVar.getFormat();
+        this.example = lobVar.getExample();
+        this.isSystem = lobVar.getIsSystem();
+        this.isDeleted = lobVar.getIsDeleted();
         this.name = lobVar.getName();
     }
     // Getters and Setters
@@ -186,6 +194,22 @@ public class PvVar {
         this.varList = varList;
     }
 
+    public String getFormat() {
+        return format;
+    }
+
+    public void setFormat(String format) {
+        this.format = format;
+    }
+
+    public String getExample() {
+        return example;
+    }
+
+    public void setExample(String example) {
+        this.example = example;
+    }
+
     public boolean getIsSystem() {
         return isSystem;
     }
@@ -223,7 +247,7 @@ public class PvVar {
     public static PvVar varSumInsured(String coverCode) {
         return new PvVar("co_" + coverCode + "_sumInsured"
         , "Страховая сумма по  " + coverCode
-        , "insuredObjects[0].covers[?(@.cover.code == \"" + coverCode + "\")].sumInsured"
+        , "insuredObjects[0].coverages[?(@.coverageCode == \"" + coverCode + "\")].sumInsured"
         , "IN"
         , ""
         , VarDataType.NUMBER
@@ -233,26 +257,26 @@ public class PvVar {
     public static PvVar varPremium(String coverCode) {
         return new PvVar("co_" + coverCode + "_premium"
         , "Премия по  " + coverCode
-        , "insuredObjects[0].covers[?(@.cover.code == \"" + coverCode + "\")].premium"
+        , "insuredObjects[0].coverages[?(@.coverageCode == \"" + coverCode + "\")].premium"
         , "IN", "", VarDataType.NUMBER, "coverage.co_" + coverCode + "_premium", "1001");
     }
     public static PvVar varDeductibleNr(String coverCode) {
         return new PvVar("co_" + coverCode + "_deductibleNr"
         , "Id франшизы по  " + coverCode
-        , "insuredObjects[0].covers[?(@.cover.code == \"" + coverCode + "\")].deductibleNr"
+        , "insuredObjects[0].coverages[?(@.coverageCode == \"" + coverCode + "\")].deductibleId"
         , "IN", "", VarDataType.NUMBER, "coverage.co_" + coverCode + "_deductibleNr", "1001");
     }
 /* 
     public static PvVar varLimitMin(String coverCode) {
         return new PvVar("co_" + coverCode + "_limitMin"
         , "Лимит ответственности (min) по  " + coverCode
-        , "insuredObjects[0].covers[?(@.cover.code == \"" + coverCode + "\")].limitMin"
+        , "insuredObjects[0].coverages[?(@.coverageCode == \"" + coverCode + "\")].limitMin"
         , "VAR", "", VarDataType.NUMBER, "coverage.co_" + coverCode + "_limitMin", "1001");
     }
     public static PvVar varLimitMax(String coverCode) {
         return new PvVar("co_" + coverCode + "_limitMax"
         , "Лимит ответственности (max) по  " + coverCode
-        , "insuredObjects[0].covers[?(@.cover.code == \"" + coverCode + "\")].limitMax"
+        , "insuredObjects[0].coverages[?(@.coverageCode == \"" + coverCode + "\")].limitMax"
         , "VAR", "", VarDataType.NUMBER, "coverage.co_" + coverCode + "_limitMax", "1001");
     }
 */

@@ -37,8 +37,8 @@ public interface AttributeDefRepository extends JpaRepository<AttributeDefEntity
     @Query("SELECT a FROM AttributeDefEntity a WHERE a.tenantId = :tenantId AND a.documentId = :modelCode")
     List<AttributeDefEntity> findByTenantAndModelCode(@Param("tenantId") Long tenantId, @Param("modelCode") String modelCode);
 
-    /** Следующее значение последовательности {@code mt_attribute_def_seq} (аналог {@code nextval}). */
-    @Query(value = "SELECT nextval('mt_attribute_def_seq')", nativeQuery = true)
+    /** Следующее значение последовательности {@code mt_seq} (PK {@code mt_attribute_def}). */
+    @Query(value = "SELECT nextval('mt_seq')", nativeQuery = true)
     Long nextId();
 
 }

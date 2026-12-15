@@ -43,6 +43,20 @@
                       }
           </div>
         </div>
+        @if (publishError) {
+          <div class="publish-error">
+            <mat-form-field class="publish-error-field" appearance="outline">
+              <mat-label>Ошибка перевода в прод</mat-label>
+              <textarea matInput readonly rows="6" [value]="publishError"></textarea>
+            </mat-form-field>
+            <div class="publish-error-actions">
+              <button mat-flat-button color="primary" type="button" [disabled]="crudLockedPendingSave" (click)="goToProduction(true)">
+                Ок.Вывести
+              </button>
+              <button mat-stroked-button type="button" (click)="closePublishError()">Закрыть</button>
+            </div>
+          </div>
+        }
         <div class="pt-box-card-row" style="margin-top: 10px;">
               
                   <mat-form-field class="form-field" appearance="outline">
@@ -209,6 +223,34 @@
               }
             </mat-select>
           </mat-form-field>
+
+          <mat-form-field class="form-field" appearance="outline">
+            <mat-label>Валюта оплаты</mat-label>
+            <mat-select
+              [(ngModel)]="product.paymentCurrencyCode"
+              (ngModelChange)="updateChanges()"
+              multiple
+              [disabled]="product.versionStatus === 'PROD'"
+            >
+              @for (opt of currencyCodeOptions; track opt.code) {
+                <mat-option [value]="opt.code">{{ opt.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field class="form-field" appearance="outline">
+            <mat-label>Валюты объекта страхования</mat-label>
+            <mat-select
+              [(ngModel)]="product.insuredObjectCurrencyCodes"
+              (ngModelChange)="updateChanges()"
+              multiple
+              [disabled]="product.versionStatus === 'PROD'"
+            >
+              @for (opt of currencyCodeOptions; track opt.code) {
+                <mat-option [value]="opt.code">{{ opt.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
         </div>
       </div>
 
@@ -250,19 +292,6 @@
   </mat-tab>
 
   <mat-tab label="Правила и проверки">
-
-    <div class="pt-box" style="margin-top: 20px;">
-      <div class="pt-box-title-row">
-        <h3 class="pt-box-title">Правила договора</h3>
-      </div>
-    
-      <div class="pt-box-card-row" style="margin-top: 10px;">
-        <mat-checkbox [(ngModel)]="product.rules.insuredEqualsPolicyHolder" name="insuredEqualsPolicyHolder"
-          [disabled]="product.phType !== product.ioType" (ngModelChange)="updateChanges()" >
-          Страхователь = Застрахованный
-        </mat-checkbox>
-      </div>
-    </div>
 
     <div class="pt-box" style="margin-top: 20px;">
       <div class="pt-box-title-row">
@@ -379,6 +408,7 @@
           (edit)="editCelRule($event)"
           (delete)="deleteCelRule($event)"
           (add)="addCelRule($event)"
+          (addPackage)="addCelPackageRule($event)"
         />
       }
     </div>
@@ -644,9 +674,9 @@
                         <th mat-header-cell *matHeaderCellDef>Файл</th>
                         <td mat-cell *matCellDef="let element">{{element.fileName}}</td>
                       </ng-container>
-                      <ng-container matColumnDef="isStatic">
-                        <th mat-header-cell *matHeaderCellDef>Статический</th>
-                        <td mat-cell *matCellDef="let element">{{element.isStatic ? 'да' : 'нет'}}</td>
+                      <ng-container matColumnDef="fileRenderType">
+                        <th mat-header-cell *matHeaderCellDef>Рендер</th>
+                        <td mat-cell *matCellDef="let element">{{element.fileRenderType || 'FORM'}}</td>
                       </ng-container>
                       <ng-container matColumnDef="actions">
                         <th mat-header-cell *matHeaderCellDef class="col-actions"></th>
@@ -936,9 +966,9 @@
                         <th mat-header-cell *matHeaderCellDef>Файл</th>
                         <td mat-cell *matCellDef="let element">{{element.fileName}}</td>
                       </ng-container>
-                      <ng-container matColumnDef="pkg2_file_isStatic">
-                        <th mat-header-cell *matHeaderCellDef>Статический</th>
-                        <td mat-cell *matCellDef="let element">{{element.isStatic ? 'да' : 'нет'}}</td>
+                      <ng-container matColumnDef="pkg2_file_fileRenderType">
+                        <th mat-header-cell *matHeaderCellDef>Рендер</th>
+                        <td mat-cell *matCellDef="let element">{{element.fileRenderType || 'FORM'}}</td>
                       </ng-container>
                       <ng-container matColumnDef="pkg2_file_actions">
                         <th mat-header-cell *matHeaderCellDef class="col-actions"></th>

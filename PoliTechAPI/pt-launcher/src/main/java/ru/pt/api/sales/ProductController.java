@@ -1,21 +1,25 @@
 package ru.pt.api.sales;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import ru.pt.api.dto.exception.LlmUnavailableException;
 import ru.pt.api.dto.llm.LlmAssistRequest;
 import ru.pt.api.dto.llm.LlmAssistResponse;
 import ru.pt.api.dto.product.Product;
+import ru.pt.api.dto.product.ProductBundle;
 import ru.pt.api.dto.product.ProductDocumentationDto;
 import ru.pt.api.dto.product.ProductVersionModel;
 import ru.pt.api.dto.product.PvCover;
 import ru.pt.api.dto.product.PvPackage;
 import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.product.ValidatorRule;
+import ru.pt.api.http.OptimisticLockContext;
 import ru.pt.api.security.SecuredController;
 import ru.pt.api.service.product.LlmAssistantService;
+import ru.pt.api.service.product.ProductBundleService;
 import ru.pt.api.service.product.ProductService;
 import ru.pt.auth.security.SecurityContextHelper;
 import ru.pt.auth.security.UserDetailsImpl;
@@ -23,39 +27,36 @@ import ru.pt.auth.security.UserDetailsImpl;
 import java.util.List;
 
 /**
- * Контроллер для управления продуктами
- * Доступен только для SYS_ADMIN
+ * Контроллер для управления продуктами.
+ * Mutating version endpoints require {@code If-Match} (RFC 9110); responses carry {@code ETag}.
  *
  * URL Pattern: /api/v1/{tenantCode}/admin/products
- * tenantCode: pt, vsk, msg
  */
 @RestController
 @RequestMapping("/api/v1/{tenantCode}/admin/products")
 @SecurityRequirement(name = "bearerAuth")
-//@PreAuthorize("hasRole('SYS_ADMIN') or hasRole('TNT_ADMIN') or hasRole('PRODUCT_ADMIN')")
 public class ProductController extends SecuredController {
 
     private final ProductService productService;
+    private final ProductBundleService productBundleService;
     private final LlmAssistantService llmAssistantService;
 
     public ProductController(
             ProductService productService,
+            ProductBundleService productBundleService,
             LlmAssistantService llmAssistantService,
             SecurityContextHelper securityContextHelper) {
         super(securityContextHelper);
         this.productService = productService;
+        this.productBundleService = productBundleService;
         this.llmAssistantService = llmAssistantService;
     }
 
-    /**
-     * Список продуктов. Фильтр по страховой: {@code GET .../products?insComp={insComp}}.
-     */
     @GetMapping
     public List<Product> list(
             @PathVariable String tenantCode,
             @RequestParam(required = false) Long insComp,
             @AuthenticationPrincipal UserDetailsImpl user) {
-        //requireAdmin(user);
         return productService.listSummaries(user.getTenantId(), insComp);
     }
 
@@ -64,10 +65,36 @@ public class ProductController extends SecuredController {
             @PathVariable String tenantCode,
             @AuthenticationPrincipal UserDetailsImpl user,
             @RequestBody ProductVersionModel payload) {
-        //requireAdmin(user);
-        
-        ProductVersionModel created = productService.create(user.getTenantId(), payload);
-        return ResponseEntity.ok(created);
+        return ResponseEntity.ok(productService.create(user.getTenantId(), payload));
+    }
+
+    @GetMapping("/{productId}/versions/{versionNo}/bundle")
+    public ResponseEntity<ProductBundle> exportBundle(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user,
+            @PathVariable("productId") Long productId,
+            @PathVariable("versionNo") Long versionNo) {
+        return ResponseEntity.ok(productBundleService.export(user.getTenantId(), productId, versionNo));
+    }
+
+    @PostMapping("/bundle")
+    public ResponseEntity<ProductVersionModel> importBundle(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user,
+            @RequestBody ProductBundle payload) {
+        return ResponseEntity.ok(productBundleService.importNew(user.getTenantId(), payload));
+    }
+
+    @PutMapping("/{productId}/versions/{versionNo}/bundle")
+    public ResponseEntity<ProductVersionModel> replaceBundle(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user,
+            @PathVariable("productId") Long productId,
+            @PathVariable("versionNo") Long versionNo,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
+            @RequestBody ProductBundle payload) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
+        return ResponseEntity.ok(productBundleService.replaceDev(user.getTenantId(), productId, versionNo, payload));
     }
 
     @GetMapping("/{accountId}")
@@ -84,7 +111,6 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo) {
-        //requireAdmin(user);
         return ResponseEntity.ok(productService.getVersion(user.getTenantId(), productId, versionNo));
     }
 
@@ -94,7 +120,6 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo) {
-        //requireRole(user, "SYS_ADMIN");
         return ResponseEntity.ok(productService.createVersionFrom(user.getTenantId(), productId, versionNo));
     }
 
@@ -103,8 +128,17 @@ public class ProductController extends SecuredController {
             @PathVariable String tenantCode,
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
-            @PathVariable("versionNo") Long versionNo) {
-        //requireRole(user, "SYS_ADMIN");
+            @PathVariable("versionNo") Long versionNo,
+            @RequestParam(value = "ignoreReview", defaultValue = "false") boolean ignoreReview,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
+        if (!ignoreReview) {
+            try {
+                llmAssistantService.reviewProductForProd(user.getTenantId(), productId, versionNo, user);
+            } catch (LlmUnavailableException ignored) {
+                // LLM не подключён — публикуем без ревью.
+            }
+        }
         return ResponseEntity.ok(productService.publishToProd(user.getTenantId(), productId, versionNo));
     }
 
@@ -114,8 +148,9 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody ProductVersionModel payload) {
-        //requireAdmin(user);
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(productService.updateVersion(user.getTenantId(), productId, versionNo, payload));
     }
 
@@ -124,7 +159,6 @@ public class ProductController extends SecuredController {
             @PathVariable String tenantCode,
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId) {
-        //requireAdmin(user);
         productService.softDeleteProduct(user.getTenantId(), productId);
         return ResponseEntity.noContent().build();
     }
@@ -134,8 +168,9 @@ public class ProductController extends SecuredController {
             @PathVariable String tenantCode,
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
-            @PathVariable("versionNo") Long versionNo) {
-        //requireAdmin(user);
+            @PathVariable("versionNo") Long versionNo,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         productService.deleteVersion(user.getTenantId(), productId, versionNo);
         return ResponseEntity.noContent().build();
     }
@@ -146,7 +181,9 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody PvPackage payload) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(productService.addPackage(user.getTenantId(), productId, versionNo, payload));
     }
 
@@ -157,7 +194,9 @@ public class ProductController extends SecuredController {
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
             @PathVariable("packageCode") String packageCode,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody PvPackage payload) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         payload.setCode(packageCode);
         return ResponseEntity.ok(productService.updatePackage(user.getTenantId(), productId, versionNo, payload));
     }
@@ -168,7 +207,9 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
-            @PathVariable("packageCode") String packageCode) {
+            @PathVariable("packageCode") String packageCode,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(productService.deletePackage(user.getTenantId(), productId, versionNo, packageCode));
     }
 
@@ -179,7 +220,9 @@ public class ProductController extends SecuredController {
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
             @PathVariable("packageCode") String packageCode,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody PvCover payload) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(productService.addCover(user.getTenantId(), productId, versionNo, packageCode, payload));
     }
 
@@ -191,7 +234,9 @@ public class ProductController extends SecuredController {
             @PathVariable("versionNo") Long versionNo,
             @PathVariable("packageCode") String packageCode,
             @PathVariable("coverCode") String coverCode,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody PvCover payload) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         payload.setCode(coverCode);
         return ResponseEntity.ok(productService.updateCover(user.getTenantId(), productId, versionNo, packageCode, payload));
     }
@@ -203,7 +248,9 @@ public class ProductController extends SecuredController {
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
             @PathVariable("packageCode") String packageCode,
-            @PathVariable("coverCode") String coverCode) {
+            @PathVariable("coverCode") String coverCode,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(productService.deleteCover(user.getTenantId(), productId, versionNo, packageCode, coverCode));
     }
 
@@ -214,7 +261,9 @@ public class ProductController extends SecuredController {
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
             @PathVariable("varCode") String varCode,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody PvVar payload) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         payload.setVarCode(varCode);
         return ResponseEntity.ok(productService.updateVar(user.getTenantId(), productId, versionNo, payload));
     }
@@ -225,7 +274,9 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
-            @PathVariable("varCode") String varCode) {
+            @PathVariable("varCode") String varCode,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(productService.deleteVar(user.getTenantId(), productId, versionNo, varCode));
     }
 
@@ -235,7 +286,9 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody ValidatorRule payload) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(productService.addValidator(user.getTenantId(), productId, versionNo, payload));
     }
 
@@ -245,7 +298,9 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody ValidatorRule payload) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(productService.updateValidator(user.getTenantId(), productId, versionNo, payload));
     }
 
@@ -255,7 +310,9 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @RequestBody ValidatorRule payload) {
+        OptimisticLockContext.bindIfMatch(ifMatch, true);
         return ResponseEntity.ok(productService.deleteValidator(user.getTenantId(), productId, versionNo, payload));
     }
 
@@ -274,7 +331,6 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo) {
-        //requireAdmin(user);
         return ResponseEntity.ok(productService.getJsonExampleQuote(user.getTenantId(), productId, versionNo));
     }
 
@@ -284,13 +340,9 @@ public class ProductController extends SecuredController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo) {
-        //requireAdmin(user);
         return ResponseEntity.ok(productService.getJsonExampleSave(user.getTenantId(), productId, versionNo));
     }
 
-    /**
-     * Get all PvVars from pt_metadata table
-     */
     @GetMapping("/vars")
     public ResponseEntity<List<PvVar>> getPvVars(
             @PathVariable String tenantCode,
@@ -310,5 +362,3 @@ public class ProductController extends SecuredController {
         return ResponseEntity.ok(llmAssistantService.assist(request, user));
     }
 }
-
-

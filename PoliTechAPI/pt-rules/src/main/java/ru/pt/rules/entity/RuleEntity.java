@@ -22,10 +22,10 @@ public class RuleEntity {
     @Column(name = "tid", nullable = false)
     private Long tid;
 
-    @Column(name = "code", nullable = false, length = 64)
+    @Column(name = "code", nullable = false, length = 128)
     private String code;
 
-    @Column(name = "name", nullable = false, length = 300)
+    @Column(name = "name", nullable = false, length = 320)
     private String name;
 
     @Column(name = "scope_type", nullable = false, length = 16)

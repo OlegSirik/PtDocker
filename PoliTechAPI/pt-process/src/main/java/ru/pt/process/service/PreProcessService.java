@@ -7,12 +7,9 @@ import ru.pt.api.dto.exception.BadRequestException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.policy.Cover;
-import ru.pt.api.dto.policy.CoverInfo;
-import ru.pt.api.dto.policy.Deductible;
 import ru.pt.api.dto.policy.InsuredObject;
 import ru.pt.api.dto.product.*;
 import ru.pt.process.utils.PeriodUtils;
-import ru.pt.domain.model.ComputedVars;
 import ru.pt.domain.model.VariableContext;
 
 import java.math.BigDecimal;
@@ -81,105 +78,116 @@ public class PreProcessService {
         if (insuredObjects == null || insuredObjects.isEmpty()) {
             insuredObjects = new ArrayList<>();
             var emptyInsuredObject = new InsuredObject();
-            emptyInsuredObject.setCovers(new ArrayList<>());
+            emptyInsuredObject.setCoverages(new ArrayList<>());
             insuredObjects.add(emptyInsuredObject);
             policy.setInsuredObjects(insuredObjects);
         }
 
-        var insuredObject = insuredObjects.get(0);
+        for (int i = 0; i < insuredObjects.size(); i++) {
+            InsuredObject insuredObject = insuredObjects.get(i);
+            insuredObject.setObjectId(String.valueOf(i + 1));
 
-        String inPackageNo;
-        if (insuredObject.getPackageCode() == null) {
-            inPackageNo = "0";
-        } else {
-            inPackageNo = insuredObject.getPackageCode();
-        }
-        final String pkgCode = inPackageNo;
+            if (insuredObject.getCoverages() == null) {
+                insuredObject.setCoverages(new ArrayList<>());
+            }
 
-        PvPackage pvPackage = productVersionModel.getPackages().stream()
-                .filter(p -> p.getCode().equals(pkgCode))
-                .findFirst()
-                .orElse(null);
+            String inPackageNo;
+            if (insuredObject.getPackageCode() == null) {
+                inPackageNo = "0";
+            } else {
+                inPackageNo = insuredObject.getPackageCode();
+            }
+            final String pkgCode = inPackageNo;
 
-        if (pvPackage == null) {
-            logger.warn("Package not found: packageCode={}", inPackageNo);
-            throw new NotFoundException("Package not found: " + inPackageNo);
-        }
+            PvPackage pvPackage = productVersionModel.getPackages().stream()
+                    .filter(p -> p.getCode().equals(pkgCode))
+                    .findFirst()
+                    .orElse(null);
 
-        logger.debug("Resolved package: code={}, name={}", pvPackage.getCode(), pvPackage.getName());
-        insuredObject.setPackageCode(pkgCode);
+            if (pvPackage == null) {
+                logger.warn("Package not found: packageCode={}", inPackageNo);
+                throw new NotFoundException("Package not found: " + inPackageNo);
+            }
 
-        List<PvCover> covers = pvPackage.getCovers();
-        logger.debug("Processing {} covers for package {}", covers.size(), pkgCode);
-        for (PvCover pvCover : covers) {
-            // Check if the cover.code exists in policy.covers
-            List<Cover> policyCovers = insuredObject.getCovers();
-            boolean coverExists = false;
-            if (policyCovers != null) {
+            logger.debug("Resolved package: code={}, name={}, objectId={}",
+                    pvPackage.getCode(), pvPackage.getName(), insuredObject.getObjectId());
+            insuredObject.setPackageCode(pkgCode);
+
+            List<PvCover> covers = pvPackage.getCovers();
+            logger.debug("Processing {} covers for package {} objectId={}",
+                    covers.size(), pkgCode, insuredObject.getObjectId());
+            for (PvCover pvCover : covers) {
+                List<Cover> policyCovers = insuredObject.getCoverages();
+                boolean coverExists = false;
                 for (Cover policyCover : policyCovers) {
-                    if (policyCover != null && policyCover.getCover() != null && pvCover.getCode().equals(policyCover.getCover().getCode())) {
+                    if (policyCover != null && pvCover.getCode().equals(policyCover.getCoverageCode())) {
                         coverExists = true;
                         break;
                     }
                 }
-            }
-            if (!coverExists && pvCover.getIsMandatory()) {
-                Cover newCover = new Cover();
-                newCover.setCover(new CoverInfo(pvCover.getCode(), "", ""));
-                coverExists = true;
-                insuredObject.getCovers().add(newCover);
-            }
-            if (coverExists) {
-                Cover policyCover = null;
-                if (policyCovers != null) {
-                    policyCover = policyCovers.stream()
-                            .filter(c -> c.getCover() != null && c.getCover().getCode().equals(pvCover.getCode()))
+                if (!coverExists && pvCover.getIsMandatory()) {
+                    Cover newCover = new Cover();
+                    newCover.setCoverageCode(pvCover.getCode());
+                    newCover.setCoverageName(pvCover.getName());
+                    coverExists = true;
+                    policyCovers.add(newCover);
+                }
+                if (coverExists) {
+                    Cover policyCover = policyCovers.stream()
+                            .filter(c -> c.getCoverageCode() != null && c.getCoverageCode().equals(pvCover.getCode()))
                             .findFirst()
                             .orElse(null);
-                }
-                if (policyCover != null) {
-                    String waitingPeriod = pvCover.getWaitingPeriod();
-                    if (waitingPeriod != null && !waitingPeriod.isEmpty()) {
-                        ZonedDateTime startDate = policy.getStartDate().plus(Period.parse(waitingPeriod));
-                        policyCover.setStartDate(startDate);
-                    } else {
-                        policyCover.setStartDate(policy.getStartDate());
-                    }
-                    String coverageTerm = pvCover.getCoverageTerm();
-                    if (coverageTerm != null && !coverageTerm.isEmpty()) {
-                        ZonedDateTime endDate = policyCover.getStartDate().plus(Period.parse(coverageTerm));
-                        policyCover.setEndDate(endDate);
-                    } else {
-                        policyCover.setEndDate(policy.getEndDate());
-                    }
+                    if (policyCover != null) {
+                        String waitingPeriod = pvCover.getWaitingPeriod();
+                        if (waitingPeriod != null && !waitingPeriod.isEmpty()) {
+                            ZonedDateTime startDate = policy.getStartDate().plus(Period.parse(waitingPeriod));
+                            policyCover.setStartDate(startDate);
+                        } else {
+                            policyCover.setStartDate(policy.getStartDate());
+                        }
+                        String coverageTerm = pvCover.getCoverageTerm();
+                        if (coverageTerm != null && !coverageTerm.isEmpty()) {
+                            ZonedDateTime endDate = policyCover.getStartDate().plus(Period.parse(coverageTerm));
+                            policyCover.setEndDate(endDate);
+                        } else {
+                            policyCover.setEndDate(policy.getEndDate());
+                        }
 
+                        if (Cover.RATING_COVER.equals(policyCover.getCoverageCode())) {
+                            if (insuredObject.getPremium() != null) {
+                                policyCover.setPremium(insuredObject.getPremium());
+                            }
+                            if (insuredObject.getSumInsured() != null) {
+                                policyCover.setSumInsured(insuredObject.getSumInsured());
+                            }
+                            if (insuredObject.getDeductibleId() != null) {
+                                policyCover.setDeductibleId(insuredObject.getDeductibleId());
+                            }
+                            if (insuredObject.getDeductibleText() != null) {
+                                policyCover.setDeductibleText(insuredObject.getDeductibleText());
+                            }
+                        }
 
-                    PvLimit pvLimit = getPvLimit(pvCover, policyCover.getSumInsured());
-                    if (pvLimit != null) {
-                        policyCover.setSumInsured(pvLimit.getSumInsured());
-                        policyCover.setPremium(pvLimit.getPremium());
+                        PvLimit pvLimit = getPvLimit(pvCover, policyCover.getSumInsured());
+                        if (pvLimit != null) {
+                            policyCover.setSumInsured(pvLimit.getSumInsured());
+                            policyCover.setPremium(pvLimit.getPremium());
+                        }
+
+                        PvDeductible pvDeductible = getPvDeductible(pvCover, policyCover);
+                        if (pvDeductible != null) {
+                            policyCover.setDeductibleId(pvDeductible.getId());
+                            policyCover.setDeductibleText(pvDeductible.getText());
+                        }
+
+                        policyCover.setCoverageCode(pvCover.getCode());
+                        policyCover.setCoverageName(pvCover.getName());
                     }
-
-                    PvDeductible pvDeductible = getPvDeductible(pvCover, policyCover);
-                    if (pvDeductible != null) {
-                        policyCover.setDeductible(new Deductible(pvDeductible.getId(), pvDeductible.getText()));
-                   } else {
-                        //policyCover.setDeductible(new Deductible(null, null));
-                        
-                    }
-
-                    policyCover.setCover(new CoverInfo(pvCover.getCode(), "", ""));
                 }
             }
         }
 
-        policy.setInsuredObjects(new ArrayList<>(List.of(insuredObject)));
-
-
-        // если задано в правилах что объект страхования = страхователь
-        if (productVersionModel.getRules().isInsuredEqualsPolicyHolder()) {
-            policy.copyPhtoInsObject();
-        }
+        policy.setInsuredObjects(insuredObjects);
     }
 
     public StdPolicy setActivationDelay(StdPolicy policy, ProductVersionModel policyVersionModel) {
@@ -401,7 +409,7 @@ public class PreProcessService {
         // если франшиза обязательна и в списке только одно значение то берем его
         // если франшиза обязательна а щапросе не ередена ничего, то берем франшизу с минимальным номером
         // если чтото передано, то проверяем по списку что это значение есть
-        Deductible deductible = policyCover.getDeductible();
+        Long deductibleId = policyCover.getDeductibleId();
 
         // В списке нет франшиз
         if (pvCover.getDeductibles() == null || pvCover.getDeductibles().isEmpty()) {
@@ -409,10 +417,10 @@ public class PreProcessService {
             return null;
         }
 
-        if (deductible != null) {
+        if (deductibleId != null) {
         // Переданная франшиза есть в списке. Проверка по номеру из справочника.
         for (PvDeductible pvDed : pvCover.getDeductibles()) {
-            if (deductible.getId().equals(pvDed.getId())) {
+            if (deductibleId.equals(pvDed.getId())) {
                 return pvDed;
             }
         }

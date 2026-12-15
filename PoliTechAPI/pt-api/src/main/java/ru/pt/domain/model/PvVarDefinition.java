@@ -9,7 +9,7 @@ public final class PvVarDefinition {
 
     public enum Type { STRING, NUMBER }
     public enum VarScope { DOMAIN, CALCULATOR }
-    public enum VarSourceType { IN, MAGIC, CONST, COEFFICIENT, VAR, CALC, TEXT, OBJECT, POLICY, COVER }
+    public enum VarSourceType { IN, CONST, COEFFICIENT, VAR, CALC, TEXT, OBJECT, POLICY, COVER }
     public enum GroupFunctionName {
         HZ("hz"),
         SUM("sum"),
@@ -147,6 +147,10 @@ public final class PvVarDefinition {
             return null;
         }
         String n = raw.trim().toUpperCase();
+        // Legacy product/LOB vars: MAGIC removed; treat as IN (value comes from enricher / jsonPath).
+        if ("MAGIC".equals(n)) {
+            return VarSourceType.IN;
+        }
         for (VarSourceType t : VarSourceType.values()) {
             if (t.name().equals(n)) {
                 return t;

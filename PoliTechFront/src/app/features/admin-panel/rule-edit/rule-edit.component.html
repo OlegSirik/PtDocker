@@ -19,7 +19,7 @@
         matInput
         [(ngModel)]="rule.scopeCode"
         [readonly]="scopeLocked"
-        placeholder="код продукта / LOB / tenant / client_id"
+        placeholder="продукт / продукт/пакет / LOB / tenant / client_id"
       />
     </mat-form-field>
 
@@ -47,6 +47,16 @@
       <mat-label>Приоритет</mat-label>
       <input matInput type="number" [(ngModel)]="rule.priority" />
     </mat-form-field>
+
+    @if (!isNew) {
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Статус</mat-label>
+        <mat-select [(ngModel)]="rule.recordStatus">
+          <mat-option value="ACTIVE">ACTIVE</mat-option>
+          <mat-option value="SUSPENDED">SUSPENDED</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
 
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>Текст правила</mat-label>

@@ -8,9 +8,10 @@ import type { Rule, RuleScopeType, RuleType } from '../../../shared/services/api
 
 const SCOPE_ORDER: Record<RuleScopeType, number> = {
   TENANT: 0,
-  LOB: 1,
-  PRODUCT: 2,
-  CLIENT: 3,
+  CLIENT: 1,
+  LOB: 2,
+  PRODUCT: 3,
+  PACKAGE: 4,
 };
 
 @Component({
@@ -28,8 +29,9 @@ export class ProductRuleGroupComponent implements OnChanges {
   @Output() edit = new EventEmitter<Rule>();
   @Output() delete = new EventEmitter<Rule>();
   @Output() add = new EventEmitter<RuleType>();
+  @Output() addPackage = new EventEmitter<RuleType>();
 
-  displayedColumns = ['code', 'priority', 'name', 'llmText', 'errorText', 'actions'];
+  displayedColumns = ['code', 'scope', 'priority', 'name', 'llmText', 'errorText', 'actions'];
   sortedRules: Rule[] = [];
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -50,6 +52,10 @@ export class ProductRuleGroupComponent implements OnChanges {
 
   onAdd(): void {
     this.add.emit(this.ruleType);
+  }
+
+  onAddPackage(): void {
+    this.addPackage.emit(this.ruleType);
   }
 
   private sortRules(rules: Rule[]): Rule[] {

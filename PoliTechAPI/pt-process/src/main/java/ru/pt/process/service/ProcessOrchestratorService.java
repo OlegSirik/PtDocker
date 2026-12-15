@@ -14,7 +14,6 @@ import ru.pt.api.dto.auth.Client;
 import ru.pt.api.dto.auth.ClientConfiguration;
 import ru.pt.api.dto.calculator.CalculatorModel;
 import ru.pt.api.dto.policy.Cover;
-import ru.pt.api.dto.policy.Deductible;
 import ru.pt.api.dto.policy.Installment;
 import ru.pt.api.dto.policy.InsuredObject;
 import ru.pt.api.dto.policy.Commission;
@@ -37,6 +36,7 @@ import ru.pt.api.dto.payment.PaymentType;
 import ru.pt.api.dto.rules.RuleType;
 import ru.pt.api.dto.rules.RuleValidationContext;
 import ru.pt.api.service.rules.RuleValidationService;
+import ru.pt.rules.service.CelVariableMapper;
 import ru.pt.api.service.addon.PolicyAddOnService;
 import ru.pt.api.service.auth.AuthZ;
 import ru.pt.api.service.auth.AuthorizationService;
@@ -67,7 +67,6 @@ import ru.pt.payments.service.PaymentClientSwitch;
 import ru.pt.process.utils.MdcWrapper;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -109,6 +108,7 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
     private final PaymentService paymentService;
     private final PolicyAddOnService policyAddOnService;
     private final RuleValidationService ruleValidationService;
+    private final CelVariableMapper celVariableMapper;
     private final RequestContext requestContext;
     private final PolicyProcessSupport policyProcessSupport;
     /**
@@ -141,8 +141,8 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         }
 
         for (InsuredObject insuredObject : stdPolicy.getInsuredObjects()) {
-            for (Cover cover : insuredObject.getCovers()) {
-                String coverCode = cover.getCover().getCode();
+            for (Cover cover : insuredObject.getCoverages()) {
+                String coverCode = cover.getCoverageCode();
 
                 PvVarDefinition sumInsuredDef = PvVarDefinition.fromPvVar(PvVar.varSumInsured(coverCode));
                 PvVarDefinition premiumDef = PvVarDefinition.fromPvVar(PvVar.varPremium(coverCode));
@@ -152,9 +152,9 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
                 varCtx.putDefinition(premiumDef);
                 varCtx.putDefinition(deductibleNrDef);
 
-                varCtx.put(sumInsuredDef.getCode(), null);
-                varCtx.put(premiumDef.getCode(), null);
-                varCtx.put(deductibleNrDef.getCode(), null);
+                varCtx.put(sumInsuredDef.getCode(), cover.getSumInsured());
+                varCtx.put(premiumDef.getCode(), cover.getPremium());
+                varCtx.put(deductibleNrDef.getCode(), cover.getDeductibleId());
             }
         }
         CalculatorModel calculatorModel = calculatorService.getCalculator(
@@ -163,74 +163,77 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
             product.getVersionNo(), 
             stdPolicy.getInsuredObjects().get(0).getPackageCode());
 
+        InsuredObject singleIo = stdPolicy.getInsuredObjects().get(0);
+        if (singleIo.getCoverages() == null) {
+            singleIo.setCoverages(new ArrayList<>());
+        }
+
         if (calculatorModel != null) {
             logger.debug("Running calculator for product {} version {} package {}", 
-                product.getId(), product.getVersionNo(), stdPolicy.getInsuredObjects().get(0).getPackageCode());
+                product.getId(), product.getVersionNo(), singleIo.getPackageCode());
             calculatorService.runCalculator(
                 tenantId,
                 product.getId(), 
                 product.getVersionNo(), 
-                stdPolicy.getInsuredObjects().get(0).getPackageCode(), 
+                singleIo.getPackageCode(), 
                 varCtx );
 
-//                postProcessService.setCovers(stdPolicy.getInsuredObjects().get(0), varCtx);
-        // Добавить vars для всех покрытий, для сс, премии и франшизы
-        for (InsuredObject insuredObject : stdPolicy.getInsuredObjects()) {
-            for (Cover cover : insuredObject.getCovers()) {
+            postProcessService.setCovers(singleIo, varCtx);
 
-                String coverCode = cover.getCover().getCode();
-
-                PvVarDefinition sumInsuredDef = PvVarDefinition.fromPvVar(PvVar.varSumInsured(coverCode));
-                PvVarDefinition premiumDef = PvVarDefinition.fromPvVar(PvVar.varPremium(coverCode));
+            for (Cover cover : singleIo.getCoverages()) {
+                if (cover == null || cover.getCoverageCode() == null) {
+                    continue;
+                }
+                String coverCode = cover.getCoverageCode();
                 PvVarDefinition deductibleNrDef = PvVarDefinition.fromPvVar(PvVar.varDeductibleNr(coverCode));
-
-                BigDecimal sumInsured = varCtx.getDecimal(sumInsuredDef.getCode());
-                cover.setSumInsured(sumInsured);
-
-                BigDecimal premium = varCtx.getDecimal(premiumDef.getCode());
-                cover.setPremium(premium);
-
                 BigDecimal deductibleNr = varCtx.getDecimal(deductibleNrDef.getCode());
                 if (deductibleNr != null) {
                     String deductibleText = resolveDeductibleText(
                             product,
-                            insuredObject.getPackageCode(),
+                            singleIo.getPackageCode(),
                             coverCode,
                             deductibleNr.longValue());
-                    cover.setDeductible(new Deductible(deductibleNr.longValue(), deductibleText));
+                    cover.setDeductibleId(deductibleNr.longValue());
+                    cover.setDeductibleText(deductibleText);
                 }
             }
-        }
 
         } else {
             logger.warn("No calculator found for product {} version {} package {}", 
-                product.getId(), product.getVersionNo(), stdPolicy.getInsuredObjects().get(0).getPackageCode());
+                product.getId(), product.getVersionNo(), singleIo.getPackageCode());
         }
 
-        
-        //stdPolicy.getProcessList().setVars(varCtx.getValues());
-
-        // Если расчет велся по договору без покрытий то можно записать премию в pl_premium
-        BigDecimal policyPremium = varCtx.getDecimal("pl_premium");
-        if (policyPremium != null && policyPremium.compareTo(BigDecimal.ZERO) > 0) {
-            stdPolicy.setPremium(policyPremium);    
-            logger.debug("Premium calculated. policyPremium={}", policyPremium);
-        } else {
-            BigDecimal totalPremium = calculateTotalPremium(stdPolicy);
-            stdPolicy.setPremium(totalPremium);
-            logger.debug("Premium calculated. totalPremium={}", totalPremium);
+        // Премия объекта — сумма премий его покрытий после калькулятора.
+        // pl_premium из договора или предыдущего объекта не подставляем: setPremium
+        // записывает его обратно в JSON, и следующая итерация прочитала бы чужую сумму.
+        BigDecimal totalPremium = calculateTotalPremium(stdPolicy);
+        if (totalPremium.compareTo(BigDecimal.ZERO) <= 0) {
+            totalPremium = sumCoverPremiumsFromContext(varCtx);
+            applyContextPremiumsToCovers(singleIo, varCtx);
         }
+        stdPolicy.setPremium(totalPremium);
+        logger.debug("Premium calculated. totalPremium={}", totalPremium);
 
-        BigDecimal sumInsured = varCtx.getDecimal("io_sumInsured");
-        if (sumInsured != null ) {
-            if ( sumInsured.compareTo(BigDecimal.ZERO) > 0) {
-                stdPolicy.getInsuredObjects().get(0).setSumInsured(sumInsured);
-                logger.debug("Sum insured calculated. sumInsured={}", sumInsured);
-            } else {
-                throw new UnprocessableEntityException(new ErrorModel(0, "Сумма страхования не соответсвует условиям тарифа.", "Calculator", "sumInsured=0", "sumInsured")); 
+        singleIo.setPremium(BigDecimal.ZERO);
+        singleIo.setSumInsured(null);
+        singleIo.setDeductibleId(null);
+        singleIo.setDeductibleText(null);
+        if (singleIo.getCoverages() != null) {
+            for (Cover cover : singleIo.getCoverages()) {
+                if (cover == null || !Cover.RATING_COVER.equals(cover.getCoverageCode())) {
+                    continue;
+                }
+                singleIo.setSumInsured(cover.getSumInsured());
+                singleIo.setDeductibleId(cover.getDeductibleId());
+                singleIo.setDeductibleText(cover.getDeductibleText());
+                break;
             }
         }
-        varCtx.put("io_sumInsured", stdPolicy.getInsuredObjects().get(0).getSumInsured());
+        singleIo.setPremium(totalPremium);
+
+        if (varCtx.getDefinition("io_sumInsured") != null) {
+            varCtx.put("io_sumInsured", singleIo.getSumInsured());
+        }
     }
 
     @Override
@@ -255,27 +258,9 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         policyProcessSupport.validateRequestedCommission(stdPolicy, commission, user, product);
         stepStartedAt = logProcessStep("quote", "validateCommission", stepStartedAt);
 
-        /* Заполнить контекст */
-        CalculatorContext varCtx = policyProcessSupport.initVarContext(stdPolicy, product);
-        stepStartedAt = logProcessStep("quote", "initVarContext", stepStartedAt);
-
-        logger.debug("Validating policy for pre QUOTE");
-        List<ValidationError> errors = new ArrayList<>();
-        stepStartedAt = logProcessStep("quote", "preValidation1", stepStartedAt);
-        errors.addAll(validatorService.validate(ValidatorType.QUOTE, product, varCtx));
-        stepStartedAt = logProcessStep("quote", "preValidation2", stepStartedAt);
-        errors.addAll(runCelValidation(RuleType.PRE_QUOTE_VALIDATION, user, product, varCtx));
-        if (!errors.isEmpty()) { throwValidationErrors("QUOTE", errors); }
-        stepStartedAt = logProcessStep("quote", "preValidation3", stepStartedAt);
-
-        /* Рассчитать премию */
-        calculatePremium(user.getTenantId(), stdPolicy, product, varCtx);
-        stepStartedAt = logProcessStep("quote", "calculatePremium", stepStartedAt);
-
-        /* Выполнить пост-валидацию */
-        List<ValidationError> postQuoteErrors = runCelValidation(RuleType.POST_QUOTE_VALIDATION, user, product, varCtx);
-        if (!postQuoteErrors.isEmpty()) { throwValidationErrors("POST_QUOTE_VALIDATION", postQuoteErrors); }
-        stepStartedAt = logProcessStep("quote", "postQuoteValidation", stepStartedAt);
+        CalculatorContext varCtx = calculatePerInsuredObjects(
+                user.getTenantId(), stdPolicy, product, user, false, "quote");
+        stepStartedAt = logProcessStep("quote", "perInsuredObjectCalc", stepStartedAt);
 
         /* Применить digest'ы */
         policyProcessSupport.applyDigests(stdPolicy, varCtx);
@@ -301,6 +286,93 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
                 stdPolicy.getPremium(), millisSince(quoteStartedAt));
 
         return stdPolicy;
+    }
+
+    /**
+     * Расчёт/валидация по каждому insuredObject отдельно (калькулятор и JsonPath на insuredObjects[0]),
+     * затем сборка списка IO и суммарной премии. Возвращает контекст по полному договору.
+     */
+    private CalculatorContext calculatePerInsuredObjects(
+            Long tenantId,
+            StdPolicy stdPolicy,
+            ProductVersionModel product,
+            AuthenticatedUser user,
+            boolean includeSaveValidation,
+            String processLabel) {
+
+        List<InsuredObject> originals = new ArrayList<>(stdPolicy.getInsuredObjects());
+        int insuredObjectCount = originals.size();
+        /* 
+        if (insuredObjectCount < 1 || insuredObjectCount > 5) {
+            throw new UnprocessableEntityException(new ErrorModel(
+                    0,
+                    "Количество объектов страхования должно быть от 1 до 5.",
+                    "Validation",
+                    "insuredObjects.size()=" + insuredObjectCount,
+                    "insuredObjects"));
+        }
+        */
+        List<InsuredObject> calculated = new ArrayList<>(originals.size());
+        BigDecimal totalPremium = BigDecimal.ZERO;
+
+        for (InsuredObject insuredObject : originals) {
+            stdPolicy.setInsuredObjects(List.of(insuredObject));
+            policyProcessSupport.enrichInsuredObjectData(stdPolicy, insuredObject);
+            CalculatorContext varCtx = policyProcessSupport.initVarContext(stdPolicy, product);
+            policyProcessSupport.applyEnrichedVarsToContext(varCtx, stdPolicy, insuredObject);
+            putInsuredObjectCount(varCtx, insuredObjectCount);
+
+            List<ValidationError> errors = new ArrayList<>();
+            errors.addAll(validatorService.validate(ValidatorType.QUOTE, product, varCtx));
+            errors.addAll(validatorService.validateFormats(product, varCtx));
+            if (includeSaveValidation) {
+                errors.addAll(validatorService.validate(ValidatorType.SAVE, product, varCtx));
+            }
+            String packageCode = insuredObject.getPackageCode();
+            errors.addAll(runCelValidation(RuleType.PRE_QUOTE_VALIDATION, user, product, packageCode, varCtx));
+            if (includeSaveValidation) {
+                errors.addAll(runCelValidation(RuleType.PRE_SAVE_VALIDATION, user, product, packageCode, varCtx));
+            }
+            if (!errors.isEmpty()) {
+                throwValidationErrors(includeSaveValidation ? "SAVE" : "QUOTE", errors);
+            }
+
+            calculatePremium(tenantId, stdPolicy, product, varCtx);
+
+            List<ValidationError> postQuoteErrors = runCelValidation(
+                    RuleType.POST_QUOTE_VALIDATION, user, product, packageCode, varCtx);
+            if (!postQuoteErrors.isEmpty()) {
+                throwValidationErrors("POST_QUOTE_VALIDATION", postQuoteErrors);
+            }
+
+            calculated.add(insuredObject);
+            if (stdPolicy.getPremium() != null) {
+                totalPremium = totalPremium.add(stdPolicy.getPremium());
+            }
+            logger.debug("{} per-object done. objectId={}, objectPremium={}, runningTotal={}",
+                    processLabel, insuredObject.getObjectId(), stdPolicy.getPremium(), totalPremium);
+        }
+
+        stdPolicy.setInsuredObjects(calculated);
+        stdPolicy.setPremium(totalPremium);
+        CalculatorContext finalVarCtx = policyProcessSupport.initVarContext(stdPolicy, product);
+        policyProcessSupport.applyEnrichedVarsToContext(
+                finalVarCtx, stdPolicy, calculated.isEmpty() ? null : calculated.get(0));
+        putInsuredObjectCount(finalVarCtx, insuredObjectCount);
+        return finalVarCtx;
+    }
+
+    private static void putInsuredObjectCount(CalculatorContext varCtx, int insuredObjectCount) {
+        if (varCtx.getDefinition("pl_insuredObjectCount") == null) {
+            varCtx.putDefinition(new PvVarDefinition(
+                    "pl_insuredObjectCount",
+                    null,
+                    PvVarDefinition.Type.NUMBER,
+                    PvVarDefinition.VarScope.DOMAIN,
+                    PvVarDefinition.VarSourceType.IN,
+                    null));
+        }
+        varCtx.put("pl_insuredObjectCount", BigDecimal.valueOf(insuredObjectCount));
     }
 
     @Override
@@ -330,26 +402,9 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         policyProcessSupport.validateRequestedCommission(stdPolicy, commission, user, product);
         stepStartedAt = logProcessStep("save", "validateCommission", stepStartedAt);
 
-        /* Заполнить контекст */
-        CalculatorContext varCtx = policyProcessSupport.initVarContext(stdPolicy, product);
-        stepStartedAt = logProcessStep("save", "initVarContext", stepStartedAt);
-
-        logger.debug("Validating policy for QUOTE and SAVE");
-        List<ValidationError> errors = new ArrayList<>();
-        errors.addAll(validatorService.validate(ValidatorType.QUOTE, product, varCtx));
-        errors.addAll(validatorService.validate(ValidatorType.SAVE, product, varCtx));
-        errors.addAll(runCelValidation(RuleType.PRE_QUOTE_VALIDATION, user, product, varCtx));
-        errors.addAll(runCelValidation(RuleType.PRE_SAVE_VALIDATION, user, product, varCtx));
-        if (!errors.isEmpty()) { throwValidationErrors("SAVE", errors);}
-        stepStartedAt = logProcessStep("save", "preValidation", stepStartedAt);
-
-        calculatePremium(user.getTenantId(), stdPolicy, product, varCtx);
-        stepStartedAt = logProcessStep("save", "calculatePremium", stepStartedAt);
-
-        /* Выполнить пост-валидацию */
-        List<ValidationError> postQuoteErrors = runCelValidation(RuleType.POST_QUOTE_VALIDATION, user, product, varCtx);
-        if (!postQuoteErrors.isEmpty()) { throwValidationErrors("POST_QUOTE_VALIDATION", postQuoteErrors); }
-        stepStartedAt = logProcessStep("save", "postQuoteValidation", stepStartedAt);
+        CalculatorContext varCtx = calculatePerInsuredObjects(
+                user.getTenantId(), stdPolicy, product, user, true, "save");
+        stepStartedAt = logProcessStep("save", "perInsuredObjectCalc", stepStartedAt);
 
         commission = policyProcessSupport.calculateCommission( commission, user, product, stdPolicy.getPremium());
         stdPolicy.setCommission(commission);
@@ -389,13 +444,23 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         stepStartedAt = logProcessStep("save", "createInstallments", stepStartedAt);
 
         /* Проверить, что договор не прошел подтверждение */
-        List<ValidationError> postSaveErrors = runCelValidation(RuleType.UNDERWRITING, user, product, varCtx);
+        String underwritingPackageCode = stdPolicy.getInsuredObjects() != null
+                && !stdPolicy.getInsuredObjects().isEmpty()
+                ? stdPolicy.getInsuredObjects().get(0).getPackageCode()
+                : null;
+        List<ValidationError> postSaveErrors = runCelValidation(
+                RuleType.UNDERWRITING, user, product, underwritingPackageCode, varCtx);
         if (!postSaveErrors.isEmpty()) {
             stdPolicy.setStatusCode(PolicyStatus.UNDERWRITING.name());
         } else {
             stdPolicy.setStatusCode(PolicyStatus.ISSUED.name());
         }
         stepStartedAt = logProcessStep("save", "underwritingValidation", stepStartedAt);
+
+        List<PolicyAddOnDto> policyAddOns = policyAddOnService.checkRequestedAddOns(
+                product, varCtx, stdPolicy.getOptions());
+        stdPolicy.setOptions(policyAddOns);
+        stepStartedAt = logProcessStep("save", "checkAddOns", stepStartedAt);
 
         /* Сохранить договор в хранилище */
         logger.debug("Saving policy to storage. policyNumber={}", nextNumber);
@@ -678,90 +743,81 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
 
     private BigDecimal calculateTotalPremium(StdPolicy stdPolicy) {
         BigDecimal premium = BigDecimal.ZERO;
-        InsuredObject insObject = stdPolicy.getInsuredObjects().get(0);
-
-        for (Cover cover : insObject.getCovers()) {
-            if (cover.getPremium() != null) {
-                premium = premium.add(cover.getPremium());
+        if (stdPolicy.getInsuredObjects() == null) {
+            return premium;
+        }
+        for (InsuredObject insObject : stdPolicy.getInsuredObjects()) {
+            if (insObject.getCoverages() == null) {
+                continue;
+            }
+            for (Cover cover : insObject.getCoverages()) {
+                if (cover.getPremium() != null) {
+                    premium = premium.add(cover.getPremium());
+                }
             }
         }
         return premium;
     }
 
-    private Map<String, Object> buildCelVariables(VariableContext varCtx) {
-        Map<String, Object> variables = new HashMap<>();
-        for (PvVarDefinition def : varCtx.getDefinitions()) {
-            String code = def.getCode();
-            variables.put(code, toCelActivationValue(varCtx, def));
+    /** Сумма всех co_*_premium из контекста (fallback, если covers пусты/не смапились). */
+    private BigDecimal sumCoverPremiumsFromContext(CalculatorContext varCtx) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (Map.Entry<String, Object> e : varCtx.getValues().entrySet()) {
+            String code = e.getKey();
+            if (code == null || !code.startsWith("co_") || !code.endsWith("_premium")) {
+                continue;
+            }
+            BigDecimal v = varCtx.getDecimal(code);
+            if (v != null) {
+                sum = sum.add(v);
+            }
         }
-        varCtx.getValues().forEach((k, v) -> variables.putIfAbsent(k, decodeCelValue(v)));
-        return variables;
+        return sum;
     }
 
-    private Object toCelActivationValue(VariableContext varCtx, PvVarDefinition def) {
-        String code = def.getCode();
-        BigDecimal numeric = varCtx.getDecimal(code);
-        if (numeric != null) {
-            return numeric.stripTrailingZeros().toPlainString();
+    private void applyContextPremiumsToCovers(InsuredObject insuredObject, CalculatorContext varCtx) {
+        if (insuredObject == null || insuredObject.getCoverages() == null) {
+            return;
         }
-        Object raw = varCtx.get(code);
-        if (raw == null) {
-            if (def.getSourceType() == PvVarDefinition.VarSourceType.MAGIC) {
-                return null;
+        for (Cover cover : insuredObject.getCoverages()) {
+            if (cover == null || cover.getCoverageCode() == null) {
+                continue;
             }
-            if (isNumericPolicyVar(code, def)) {
-                return "0";
+            if (cover.getPremium() != null && cover.getPremium().compareTo(BigDecimal.ZERO) > 0) {
+                continue;
             }
-            return null;
-        }
-        if (raw instanceof String s) {
-            if (s.trim().isEmpty()
-                    && isNumericPolicyVar(code, def)
-                    && def.getSourceType() != PvVarDefinition.VarSourceType.MAGIC) {
-                return "0";
+            BigDecimal premium = varCtx.getDecimal(PvVar.varPremium(cover.getCoverageCode()).getVarCode());
+            if (premium != null) {
+                cover.setPremium(premium);
             }
-            return s;
+            BigDecimal sumInsured = varCtx.getDecimal(PvVar.varSumInsured(cover.getCoverageCode()).getVarCode());
+            if (sumInsured != null) {
+                cover.setSumInsured(sumInsured);
+            }
         }
-        if (raw instanceof Number) {
-            BigDecimal asDecimal = varCtx.getDecimal(code);
-            return asDecimal != null ? asDecimal.stripTrailingZeros().toPlainString() : raw.toString();
-        }
-        return raw;
-    }
-
-    private static Object decodeCelValue(Object value) {
-        if (value instanceof BigDecimal bd) {
-            return bd.stripTrailingZeros().toPlainString();
-        }
-        return value;
-    }
-
-    private static boolean isNumericPolicyVar(String code, PvVarDefinition def) {
-        if (def.getType() == PvVarDefinition.Type.NUMBER) {
-            return true;
-        }
-        String lower = code.toLowerCase();
-        return lower.contains("premium") || lower.contains("suminsured") || lower.endsWith("_amount");
     }
 
     private List<ValidationError> runCelValidation(
             RuleType ruleType,
             AuthenticatedUser user,
             ProductVersionModel product,
+            String packageCode,
             VariableContext varCtx) {
         logger.debug(
-                "Running CEL validation. ruleType={}, productCode={}, lob={}, clientId={}",
+                "Running CEL validation. ruleType={}, productCode={}, packageCode={}, lob={}, clientId={}",
                 ruleType,
                 product.getCode(),
+                packageCode,
                 product.getLob(),
                 requestContext.getClient());
         RuleValidationContext ctx = new RuleValidationContext(
                 user.getTenantId(),
                 user.getTenantCode(),
                 product.getCode(),
+                packageCode,
                 product.getLob(),
                 requestContext.getClient(),
-                buildCelVariables(varCtx));
+                celVariableMapper.toVariables(varCtx));
 
         logger.info(
                 "Calling ruleValidationService.processValidation, impl={}",
@@ -775,12 +831,17 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         }
         if (!errors.isEmpty()) {
             logger.warn(
-                    "CEL validation produced errors. ruleType={}, productCode={}, count={}",
+                    "CEL validation produced errors. ruleType={}, productCode={}, packageCode={}, count={}",
                     ruleType,
                     product.getCode(),
+                    packageCode,
                     errors.size());
         } else {
-            logger.debug("CEL validation passed. ruleType={}, productCode={}", ruleType, product.getCode());
+            logger.debug(
+                    "CEL validation passed. ruleType={}, productCode={}, packageCode={}",
+                    ruleType,
+                    product.getCode(),
+                    packageCode);
         }
         return errors;
     }

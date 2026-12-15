@@ -9,19 +9,22 @@ import java.util.Map;
 public class InsuredObject {
 
     private String packageCode;
-    private List<Cover> covers;
+    private List<Cover> coverages;
     private String objectId;
     private BigDecimal sumInsured;
+    private BigDecimal premium;
+    private Long deductibleId;
+    private String deductibleText;
     private Map<String, Object> additionalAttributes;
     private String ioType;
 
     public InsuredObject() {
     }
 
-    public InsuredObject(BigDecimal sumInsured, String packageCode, List<Cover> covers, String objectId) {
+    public InsuredObject(BigDecimal sumInsured, String packageCode, List<Cover> coverages, String objectId) {
         this.sumInsured = sumInsured;
         this.packageCode = packageCode;
-        this.covers = covers;
+        this.coverages = coverages;
         this.objectId = objectId;
     }
 
@@ -33,6 +36,30 @@ public class InsuredObject {
         this.sumInsured = sumInsured;
     }
 
+    public BigDecimal getPremium() {
+        return premium;
+    }
+
+    public void setPremium(BigDecimal premium) {
+        this.premium = premium;
+    }
+
+    public Long getDeductibleId() {
+        return deductibleId;
+    }
+
+    public void setDeductibleId(Long deductibleId) {
+        this.deductibleId = deductibleId;
+    }
+
+    public String getDeductibleText() {
+        return deductibleText;
+    }
+
+    public void setDeductibleText(String deductibleText) {
+        this.deductibleText = deductibleText;
+    }
+
     public String getPackageCode() {
         return packageCode;
     }
@@ -41,15 +68,15 @@ public class InsuredObject {
         this.packageCode = packageCode;
     }
 
-    public List<Cover> getCovers() {
-        if (covers == null) {
-            covers = new ArrayList<>();
+    public List<Cover> getCoverages() {
+        if (coverages == null) {
+            coverages = new ArrayList<>();
         }
-        return covers;
+        return coverages;
     }
 
-    public void setCovers(List<Cover> covers) {
-        this.covers = covers;
+    public void setCoverages(List<Cover> coverages) {
+        this.coverages = coverages;
     }
 
     public String getObjectId() {

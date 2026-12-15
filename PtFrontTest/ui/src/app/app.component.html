@@ -1,0 +1,14 @@
+<tui-root>
+  <header class="topbar">
+    <span class="brand">PtFrontTest</span>
+    @if (session.user(); as user) {
+      <a appearance="flat" tuiButton routerLink="/products">Продукты</a>
+      <span class="spacer"></span>
+      <span class="who">{{ user.userLogin }} · {{ user.tenantCode }}</span>
+      <button appearance="flat" tuiButton type="button" (click)="logout()">Выйти</button>
+    }
+  </header>
+  <main class="page">
+    <router-outlet />
+  </main>
+</tui-root>

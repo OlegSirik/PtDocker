@@ -46,7 +46,7 @@ public class PolicyHolder {
     // Serialize additional attributes back to JSON as top-level properties
     @JsonAnyGetter
     public Map<String, Object> getAdditionalAttributesForJson() {
-        return additionalAttributes != null && !additionalAttributes.isEmpty() ? additionalAttributes : null;
+        return AdditionalAttributesJson.forJson(additionalAttributes);
     }
     
 }

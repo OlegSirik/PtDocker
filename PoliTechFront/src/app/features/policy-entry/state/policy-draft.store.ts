@@ -236,7 +236,7 @@ export class PolicyDraftStore {
       if (result.endDate) {
         next.endDate = result.endDate;
       }
-      // не тащим id / covers / processList / status из ответа в draft
+      // не тащим id / coverages / processList / status из ответа в draft
       next.id = undefined;
       return next;
     });

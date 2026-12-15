@@ -12,6 +12,10 @@ servers:
   - description: SwaggerHub API Auto Mocking
     url: http://185.130.212.179:8080/api/v1/demo
 
+tags:
+  - politech
+  - wip (work in progress)
+
 paths:
   /auth/login:
     post:
@@ -64,7 +68,7 @@ paths:
         '503':
           $ref: '#/components/responses/Http-503'
 
-  /sales/v3/policies:
+  /sales/policies:
     post:
       tags:
         - politech
@@ -99,7 +103,7 @@ paths:
         '503':
           $ref: '#/components/responses/Http-503'
  
-  /sales/v3/policies/{policy_nr}/addendums:
+  /sales/policies/{policy_nr}/addendums:
     post:
       tags:
         - wip
@@ -123,7 +127,7 @@ paths:
         '501':
           $ref: '#/components/responses/Http-501'
  
-  /sales/v3/policies/{policy_nr}/prolongations:
+  /sales/policies/{policy_nr}/prolongations:
     post:
       tags:
         - wip
@@ -145,7 +149,7 @@ paths:
         '501':
           $ref: '#/components/responses/Http-501'
  
-  /sales/v3/policies/{policy_nr}/cancellations:
+  /sales/policies/{policy_nr}/cancellations:
     post:
       tags:
         - wip
@@ -165,7 +169,7 @@ paths:
         '501':
           $ref: '#/components/responses/Http-501'
 
-  /sales/v3/policies/{policy_nr}:
+  /sales/policies/{policy_nr}:
     get:
       tags:
         - poliTech
@@ -217,7 +221,7 @@ paths:
         '503':
           $ref: '#/components/responses/Http-503'
  
-  /sales/v3/policies/{policy_nr}/files:
+  /sales/policies/{policy_nr}/files:
     get:
       tags:
         - politech
@@ -275,7 +279,7 @@ paths:
         '401':
           $ref: '#/components/responses/Http-401'
   
-  /sales/v3/policies/{policy_nr}/installments/{installment_nr}:
+  /sales/policies/{policy_nr}/installments/{installment_nr}:
     get:
       tags:
         - politech
@@ -327,6 +331,18 @@ paths:
 
 components:
   schemas:
+    CurrencyRate:
+      type: object
+      properties:
+        sourceCurrency:
+          type: string
+        targetCurrency:
+          type: string
+        rate: 
+          type: number
+        rateDate: 
+          type: string
+    
     LoginRequest:
       description: Аутентификация пользователя
       type: object
@@ -389,9 +405,6 @@ components:
         draftId:
           type: string
           description: код проекта договора
-        previousPolicyNumber:
-          type: string
-          description: номер пред договора
         productCode:
           type: string
           description: код страхового продукта (accident_1, acident_2 )
@@ -416,7 +429,7 @@ components:
           type: string
           description: тип рассрочки. периодичность.
         insurer:
-          $ref: '#/components/schemas/PolicyParty'
+          $ref: '#/components/schemas/Insurer'
         policyHolder:
           $ref: '#/components/schemas/PolicyParty'
         insuredObjects:
@@ -463,6 +476,9 @@ components:
         draftId:
           type: string
           description: код проекта договора
+        publicId:
+          type: string
+          description: код проекта договора UUID
         policyNumber:
           type: string
           description: номер договора
@@ -472,7 +488,7 @@ components:
         productVersion:
           type: string
           description: номер версии страхового продукта
-        status:
+        statusCode:
           type: string
           description: статус договора
 
@@ -503,19 +519,45 @@ components:
 
         premium:
           type: number
-          description: размер премии по договору в рублях
+          description: размер премии по договору в валюте продукта
           example: 1000
+        productCurrencyCode:
+          type: string
+          description: код валюты договора ISO
+          example: 'EUR'
+        paymentAmount:
+          type: number
+          description: размер премии по договору сумма к оплате валюте оплаты
+          example: 1000
+        paymentCurrencyCode:
+          type: string
+          description: код валюты в которой производится оплата
+          example: 'RUR'
+        rates:
+          description: спислк курсов используемых в договоре валют
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrencyRate'
+
         installmentType:
           type: string
           description: тип рассрочки. периодичность.
+
         insurer:
           $ref: '#/components/schemas/Insurer'
         policyHolder:
           $ref: '#/components/schemas/PolicyParty'
+        subjects:
+          description: список остальных участников договора, выгодопреобретатель, агент, брокер и т.д. 
+          type: array
+          items:
+            $ref: '#/components/schemas/Subject'
         insuredObjects:
           type: array
           items:
             $ref: '#/components/schemas/InsuredObject'
+        attributes:
+          type: object
         options:
           type: array
           items:
@@ -542,6 +584,9 @@ components:
                 type: boolean
                 description: при запросе на котироку, признак что опция выбрана
                 
+    
+
+
     Installment:
       description: очередной взнос по договору страхования
       type: object
@@ -617,10 +662,10 @@ components:
         name:
           type: string
           description: наименование СК
-        contractName:
+        contractText:
           type: string
           description: Текст для договора, раздел страховщик
-        contractResponsible:
+        contractRepresentative:
           type: string
           description: представитель СК для подписи в договоре.
 
@@ -689,7 +734,7 @@ components:
           description: адресная строка по английски
           type: string
           example: '129515, г.Moscow'
-        ext_id:
+        externalId:
           type: string
           description: ID записи, присваивается внешней ИТ системой
  
@@ -722,16 +767,13 @@ components:
         divisionCode:
           type: string
           description: код подразделения
-        ext_id:
+        externalId:
           type: string
           description: ID записи, присваивается внешней ИТ системой
         countryCode:
           description: Страна, в которой выдан документ. код страны (ISO2)
           type: string
           example: 'RU'
-        documentOwner:
-          $ref: '#/components/schemas/Person'
-          description: кому выдан документ
  
     Person:
       type: object
@@ -784,7 +826,7 @@ components:
           type: boolean
           default: true
           description: резидент РФ
-        ext_id:
+        externalId:
           type: string
           description: ID записи, присваивается внешней ИТ системой
  
@@ -829,7 +871,7 @@ components:
           type: boolean
           default: true
           description: резидент РФ
-        ext_id:
+        externalId:
           type: string
           description: ID записи, присваивается внешней ИТ системой
  
@@ -837,19 +879,17 @@ components:
       type: object
       description: покрытие по объекту страхования
       properties:
-        cover:
-          type: object
-          description: код и наименование покрытия
-          properties:
-            code:
-              type: string
-              description: код покрытия
-            description:
-              type: string
-              description: описание
-        risk:
+        coverageCode:
           type: string
-          description: список покрываемых рисков, коды через ,
+          description: код покрытия
+        coverageName:
+          type: string
+          description: описание
+        risks:
+          type: array
+          description: список покрываемых рисков, коды 
+          items:
+            type: string
         startDate:
           type: string
           description: дата начала покрытия
@@ -864,13 +904,10 @@ components:
           type: number
           description: премия по покрытию
           example: 1000
-        deductible:
-          type: object
-          properties:
-            code:
-              type: string
-              description: код по справочнику, применим только в контексте текущего покрытия. Будет валидироваться по настройкам продукта.
-            text:
+        deductibleId:
+          type: number
+          description: id по справочнику, применим только в контексте текущего покрытия. Будет валидироваться по настройкам продукта.
+        deductibleText:
               type: string
               description: описание франшизы как в ПФ
  
@@ -878,14 +915,22 @@ components:
       description: объект страхования. В зависимости от типа объекта, ioType, собирается набор из вложенных объектов.
       type: object
       properties:
+        currencyCode:
+          type: string 
+          description: код валюты в которой оценивается стоимость объекта
         sumInsured:
-          type: string
+          type: number
           description: Страховая стоимость объекта
+        premium:
+          type: number
+        premiumInProductCurrency:
+          type: number
+          description: премия в валюте договора
         packageCode:
           type: string
           description: "Код страхового пакета - набора обязательных покрытий "
           default: "0"
-        coverage:
+        coverages:
           type: array
           description: набор покрытий по объекту страхования
           items:
@@ -893,14 +938,18 @@ components:
         objectId:
           type: string
           description: Идентификатор объекта для ссылки на этот объект страхования
-      
-        persons:
-          type: array
-          items:
+        party:
+          type: object
+          properties:
+            partyId: 
+              type: string
+              description: уникальный в рамках договора идентефикатор учатника договора
+            masterPartyId: 
+              type: string
+              description: ссылка на идентефикатор учатника договора данные с которого нужно скопировать
+        person:
             $ref: '#/components/schemas/Person'
         contacts:
-          type: array
-          items:
             $ref: '#/components/schemas/ContactInfo'
         identifiers:
           type: array
@@ -924,27 +973,13 @@ components:
           type: array
           items: 
             $ref: '#/components/schemas/TravelSegment'
-        riskFactors:
+        attributes:
           type: object
-          properties:
-            sport1:
-              type: string
-              description: "наименование вида спорта"
-            sport2:
-              type: string
-              description: "наименование вида спорта"
-            sport3:
-              type: string
-              description: "наименование вида спорта"
-            sport4:
-              type: string
-              description: "наименование вида спорта"
-            sport5:
-              type: string
-              description: "наименование вида спорта"
-            profSport:
-              type: string
-              description: "занятия проф.спортом"
+        subjects:
+          description: список остальных участников договора, выгодопреобретатель, водитель, владелец авто, грузоотправитель и т.д.
+          type: array
+          items:
+            $ref: '#/components/schemas/Subject'
 
 
     Cargo:
@@ -1031,7 +1066,7 @@ components:
                     description: год постройки
                   ownerCountryCode:
                     type: string
-                  managerContryCode:
+                  managerCountryCode:
                     type: string
                   operatorCountryCode:
                     type: string
@@ -1101,15 +1136,33 @@ components:
           type: string
           format: email
           description: основной email для всех автоматических коммуникаций, он же логин, если это применимо
-        telegram:
-          type: string
-          description: для примера, телега
+        others:
+          type: array
+          items:
+            properties:
+              channelCode:
+                type: string
+                description: код канала связи, PHONE, EMAIL, WECHAT
+              contactType:
+                type: string 
+                description: тип контакта - PERSONAL, BUSSINES, MOBILE
+              value:
+                type: string
+                description: номер контакта
  
     PolicyParty:
       type: object
       description: сторона договора 
       properties:
-
+        party:
+          type: object
+          properties:
+            partyId: 
+              type: string
+              description: уникальный в рамках договора идентефикатор учатника договора
+            masterPartyId: 
+              type: string
+              description: ссылка на идентефикатор учатника договора данные с которого нужно скопировать 
         person:
           $ref: '#/components/schemas/Person'
         contacts:
@@ -1125,12 +1178,25 @@ components:
         organization:
           $ref: '#/components/schemas/Organization'
  
- 
+    Subject:
+      allOf:
+        - $ref: '#/components/schemas/PolicyParty'
+        - type: object
+          properties:
+            roles:
+              type: array
+              items:  
+                type: object
+                properties:
+                  role:
+                    type: string
+                  attributes:
+                    type: object
     Property:
       type: object
       description: Объект недвижимости.
       properties:
-        propertyType:
+        propertyTypeCode:
           type: string
           description: значение из справочника
         cadastrNr:
@@ -1254,11 +1320,11 @@ components:
           type: string
           description: Порода.
           example: "Алабай"
-        namePet:
+        name:
           type: string
           description: Кличка.
           example: "Рекс"
-        genderPet:
+        gender:
           type: string
           description: Пол.
           example: "Самец"

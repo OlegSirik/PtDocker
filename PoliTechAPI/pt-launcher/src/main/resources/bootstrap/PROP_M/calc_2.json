@@ -1,0 +1,279 @@
+{
+    "id": 7698,
+    "productId": 4848,
+    "productCode": "IFL-MUN",
+    "versionNo": 1,
+    "packageNo": "2",
+    "llmText": "для все покрытий co_INTERIOR_FINISHING, co_STRUCTURAL_ELEMENTS, co_HOME_CONTENTS, co_CIVIL_LIABILITY\nдля премии  premium и для страховой суммы sumInsured создай константы с таким же названием и префиксом fix_\nПремии и страховые суммы приравняй их константам\n",
+    "vars": [
+      {
+        "varCode": "fix_co_INTERIOR_FINISHING_sumInsured",
+        "varName": "fix_INTERIOR_FINISHING страховая сумма",
+        "varKind": "CONST",
+        "varType": "CONST",
+        "varDataType": "NUMBER",
+        "varValue": "150"
+      },
+      {
+        "varCode": "fix_co_INTERIOR_FINISHING_premium",
+        "varName": "fix_INTERIOR_FINISHING премия",
+        "varKind": "CONST",
+        "varType": "CONST",
+        "varDataType": "NUMBER",
+        "varValue": "15500"
+      },
+      {
+        "varCode": "fix_co_STRUCTURAL_ELEMENTS_sumInsured",
+        "varName": "fix_STRUCTURAL_ELEMENTS страховая сумма",
+        "varKind": "CONST",
+        "varType": "CONST",
+        "varDataType": "NUMBER",
+        "varValue": "250"
+      },
+      {
+        "varCode": "fix_co_STRUCTURAL_ELEMENTS_premium",
+        "varName": "fix_STRUCTURAL_ELEMENTS премия",
+        "varKind": "CONST",
+        "varType": "CONST",
+        "varDataType": "NUMBER",
+        "varValue": "25500"
+      },
+      {
+        "varCode": "fix_co_HOME_CONTENTS_sumInsured",
+        "varName": "fix_HOME_CONTENTS страховая сумма",
+        "varKind": "CONST",
+        "varType": "CONST",
+        "varDataType": "NUMBER",
+        "varValue": "0"
+      },
+      {
+        "varCode": "fix_co_HOME_CONTENTS_premium",
+        "varName": "fix_HOME_CONTENTS премия",
+        "varKind": "CONST",
+        "varType": "CONST",
+        "varDataType": "NUMBER",
+        "varValue": "0"
+      },
+      {
+        "varCode": "fix_co_CIVIL_LIABILITY_sumInsured",
+        "varName": "fix_CIVIL_LIABILITY страховая сумма",
+        "varKind": "CONST",
+        "varType": "CONST",
+        "varDataType": "NUMBER",
+        "varValue": ""
+      },
+      {
+        "varCode": "fix_co_CIVIL_LIABILITY_premium",
+        "varName": "fix_CIVIL_LIABILITY премия",
+        "varKind": "CONST",
+        "varType": "CONST",
+        "varDataType": "NUMBER",
+        "varValue": ""
+      },
+      {
+        "varCode": "co_INTERIOR_FINISHING_sumInsured",
+        "varName": "INTERIOR_FINISHING страховая сумма",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_INTERIOR_FINISHING_premium",
+        "varName": "INTERIOR_FINISHING премия",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_INTERIOR_FINISHING_deductibleNr",
+        "varName": "INTERIOR_FINISHING id франшизы",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_STRUCTURAL_ELEMENTS_sumInsured",
+        "varName": "STRUCTURAL_ELEMENTS страховая сумма",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_STRUCTURAL_ELEMENTS_premium",
+        "varName": "STRUCTURAL_ELEMENTS премия",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_STRUCTURAL_ELEMENTS_deductibleNr",
+        "varName": "STRUCTURAL_ELEMENTS id франшизы",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_HOME_CONTENTS_sumInsured",
+        "varName": "HOME_CONTENTS страховая сумма",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_HOME_CONTENTS_premium",
+        "varName": "HOME_CONTENTS премия",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_HOME_CONTENTS_deductibleNr",
+        "varName": "HOME_CONTENTS id франшизы",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_CIVIL_LIABILITY_sumInsured",
+        "varName": "CIVIL_LIABILITY страховая сумма",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_CIVIL_LIABILITY_premium",
+        "varName": "CIVIL_LIABILITY премия",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      },
+      {
+        "varCode": "co_CIVIL_LIABILITY_deductibleNr",
+        "varName": "CIVIL_LIABILITY id франшизы",
+        "varKind": "COVER",
+        "varType": "COVER",
+        "varDataType": "NUMBER",
+        "varValue": "",
+        "system": true
+      }
+    ],
+    "formulas": [
+      {
+        "varCode": "pkg0_formula",
+        "varName": "Calculator for package:0",
+        "lines": [
+          {
+            "nr": 1,
+            "conditionLeft": null,
+            "conditionOperator": null,
+            "conditionRight": null,
+            "expressionResult": "co_INTERIOR_FINISHING_sumInsured",
+            "expressionLeft": "fix_co_INTERIOR_FINISHING_sumInsured",
+            "expressionOperator": "+",
+            "expressionRight": "0",
+            "postProcessor": null
+          },
+          {
+            "nr": 2,
+            "conditionLeft": null,
+            "conditionOperator": null,
+            "conditionRight": null,
+            "expressionResult": "co_INTERIOR_FINISHING_premium",
+            "expressionLeft": "fix_co_INTERIOR_FINISHING_premium",
+            "expressionOperator": "+",
+            "expressionRight": "0",
+            "postProcessor": null
+          },
+          {
+            "nr": 3,
+            "conditionLeft": null,
+            "conditionOperator": null,
+            "conditionRight": null,
+            "expressionResult": "co_STRUCTURAL_ELEMENTS_sumInsured",
+            "expressionLeft": "fix_co_STRUCTURAL_ELEMENTS_sumInsured",
+            "expressionOperator": "+",
+            "expressionRight": "0",
+            "postProcessor": null
+          },
+          {
+            "nr": 4,
+            "conditionLeft": null,
+            "conditionOperator": null,
+            "conditionRight": null,
+            "expressionResult": "co_STRUCTURAL_ELEMENTS_premium",
+            "expressionLeft": "fix_co_STRUCTURAL_ELEMENTS_premium",
+            "expressionOperator": "+",
+            "expressionRight": "0",
+            "postProcessor": null
+          },
+          {
+            "nr": 5,
+            "conditionLeft": null,
+            "conditionOperator": null,
+            "conditionRight": null,
+            "expressionResult": "co_HOME_CONTENTS_sumInsured",
+            "expressionLeft": "fix_co_HOME_CONTENTS_sumInsured",
+            "expressionOperator": "+",
+            "expressionRight": "0",
+            "postProcessor": null
+          },
+          {
+            "nr": 6,
+            "conditionLeft": null,
+            "conditionOperator": null,
+            "conditionRight": null,
+            "expressionResult": "co_HOME_CONTENTS_premium",
+            "expressionLeft": "fix_co_HOME_CONTENTS_premium",
+            "expressionOperator": "+",
+            "expressionRight": "0",
+            "postProcessor": null
+          },
+          {
+            "nr": 7,
+            "conditionLeft": null,
+            "conditionOperator": null,
+            "conditionRight": null,
+            "expressionResult": "co_CIVIL_LIABILITY_sumInsured",
+            "expressionLeft": "fix_co_CIVIL_LIABILITY_sumInsured",
+            "expressionOperator": "+",
+            "expressionRight": "0",
+            "postProcessor": null
+          },
+          {
+            "nr": 8,
+            "conditionLeft": null,
+            "conditionOperator": null,
+            "conditionRight": null,
+            "expressionResult": "co_CIVIL_LIABILITY_premium",
+            "expressionLeft": "fix_co_CIVIL_LIABILITY_premium",
+            "expressionOperator": "+",
+            "expressionRight": "0",
+            "postProcessor": null
+          }
+        ]
+      }
+    ],
+    "coefficients": []
+  }

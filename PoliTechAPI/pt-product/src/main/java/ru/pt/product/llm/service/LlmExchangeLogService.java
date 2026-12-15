@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.pt.api.dto.llm.LlmAssistRequest;
 import ru.pt.api.dto.llm.LlmAssistResponse;
 import ru.pt.api.dto.llm.LlmLobAssistRequest;
+import ru.pt.api.dto.llm.LlmRefDictAssistRequest;
 import ru.pt.api.dto.llm.LlmSchemaAssistRequest;
 import ru.pt.api.dto.llm.LlmTaskType;
 import ru.pt.api.dto.product.LobModel;
@@ -234,6 +235,88 @@ public class LlmExchangeLogService {
         root.put("contractCode", contractCode);
         if (request.getParentVarCode() != null) {
             root.put("parentVarCode", request.getParentVarCode());
+        }
+        ArrayNode msgArray = root.putArray("messages");
+        for (LlmMessage message : messages) {
+            ObjectNode msg = msgArray.addObject();
+            msg.put("role", message.role());
+            msg.put("content", message.content());
+        }
+        return toJson(root);
+    }
+
+    @Transactional
+    public void logRefdictExchange(
+            LlmRefDictAssistRequest request,
+            List<LlmMessage> messages,
+            LlmAssistResponse response,
+            LlmCompletionResult completion,
+            String providerCode,
+            AuthenticatedUser user) {
+        try {
+            LlmExchangeEntity entity = new LlmExchangeEntity();
+            entity.setTid(user.getTenantId());
+            entity.setUserAccountId(user.getId());
+            entity.setTaskType(LlmTaskType.REFDICT.name());
+            entity.setProductCode(
+                    request.getSelectedDictCode() != null && !request.getSelectedDictCode().isBlank()
+                            ? request.getSelectedDictCode().trim()
+                            : "refdicts");
+            entity.setProviderCode(providerCode);
+            entity.setRequest(buildRefdictRequestJson(request, messages));
+            if (completion != null) {
+                entity.setModel(completion.model());
+                entity.setPromptTokens(completion.promptTokens());
+                entity.setCompletionTokens(completion.completionTokens());
+                entity.setLatencyMs(completion.latencyMs());
+            }
+            if (response != null) {
+                entity.setSuccess(response.isSuccess());
+                entity.setStatus(resolveStatus(response));
+                entity.setResponse(buildResponseJson(response));
+            } else {
+                entity.setSuccess(false);
+                entity.setStatus("PROVIDER_ERROR");
+            }
+            repository.save(entity);
+        } catch (Exception ex) {
+            log.warn("Failed to persist llm_exchange refdict log: {}", ex.getMessage());
+        }
+    }
+
+    @Transactional
+    public void logRefdictFailure(
+            LlmRefDictAssistRequest request,
+            List<LlmMessage> messages,
+            String providerCode,
+            AuthenticatedUser user,
+            String errorMessage) {
+        try {
+            LlmExchangeEntity entity = new LlmExchangeEntity();
+            entity.setTid(user.getTenantId());
+            entity.setUserAccountId(user.getId());
+            entity.setTaskType(LlmTaskType.REFDICT.name());
+            entity.setProductCode(
+                    request.getSelectedDictCode() != null && !request.getSelectedDictCode().isBlank()
+                            ? request.getSelectedDictCode().trim()
+                            : "refdicts");
+            entity.setProviderCode(providerCode);
+            entity.setRequest(buildRefdictRequestJson(request, messages));
+            entity.setSuccess(false);
+            entity.setStatus("PROVIDER_ERROR");
+            entity.setResponse(toJson(objectMapper.createObjectNode().put("error", errorMessage)));
+            repository.save(entity);
+        } catch (Exception ex) {
+            log.warn("Failed to persist llm_exchange refdict failure log: {}", ex.getMessage());
+        }
+    }
+
+    private String buildRefdictRequestJson(LlmRefDictAssistRequest request, List<LlmMessage> messages) {
+        ObjectNode root = objectMapper.createObjectNode();
+        root.put("taskType", LlmTaskType.REFDICT.name());
+        root.put("userMessage", request.getUserMessage());
+        if (request.getSelectedDictCode() != null) {
+            root.put("selectedDictCode", request.getSelectedDictCode());
         }
         ArrayNode msgArray = root.putArray("messages");
         for (LlmMessage message : messages) {

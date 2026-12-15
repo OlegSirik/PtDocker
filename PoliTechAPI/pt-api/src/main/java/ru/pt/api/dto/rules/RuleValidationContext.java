@@ -6,6 +6,7 @@ public class RuleValidationContext {
     private Long tid;
     private String tenantCode;
     private String productCode;
+    private String packageCode;
     private String lobCode;
     private String clientId;
     private Map<String, Object> variables;
@@ -20,9 +21,21 @@ public class RuleValidationContext {
             String lobCode,
             String clientId,
             Map<String, Object> variables) {
+        this(tid, tenantCode, productCode, null, lobCode, clientId, variables);
+    }
+
+    public RuleValidationContext(
+            Long tid,
+            String tenantCode,
+            String productCode,
+            String packageCode,
+            String lobCode,
+            String clientId,
+            Map<String, Object> variables) {
         this.tid = tid;
         this.tenantCode = tenantCode;
         this.productCode = productCode;
+        this.packageCode = packageCode;
         this.lobCode = lobCode;
         this.clientId = clientId;
         this.variables = variables;
@@ -52,6 +65,14 @@ public class RuleValidationContext {
         this.productCode = productCode;
     }
 
+    public String getPackageCode() {
+        return packageCode;
+    }
+
+    public void setPackageCode(String packageCode) {
+        this.packageCode = packageCode;
+    }
+
     public String getLobCode() {
         return lobCode;
     }
@@ -74,5 +95,14 @@ public class RuleValidationContext {
 
     public void setVariables(Map<String, Object> variables) {
         this.variables = variables;
+    }
+
+    /** scopeCode для слоя PACKAGE: productCode/packageCode */
+    public String packageScopeCode() {
+        if (productCode == null || productCode.isBlank()
+                || packageCode == null || packageCode.isBlank()) {
+            return null;
+        }
+        return productCode + "/" + packageCode;
     }
 }

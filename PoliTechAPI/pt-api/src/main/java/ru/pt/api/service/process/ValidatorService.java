@@ -41,4 +41,10 @@ public interface ValidatorService {
      * @return список ошибок
      */
     List<ValidationError> validate(ValidatorType validatorType, ProductVersionModel productVersionModel, VariableContext varCtx);
+
+    /**
+     * Проверка формата непустых значений переменных продукта ({@code PvVar.format}).
+     * Пустое значение не проверяется.
+     */
+    List<ValidationError> validateFormats(ProductVersionModel productVersionModel, VariableContext varCtx);
 }

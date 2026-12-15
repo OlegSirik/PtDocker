@@ -763,12 +763,12 @@
       <table mat-table [dataSource]="coverageDataSource" class="coverage-table">
         <ng-container matColumnDef="code">
           <th mat-header-cell *matHeaderCellDef>Code</th>
-          <td mat-cell *matCellDef="let element">{{ element.cover?.code || '' }}</td>
+          <td mat-cell *matCellDef="let element">{{ element.coverageCode || '' }}</td>
         </ng-container>
 
-        <ng-container matColumnDef="risk">
-          <th mat-header-cell *matHeaderCellDef>Risk</th>
-          <td mat-cell *matCellDef="let element">{{ getRiskAsString(element.risk) }}</td>
+        <ng-container matColumnDef="risks">
+          <th mat-header-cell *matHeaderCellDef>Risks</th>
+          <td mat-cell *matCellDef="let element">{{ getRiskAsString(element.risks) }}</td>
         </ng-container>
 
         <ng-container matColumnDef="startDate">

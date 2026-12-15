@@ -32,7 +32,7 @@ public class ProductTestServiceImpl implements ProductTestService {
 
         return productTestRepository.findByProductIdAndVersionNo(productId, versionNo)
                 .map(ProductTestEntity::getQuoteExample)
-                .filter(s -> s != null && !s.isBlank())
+                .filter(s -> !isBlank(s))
                 .orElseGet(() -> generateAndSaveQuote(tenantId, productId, versionNo));
     }
 
@@ -48,7 +48,7 @@ public class ProductTestServiceImpl implements ProductTestService {
 
         return productTestRepository.findByProductIdAndVersionNo(productId, versionNo)
                 .map(ProductTestEntity::getPolicyExample)
-                .filter(s -> s != null && !s.isBlank())
+                .filter(s -> !isBlank(s))
                 .orElseGet(() -> generateAndSavePolicy(tenantId, productId, versionNo));
     }
 
@@ -92,6 +92,50 @@ public class ProductTestServiceImpl implements ProductTestService {
                 });
         entity.setPolicyExample(json);
         productTestRepository.save(entity);
+    }
+
+    @Override
+    @Transactional
+    public void deleteTestQuote(Long tenantId, Long productId, Long versionNo) {
+        authService.check(
+                securityContextHelper.getCurrentUserOrThrow(),
+                AuthZ.ResourceType.PRODUCT,
+                productId.toString(),
+                tenantId,
+                AuthZ.Action.MANAGE);
+
+        productTestRepository.findByProductIdAndVersionNo(productId, versionNo).ifPresent(entity -> {
+            entity.setQuoteExample(null);
+            if (isBlank(entity.getPolicyExample())) {
+                productTestRepository.delete(entity);
+            } else {
+                productTestRepository.save(entity);
+            }
+        });
+    }
+
+    @Override
+    @Transactional
+    public void deleteTestPolicy(Long tenantId, Long productId, Long versionNo) {
+        authService.check(
+                securityContextHelper.getCurrentUserOrThrow(),
+                AuthZ.ResourceType.PRODUCT,
+                productId.toString(),
+                tenantId,
+                AuthZ.Action.MANAGE);
+
+        productTestRepository.findByProductIdAndVersionNo(productId, versionNo).ifPresent(entity -> {
+            entity.setPolicyExample(null);
+            if (isBlank(entity.getQuoteExample())) {
+                productTestRepository.delete(entity);
+            } else {
+                productTestRepository.save(entity);
+            }
+        });
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 
     private String generateAndSaveQuote(Long tenantId, Long productId, Long versionNo) {

@@ -22,7 +22,9 @@ import {
   BusinessLineFile,
   BusinessLineCoefficient,
   BusinessLineCoefficientColumn,
+  type LobExtensionAttributeRequest,
 } from '../../shared';
+import { ExtensionAttrDialogComponent } from './extension-attr-dialog/extension-attr-dialog.component';
 import { CalculatorService, CalculatorTemplate } from '../../shared/services/calculator.service';
 import { TemplateNameDialogComponent } from '../calculator/template-name-dialog/template-name-dialog.component';
 import { BusinessLineCoefficientDialogComponent } from './business-line-coefficient-dialog/business-line-coefficient-dialog.component';
@@ -31,13 +33,6 @@ import { buildCoefficientDataSqlTemplate } from './coefficient-sql.util';
 import { SqlDialogComponent } from '../calculator/sql-dialog/sql-dialog.component';
 import {JsonPipe} from '@angular/common';
 import { VarsService, type LobVar } from '../../shared/services/vars.service';
-import {
-  Observable,
-  of,
-  forkJoin,
-  from,
-} from 'rxjs';
-import { switchMap, concatMap, last, map, tap, defaultIfEmpty } from 'rxjs/operators';
 import {
   TreeTableComponent,
   isObjectVarTypeRow,
@@ -66,6 +61,7 @@ const LOB_CEL_RULE_TYPE_TITLES: Record<RuleType, string> = {
 //  POST_SAVE_VALIDATION: 'POST SAVE',
 //  QUOTE_CALCULATION: 'QUOTE CALCULATION',
   UNDERWRITING: 'UNDERWRITING',
+  POLICY_OPTION: 'POLICY OPTION',
 //  WORKFLOW: 'WORKFLOW',
 //  CROSS_SELL: 'CROSS SELL',
 //  FRAUD_CHECK: 'FRAUD CHECK',
@@ -204,7 +200,7 @@ export class BusinessLineEditComponent implements OnInit {
     return this.businessLine.mpVars.filter(
       (v) =>
         !this.isSchemaTreeMpVar(v) &&
-        (v.varType == 'MAGIC' || v.varType == 'VAR' || v.varType == 'CONST'),
+        (v.varType == 'VAR' || v.varType == 'CONST'),
     );
   }
 
@@ -239,7 +235,10 @@ export class BusinessLineEditComponent implements OnInit {
         this.selectedCoefficientIndex = -1;
         this.selectedCoefficientVarCode = null;
         this.selectedLobColumnKey = null;
-        this.syncTreeTableFromMpVars();
+        this.ensureExtensionAttrContainersInMpVars(() => {
+          this.syncTreeTableFromMpVars();
+          this.updateChanges();
+        });
         this.loadCalculatorTemplatesForLob();
         this.loadLobCelRules();
         /*
@@ -404,159 +403,10 @@ export class BusinessLineEditComponent implements OnInit {
   /** Тот же {@code document_id}, что в {@link #loadSchemaTreeIntoMpVarsForNewRecord}. */
   private readonly schemaDocumentId = 'INSURANCE_CONTRACT';
 
-  /** Узлы схемы с локальными правками, которые нужно отправить в API перед сохранением ЛС. */
-  private schemaVarsPendingApiSync(): BusinessLineVar[] {
-    return this.businessLine.mpVars.filter(
-      (v) =>
-        this.isSchemaTreeMpVar(v) &&
-        (v.unsavedSchemaRow === 'new' || v.unsavedSchemaRow === 'modified') &&
-        !v.isDeleted,
-    );
-  }
-
-  private businessLineVarToSchemaLobVarForApi(
-    v: BusinessLineVar,
-    idRemap: Map<number, number>,
-    mode: 'create' | 'update',
-  ): LobVar {
-    const p = v.parent_id;
-    const parent_id: number | null =
-      p == null || p === undefined ? null : (idRemap.get(p) ?? p);
-
-    return {
-      varCode: v.varCode,
-      varName: v.varName,
-      varPath: v.varPath ?? '',
-      varType: v.varType ?? 'STRING',
-      varDataType: v.varDataType ?? 'STRING',
-      varValue: v.varValue ?? '',
-      varNr: String(v.varNr ?? 0),
-      id: mode === 'update' ? v.id! : 0,
-      parent_id,
-      varList: v.varList ?? null,
-      isSystem: !!v.isSystem,
-      isDeleted: false,
-    };
-  }
-
-  private mergeLobVarResponseIntoSchemaMpVar(target: BusinessLineVar, lob: LobVar): void {
-    const rawNr = lob.varNr;
-    const nr =
-      rawNr != null && rawNr !== ''
-        ? Number(String(rawNr).trim())
-        : NaN;
-    const vdt = lob.varDataType as unknown;
-    const varDataType =
-      typeof vdt === 'string' ? vdt : target.varDataType ?? 'STRING';
-
-    target.id = lob.id;
-    target.parent_id = lob.parent_id ?? undefined;
-    target.varCode = lob.varCode;
-    target.varName = lob.varName;
-    target.varType = lob.varType ?? target.varType;
-    target.varPath = lob.varPath ?? '';
-    target.varDataType = varDataType;
-    target.varValue = lob.varValue ?? '';
-    target.varNr = Number.isFinite(nr) ? nr : target.varNr ?? 0;
-    target.varList = lob.varList ?? undefined;
-    target.isSystem = lob.isSystem;
-    target.unsavedSchemaRow = undefined;
-    target.name = lob.varName ?? '';
-  }
-
-  private remapSchemaParentIds(oldId: number, newId: number): void {
-    for (const w of this.businessLine.mpVars) {
-      if (this.isSchemaTreeMpVar(w) && w.parent_id === oldId) {
-        w.parent_id = newId;
-      }
-    }
-  }
-
-  /**
-   * Родители перед детьми: у дочернего {@code parent_id} либо уже в БД, либо уже обработан в этом списке.
-   */
-  private topologicalNewSchemaVars(vars: BusinessLineVar[]): BusinessLineVar[] {
-    const newIds = new Set(vars.map((v) => v.id!).filter((id): id is number => id != null));
-    const processedIds = new Set<number>();
-    const order: BusinessLineVar[] = [];
-    for (let step = 0; step < vars.length + 2; step++) {
-      let progressed = false;
-      for (const v of vars) {
-        const vid = v.id;
-        if (vid == null || processedIds.has(vid)) continue;
-        const p = v.parent_id;
-        const parentReady =
-          p == null || p === undefined || !newIds.has(p) || processedIds.has(p);
-        if (parentReady) {
-          order.push(v);
-          processedIds.add(vid);
-          progressed = true;
-        }
-      }
-      if (order.length === vars.length) {
-        return order;
-      }
-      if (!progressed) {
-        throw new Error('schema tree: cannot order new nodes (parent chain)');
-      }
-    }
-    throw new Error('schema tree: topological sort failed');
-  }
-
-  /**
-   * POST/PUT атрибутов схемы для помеченных mpVars, ответы мержим в {@link businessLine.mpVars}.
-   */
-  private syncSchemaAttributesBeforeSave(): Observable<void> {
-    const pending = this.schemaVarsPendingApiSync();
-    if (!pending.length) {
-      return of(void 0);
-    }
-
-    const newOnes = pending.filter((v) => v.unsavedSchemaRow === 'new');
-    const modifiedOnes = pending.filter((v) => v.unsavedSchemaRow === 'modified');
-    const idRemap = new Map<number, number>();
-    const code = this.schemaDocumentId;
-
-    const afterCreates: Observable<void> =
-      newOnes.length === 0
-        ? of(void 0)
-        : from(this.topologicalNewSchemaVars(newOnes)).pipe(
-            concatMap((v) =>
-              this.varService
-                .createAttribute(code, this.businessLineVarToSchemaLobVarForApi(v, idRemap, 'create'))
-                .pipe(
-                  tap((lob) => {
-                    const oldId = v.id!;
-                    this.mergeLobVarResponseIntoSchemaMpVar(v, lob);
-                    if (oldId !== lob.id) {
-                      this.remapSchemaParentIds(oldId, lob.id);
-                    }
-                    idRemap.set(oldId, lob.id);
-                  }),
-                ),
-            ),
-            last(),
-            map(() => void 0),
-            defaultIfEmpty(void 0),
-          );
-
-    return afterCreates.pipe(
-      switchMap(() =>
-        modifiedOnes.length === 0
-          ? of(void 0)
-          : forkJoin(
-              modifiedOnes.map((v) =>
-                this.varService
-                  .updateAttribute(
-                    code,
-                    this.businessLineVarToSchemaLobVarForApi(v, idRemap, 'update'),
-                  )
-                  .pipe(tap((lob) => this.mergeLobVarResponseIntoSchemaMpVar(v, lob))),
-              ),
-            ).pipe(map(() => void 0)),
-      ),
-      tap(() => this.syncTreeTableFromMpVars()),
-    );
+  /** Расширяемые атрибуты LOB (pl_attr_* / io_attr_*) — только mpVars, не схема. */
+  private isLobExtensionAttrVar(v: BusinessLineVar): boolean {
+    const c = v.varCode ?? '';
+    return c.startsWith('pl_attr_') || c.startsWith('io_attr_');
   }
 
   /** Новый документ: GET attributes → все строки кладём в mpVars как узлы схемы. */
@@ -587,6 +437,8 @@ export class BusinessLineEditComponent implements OnInit {
       varValue: row.varValue ?? '',
       varNr: row.varNr ?? 0,
       varList: row.varList,
+      format: row.format,
+      example: row.example,
       isSystem: row.isSystem,
       isDeleted: false,
       unsavedSchemaRow: row.unsavedSchemaRow,
@@ -606,6 +458,8 @@ export class BusinessLineEditComponent implements OnInit {
       isSystem: v.isSystem,
       isDeleted: !!v.isDeleted,
       varList: v.varList,
+      format: v.format,
+      example: v.example,
       varPath: v.varPath ?? '',
       varValue: v.varValue ?? '',
       unsavedSchemaRow: v.unsavedSchemaRow,
@@ -642,9 +496,6 @@ export class BusinessLineEditComponent implements OnInit {
       if (!v) break;
       if (this.isSchemaTreeMpVar(v)) {
         v.isDeleted = false;
-        if (v.unsavedSchemaRow !== 'new') {
-          v.unsavedSchemaRow = 'modified';
-        }
       }
       id = v.parent_id ?? null;
     }
@@ -657,6 +508,8 @@ export class BusinessLineEditComponent implements OnInit {
     const v = this.businessLine.mpVars.find((x) => x.id === row.id);
     if (!v || !this.isSchemaTreeMpVar(v)) return;
     v.varList = row.varList;
+    v.format = row.format;
+    v.example = row.example;
     v.varValue = row.varValue ?? v.varValue;
     this.syncTreeTableFromMpVars();
     this.updateChanges();
@@ -666,23 +519,195 @@ export class BusinessLineEditComponent implements OnInit {
     this.schemaTreeTable?.openEditRowDialog(node);
   }
 
+  /** Контейнеры расширяемых атрибутов: policy.attributes / insuredObjects[0].attributes. */
+  isExtensionAttrContainer(item: TreeTableSourceRow): boolean {
+    return item.varCode === 'pl_attr' || item.varCode === 'io_attr';
+  }
+
+  onExtensionAttrCreate(parent: TreeTableSourceRow): void {
+    if (!this.isExtensionAttrContainer(parent)) {
+      return;
+    }
+    const apiParent: LobExtensionAttributeRequest['parent'] =
+      parent.varCode === 'pl_attr' ? 'POLICY' : 'INSOBJECT';
+    const dialogRef = this.dialog.open(ExtensionAttrDialogComponent, {
+      width: '420px',
+      data: {
+        parent: apiParent,
+        parentLabel: parent.varName || parent.varCode,
+      },
+    });
+    dialogRef.afterClosed().subscribe((body: LobExtensionAttributeRequest | undefined) => {
+      if (!body) return;
+      const applyLocal = (created: BusinessLineVar | LobVar) => {
+        this.mergeCreatedExtensionAttrIntoMpVars(created);
+        this.syncTreeTableFromMpVars();
+        this.updateChanges();
+        this.snack.open(`Добавлен параметр: ${created.varName} (${created.varCode})`, 'OK', {
+          duration: 3000,
+        });
+      };
+
+      // Новый несохранённый LOB — только в локальные mpVars (уйдёт с Save).
+      if (this.isNewRecord || this.businessLine.id == null || this.businessLine.id < 0) {
+        applyLocal(this.buildLocalExtensionAttr(parent, body));
+        return;
+      }
+
+      this.svc
+        .createExtensionAttribute(this.businessLine.id, body, this.businessLine.lockVersion)
+        .subscribe({
+          next: (created) => {
+            applyLocal(created);
+            this.refreshLobLockVersion();
+          },
+          error: (err: unknown) => {
+            const msg =
+              err && typeof err === 'object' && 'error' in err
+                ? (err as { error?: { message?: string } }).error?.message
+                : undefined;
+            this.snack.open(msg ?? 'Не удалось добавить параметр', 'OK', { duration: 4000 });
+          },
+        });
+    });
+  }
+
+  /** After LOB partial mutation: pick up new ETag/lockVersion for next If-Match. */
+  private refreshLobLockVersion(): void {
+    const code = this.businessLine?.mpCode;
+    if (!code) {
+      return;
+    }
+    this.svc.getBusinessLineByCode(code).subscribe({
+      next: (lob) => {
+        if (lob?.lockVersion != null) {
+          this.businessLine.lockVersion = lob.lockVersion;
+        }
+      },
+    });
+  }
+
+  private buildLocalExtensionAttr(
+    parent: TreeTableSourceRow,
+    body: LobExtensionAttributeRequest,
+  ): BusinessLineVar {
+    const prefix = body.parent === 'POLICY' ? 'pl_attr_' : 'io_attr_';
+    const pathPrefix =
+      body.parent === 'POLICY' ? 'attributes.' : 'insuredObjects[0].attributes.';
+    const varCode = prefix + body.code;
+    const tempId = -Math.abs(Date.now() % 1_000_000_000);
+    return {
+      id: tempId,
+      parent_id: parent.id,
+      varCode,
+      varName: body.varName,
+      varType: 'IN',
+      varPath: pathPrefix + body.code,
+      varDataType: body.varDataType,
+      varValue: '',
+      varNr: 0,
+      varList: body.varList ?? undefined,
+      format: body.format ?? undefined,
+      example: body.example ?? undefined,
+      isSystem: false,
+      isDeleted: false,
+      unsavedSchemaRow: 'new',
+      name: body.varName,
+    };
+  }
+
+  /**
+   * Подтянуть контейнеры pl_attr / io_attr из схемы, если их ещё нет в mpVars
+   * (существующие LOB до миграции V20).
+   */
+  private ensureExtensionAttrContainersInMpVars(done?: () => void): void {
+    this.varService.loadAttributes(this.schemaDocumentId).subscribe({
+      next: (attrs) => {
+        const needed = (attrs ?? []).filter(
+          (a) => a.varCode === 'pl_attr' || a.varCode === 'io_attr',
+        );
+        let changed = false;
+        for (const a of needed) {
+          if (this.businessLine.mpVars.some((v) => v.varCode === a.varCode)) {
+            continue;
+          }
+          this.businessLine.mpVars = [
+            ...this.businessLine.mpVars,
+            {
+              id: a.id,
+              parent_id: a.parent_id ?? undefined,
+              varCode: a.varCode,
+              varName: a.varName,
+              varType: a.varType ?? 'OBJECT',
+              varPath: a.varPath ?? '',
+              varDataType: a.varDataType ?? 'OBJECT',
+              varValue: a.varValue ?? '',
+              varNr: typeof a.varNr === 'number' ? a.varNr : Number(a.varNr) || 0,
+              varList: a.varList,
+              format: a.format ?? undefined,
+              example: a.example ?? undefined,
+              isSystem: a.isSystem,
+              isDeleted: false,
+              name: a.varName ?? '',
+            },
+          ];
+          changed = true;
+        }
+        if (changed) {
+          this.updateChanges();
+        }
+        done?.();
+      },
+      error: () => done?.(),
+    });
+  }
+
+  private mergeCreatedExtensionAttrIntoMpVars(created: BusinessLineVar | LobVar): void {
+    const varCode = created.varCode;
+    if (!varCode) return;
+    const idx = this.businessLine.mpVars.findIndex((v) => v.varCode === varCode);
+    const row: BusinessLineVar = {
+      id: created.id,
+      parent_id: created.parent_id ?? undefined,
+      varCode,
+      varName: created.varName ?? varCode,
+      varType: created.varType ?? 'IN',
+      varPath: created.varPath ?? '',
+      varDataType: created.varDataType ?? 'STRING',
+      varValue: created.varValue ?? '',
+      varNr:
+        typeof created.varNr === 'number'
+          ? created.varNr
+          : Number(created.varNr) || 0,
+      varList: created.varList ?? undefined,
+      format: created.format ?? undefined,
+      example: created.example ?? undefined,
+      isSystem: created.isSystem ?? false,
+      isDeleted: false,
+      name: created.varName ?? '',
+    };
+    if (idx >= 0) {
+      this.businessLine.mpVars = [
+        ...this.businessLine.mpVars.slice(0, idx),
+        { ...this.businessLine.mpVars[idx], ...row, isDeleted: false },
+        ...this.businessLine.mpVars.slice(idx + 1),
+      ];
+    } else {
+      this.businessLine.mpVars = [...this.businessLine.mpVars, row];
+    }
+  }
+
   onTreeTableDelete(node: TreeTableSourceRow): void {
     const markSchemaBranchDeleted = (parentId: number): void => {
       for (const x of this.businessLine.mpVars) {
         if (!this.isSchemaTreeMpVar(x) || x.parent_id !== parentId) continue;
         x.isDeleted = true;
-        if (x.unsavedSchemaRow !== 'new') {
-          x.unsavedSchemaRow = 'modified';
-        }
         if (x.id != null) markSchemaBranchDeleted(x.id);
       }
     };
     const v = this.businessLine.mpVars.find((x) => x.id === node.id);
     if (v && this.isSchemaTreeMpVar(v)) {
       v.isDeleted = true;
-      if (v.unsavedSchemaRow !== 'new') {
-        v.unsavedSchemaRow = 'modified';
-      }
     }
     markSchemaBranchDeleted(node.id);
     this.syncTreeTableFromMpVars();
@@ -700,35 +725,27 @@ export class BusinessLineEditComponent implements OnInit {
       return;
     }
 
-    this.syncSchemaAttributesBeforeSave()
-      .pipe(
-        switchMap(() =>
-          this.isNewRecord
-            ? this.svc.create(this.businessLine)
-            : this.svc.update(this.businessLine.id, this.businessLine),
-        ),
-      )
-      .subscribe({
-        next: (saved) => {
-          this.businessLine = saved;
-          this.normalizeMpCoefficients();
-          this.isNewRecord = false;
-          this.clearSchemaTreeUnsavedFlags();
-          this.loadCalculatorTemplatesForLob();
-          this.updateChanges();
-          this.snack.open('Сохранено', 'OK', { duration: 2000 });
-        },
-        error: (err: unknown) => {
-          console.error(err);
-          const msg =
-            err && typeof err === 'object' && 'error' in err
-              ? (err as { error?: { message?: string } }).error?.message
-              : undefined;
-          this.snack.open(msg ?? 'Ошибка синхронизации схемы или сохранения документа', 'OK', {
-            duration: 4500,
-          });
-        },
-      });
+    this.svc.saveBusinessLine(this.businessLine).subscribe({
+      next: (saved) => {
+        this.businessLine = saved;
+        this.normalizeMpCoefficients();
+        this.isNewRecord = false;
+        this.clearSchemaTreeUnsavedFlags();
+        this.loadCalculatorTemplatesForLob();
+        this.updateChanges();
+        this.snack.open('Сохранено', 'OK', { duration: 2000 });
+      },
+      error: (err: unknown) => {
+        console.error(err);
+        const msg =
+          err && typeof err === 'object' && 'error' in err
+            ? (err as { error?: { message?: string } }).error?.message
+            : undefined;
+        this.snack.open(msg ?? 'Ошибка сохранения LOB', 'OK', {
+          duration: 4500,
+        });
+      },
+    });
   }
 
   addVar(): void {
@@ -1073,7 +1090,14 @@ export class BusinessLineEditComponent implements OnInit {
   }
 
   addFile(): void {
-    this.openFileDialog({ fileCode: '', fileName: '' }, (res) => {
+    this.svc.listFileTypes().subscribe({
+      next: (fileTypes) => this.openAddFileDialog(fileTypes || []),
+      error: () => this.openAddFileDialog([]),
+    });
+  }
+
+  private openAddFileDialog(fileTypes: { code: string; name: string }[]): void {
+    this.openFileDialog({ fileCode: '', fileName: '', fileTypes }, (res) => {
       if (!res) return;
       
       // Ensure fileCode is lowercase
@@ -1093,7 +1117,14 @@ export class BusinessLineEditComponent implements OnInit {
   }
 
   editFile(f: BusinessLineFile): void {
-    this.openFileDialog({ ...f, isEdit: true }, (res) => {
+    this.svc.listFileTypes().subscribe({
+      next: (fileTypes) => this.openEditFileDialog(f, fileTypes || []),
+      error: () => this.openEditFileDialog(f, []),
+    });
+  }
+
+  private openEditFileDialog(f: BusinessLineFile, fileTypes: { code: string; name: string }[]): void {
+    this.openFileDialog({ ...f, isEdit: true, fileTypes }, (res) => {
       if (!res) return;
       
       // Ensure fileCode is lowercase (though it shouldn't change in edit mode)
@@ -1447,7 +1478,6 @@ export class BusinessLineEditComponent implements OnInit {
         <mat-option value="IN">IN</mat-option>
         <mat-option value="VAR">VAR</mat-option>
         <mat-option value="CONST">OUT</mat-option>
-        <mat-option value="MAGIC">MAGIC</mat-option>
       </mat-select>
     </mat-form-field>
     <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
@@ -1564,20 +1594,29 @@ export class JsonViewDialog {
 
 @Component({
     selector: 'app-file-edit-dialog',
-    imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+    imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule],
     template: `
   <h2 mat-dialog-title style="color: #495057; font-size: 18px; font-weight: 600;">{{ isEdit ? 'Редактировать файл' : 'Добавить файл' }}</h2>
   <div mat-dialog-content style="padding-top: 20px;">
     <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
-      <mat-label>Код типа файлв</mat-label>
-      <input matInput [(ngModel)]="model.fileCode" [readonly]="isEdit" (ngModelChange)="onFileCodeChange($event)">
+      <mat-label>Тип файла</mat-label>
+      <mat-select [(ngModel)]="selectedType" (ngModelChange)="onTypeChange($event)" [disabled]="isEdit">
+        @for (t of fileTypes; track t.code) {
+          <mat-option [value]="t.code">{{ t.code }} — {{ t.name }}</mat-option>
+        }
+        <mat-option value="manual">Ввести вручную</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
+      <mat-label>Код типа файла</mat-label>
+      <input matInput [(ngModel)]="model.fileCode" [readonly]="codeReadonly" maxlength="30" (ngModelChange)="onFileCodeChange($event)">
       @if (hasUpperCase) {
         <mat-hint style="color: #f44336;">fileCode должен содержать только строчные буквы</mat-hint>
       }
     </mat-form-field>
     <mat-form-field appearance="outline" style="width: 100%; margin-bottom: 16px;">
       <mat-label>Название типа файла</mat-label>
-      <input matInput [(ngModel)]="model.fileName">
+      <input matInput [(ngModel)]="model.fileName" maxlength="100">
     </mat-form-field>
   </div>
   <div mat-dialog-actions align="end">
@@ -1590,15 +1629,52 @@ export class FileEditDialog {
   model: any;
   isEdit: boolean = false;
   hasUpperCase: boolean = false;
+  fileTypes: { code: string; name: string }[] = [];
+  selectedType = '';
 
   constructor(@Inject(MAT_DIALOG_DATA) data: any) { 
     this.isEdit = data.isEdit || false;
+    this.fileTypes = data.fileTypes || [];
     this.model = { ...data };
     delete this.model.isEdit;
-    // Convert existing fileCode to lowercase if present
+    delete this.model.fileTypes;
     if (this.model.fileCode) {
       this.model.fileCode = this.model.fileCode.toLowerCase();
     }
+    const known = this.fileTypes.find(t => t.code === this.model.fileCode);
+    if (known) {
+      this.selectedType = known.code;
+    } else if (!this.isEdit && !this.model.fileCode && this.fileTypes.length > 0) {
+      this.selectedType = this.fileTypes[0].code;
+      this.applyType(this.selectedType);
+    } else {
+      this.selectedType = 'manual';
+    }
+  }
+
+  get codeReadonly(): boolean {
+    return this.isEdit || this.selectedType !== 'manual';
+  }
+
+  onTypeChange(code: string): void {
+    this.selectedType = code || 'manual';
+    if (this.selectedType === 'manual') {
+      this.model.fileCode = '';
+      this.model.fileName = '';
+      this.hasUpperCase = false;
+      return;
+    }
+    this.applyType(this.selectedType);
+  }
+
+  private applyType(code: string): void {
+    const type = this.fileTypes.find(t => t.code === code);
+    if (!type) {
+      return;
+    }
+    this.model.fileCode = type.code;
+    this.model.fileName = type.name;
+    this.hasUpperCase = false;
   }
 
   onFileCodeChange(value: string): void {
@@ -1618,8 +1694,8 @@ export class FileEditDialog {
       return false;
     }
     // Check if fileCode contains only lowercase letters, numbers, and underscores
-    const lowerCasePattern = /^[a-z0-9_]+$/;
-    return lowerCasePattern.test(this.model.fileCode);
+    const lowerCasePattern = /^[a-z0-9_]{1,30}$/;
+    return lowerCasePattern.test(this.model.fileCode) && this.model.fileName.length <= 100;
   }
 }
 

@@ -3,9 +3,12 @@ package ru.pt.product.llm.prompt;
 import org.springframework.stereotype.Component;
 import ru.pt.api.dto.product.LobVar;
 import ru.pt.api.dto.product.PvVar;
+import ru.pt.api.dto.refdict.RefDataItemDto;
+import ru.pt.api.dto.refdict.RefDictDto;
 import ru.pt.db.service.RefDataService;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -96,6 +99,30 @@ public class VarsContextFormatter {
                 .filter(c -> c != null && !c.isBlank())
                 .sorted()
                 .collect(Collectors.joining(", "));
+    }
+
+    /** code | name lines for REFDICT assist. */
+    public String formatRefdictsWithNames(List<RefDictDto> dicts) {
+        if (dicts == null || dicts.isEmpty()) {
+            return "(нет)";
+        }
+        return dicts.stream()
+                .filter(d -> d != null && d.getCode() != null && !d.getCode().isBlank())
+                .sorted(Comparator.comparing(RefDictDto::getCode, String.CASE_INSENSITIVE_ORDER))
+                .map(d -> d.getCode() + " | " + nullToEmpty(d.getName()))
+                .collect(Collectors.joining("\n"));
+    }
+
+    /** code | name lines for dictionary items. */
+    public String formatRefdictItems(List<RefDataItemDto> items) {
+        if (items == null || items.isEmpty()) {
+            return "(пусто)";
+        }
+        return items.stream()
+                .filter(i -> i != null && i.getCode() != null && !i.getCode().isBlank())
+                .sorted(Comparator.comparing(RefDataItemDto::getCode, String.CASE_INSENSITIVE_ORDER))
+                .map(i -> i.getCode() + " | " + nullToEmpty(i.getName()))
+                .collect(Collectors.joining("\n"));
     }
 
     private boolean isSchemaIncluded(LobVar var) {

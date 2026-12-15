@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { Calculator } from '../calculator.service';
 import { AuthService } from '../auth.service';
 
-export type LlmTaskType = 'RULE' | 'COVER' | 'PACKAGE' | 'CALCULATOR' | 'SCHEMA';
+export type LlmTaskType = 'RULE' | 'COVER' | 'PACKAGE' | 'CALCULATOR' | 'SCHEMA' | 'REFDICT';
 
 export interface LlmAssistRequest {
   taskType: LlmTaskType;
@@ -55,6 +55,8 @@ export interface LlmSchemaAttributeDraft {
   varType: string;
   varDataType?: string;
   varList?: string | null;
+  format?: string | null;
+  example?: string | null;
   varValue?: string;
   isSystem?: boolean;
   parent_id?: number | null;
@@ -75,6 +77,10 @@ export interface LlmSchemaRefDictDraft {
 export interface LlmSchemaDraft {
   attributes: LlmSchemaAttributeDraft[];
   refdicts?: LlmSchemaRefDictDraft[];
+}
+
+export interface LlmRefDictsDraft {
+  refdicts: LlmSchemaRefDictDraft[];
 }
 
 export interface LlmAssistResponse {
@@ -173,6 +179,19 @@ export class LlmService {
       userMessage,
       contractCode,
       ...(parentVarCode?.trim() ? { parentVarCode: parentVarCode.trim() } : {}),
+    };
+    return this.http.post<LlmAssistResponse>(url, body, { headers: this.llmHeaders });
+  }
+
+  assistRefdict(
+    userMessage: string,
+    selectedDictCode?: string | null
+  ): Observable<LlmAssistResponse> {
+    const url = `${this.auth.baseApiUrl}/admin/refdicts/llm/assist`;
+    const body = {
+      taskType: 'REFDICT' as const,
+      userMessage,
+      ...(selectedDictCode?.trim() ? { selectedDictCode: selectedDictCode.trim() } : {}),
     };
     return this.http.post<LlmAssistResponse>(url, body, { headers: this.llmHeaders });
   }

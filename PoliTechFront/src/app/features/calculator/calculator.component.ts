@@ -984,6 +984,8 @@ export class CalculatorComponent implements OnInit {
   }
 
   editCoefficient(coefficient: CalculatorCoefficient, index: number): void {
+    const oldCode = coefficient.varCode;
+    const oldName = coefficient.varName;
     const dialogRef = this.dialog.open(CoefficientDialogComponent, {
       width: '600px',
       data: {
@@ -994,12 +996,89 @@ export class CalculatorComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.calculator.coefficients[index] = result;
-        this.updateCoefficientsTable();
-        this.updateChanges();
+      if (!result) {
+        return;
       }
+
+      const newCode = (result.varCode ?? '').trim();
+      const newName = (result.varName ?? '').trim();
+      if (!newCode || !newName) {
+        return;
+      }
+
+      result.varCode = newCode;
+      result.varName = newName;
+
+      if (newCode !== oldCode) {
+        const codeTaken =
+          this.calculator.vars.some(v => v.varCode === newCode) ||
+          this.calculator.coefficients.some((c, i) => i !== index && c.varCode === newCode);
+        if (codeTaken) {
+          this.snackBar.open('Код переменной должен быть уникальным', 'Закрыть', { duration: 3000 });
+          return;
+        }
+      }
+
+      this.calculator.coefficients[index] = result;
+
+      const varItem = this.calculator.vars.find(v => v.varCode === oldCode);
+      if (varItem) {
+        if (newCode !== oldCode) {
+          varItem.varCode = newCode;
+        }
+        if (newName !== oldName) {
+          varItem.varName = newName;
+        }
+        this.updateVarsTable();
+      }
+
+      if (newCode !== oldCode) {
+        this.renameVarCodeInFormulas(oldCode, newCode);
+        if (this.selectedCoefficientCode === oldCode) {
+          this.selectedCoefficientCode = newCode;
+        }
+        if (this.selectedColumnCoefficientCode === oldCode) {
+          this.selectedColumnCoefficientCode = newCode;
+        }
+      }
+
+      this.updateCoefficientsTable();
+      this.updateChanges();
     });
+  }
+
+  /** Replace coefficient/var code in formula headers and all formula line fields that equal oldCode. */
+  private renameVarCodeInFormulas(oldCode: string, newCode: string): void {
+    for (const formula of this.calculator.formulas ?? []) {
+      if (formula.varCode === oldCode) {
+        formula.varCode = newCode;
+      }
+      for (const line of formula.lines ?? []) {
+        this.renameCodeInFormulaField(line, 'conditionLeft', oldCode, newCode);
+        this.renameCodeInFormulaField(line, 'conditionRight', oldCode, newCode);
+        this.renameCodeInFormulaField(line, 'expressionResult', oldCode, newCode);
+        this.renameCodeInFormulaField(line, 'expressionLeft', oldCode, newCode);
+        this.renameCodeInFormulaField(line, 'expressionRight', oldCode, newCode);
+      }
+    }
+    this.updateFormulasTable();
+    this.updateLinesTable();
+  }
+
+  private renameCodeInFormulaField(
+    line: FormulaLine,
+    field: 'conditionLeft' | 'conditionRight' | 'expressionResult' | 'expressionLeft' | 'expressionRight',
+    oldCode: string,
+    newCode: string
+  ): void {
+    const val = line[field] as unknown;
+    if (typeof val === 'string' && val === oldCode) {
+      line[field] = newCode;
+      return;
+    }
+    if (val && typeof val === 'object' && (val as { varCode?: string }).varCode === oldCode) {
+      (val as { varCode: string }).varCode = newCode;
+    }
   }
 
   deleteCoefficient(coefficient: CalculatorCoefficient, index: number): void {

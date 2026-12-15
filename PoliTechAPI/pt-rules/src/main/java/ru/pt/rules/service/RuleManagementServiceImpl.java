@@ -64,6 +64,9 @@ public class RuleManagementServiceImpl implements RuleManagementService {
         List<RuleEntity> entities = ruleRepository.findByTidAndRecordStatusOrderByPriorityAsc(tid, "ACTIVE");
         List<RuleDto> result = new ArrayList<>();
         for (RuleEntity entity : entities) {
+            if (RuleType.POLICY_OPTION.name().equals(entity.getRuleType())) {
+                continue;
+            }
             if (matchesProductContext(entity, tenantCode, productCode, lobCode)) {
                 result.add(RuleMapper.toDto(entity));
             }
@@ -80,6 +83,13 @@ public class RuleManagementServiceImpl implements RuleManagementService {
         String scopeCode = entity.getScopeCode();
         if (RuleScopeType.PRODUCT.name().equals(scopeType)) {
             return productCode != null && productCode.equals(scopeCode);
+        }
+        if (RuleScopeType.PACKAGE.name().equals(scopeType)) {
+            // scopeCode = productCode/packageCode
+            return productCode != null
+                    && !productCode.isBlank()
+                    && scopeCode != null
+                    && scopeCode.startsWith(productCode + "/");
         }
         if (RuleScopeType.LOB.name().equals(scopeType)) {
             return lobCode != null && !lobCode.isBlank() && lobCode.equals(scopeCode);
@@ -121,7 +131,9 @@ public class RuleManagementServiceImpl implements RuleManagementService {
         validateDto(dto);
         RuleEntity entity = ruleRepository.findByTidAndId(tid, id)
                 .orElseThrow(() -> new NotFoundException("Rule not found: " + id));
-        if (ruleRepository.existsByTidAndCodeAndRecordStatusAndIdNot(tid, dto.getCode(), "ACTIVE", id)) {
+        dto.setRecordStatus(normalizeRecordStatus(dto.getRecordStatus(), entity.getRecordStatus()));
+        if ("ACTIVE".equals(dto.getRecordStatus())
+                && ruleRepository.existsByTidAndCodeAndRecordStatusAndIdNot(tid, dto.getCode(), "ACTIVE", id)) {
             throw new BadRequestException("Active rule with code already exists: " + dto.getCode());
         }
         RuleMapper.applyDto(entity, dto);
@@ -136,7 +148,7 @@ public class RuleManagementServiceImpl implements RuleManagementService {
     public void delete(Long tid, Long id) {
         RuleEntity entity = ruleRepository.findByTidAndId(tid, id)
                 .orElseThrow(() -> new NotFoundException("Rule not found: " + id));
-        entity.setRecordStatus("INACTIVE");
+        entity.setRecordStatus("SUSPENDED");
         ruleRepository.save(entity);
         ruleCache.reloadTenant(tid);
     }
@@ -144,6 +156,17 @@ public class RuleManagementServiceImpl implements RuleManagementService {
     @Override
     public void reloadCache() {
         ruleCache.reloadAll();
+    }
+
+    private static String normalizeRecordStatus(String requested, String current) {
+        if (requested == null || requested.isBlank()) {
+            return current != null ? current : "ACTIVE";
+        }
+        String status = requested.trim().toUpperCase();
+        if (!"ACTIVE".equals(status) && !"SUSPENDED".equals(status)) {
+            throw new BadRequestException("recordStatus must be ACTIVE or SUSPENDED");
+        }
+        return status;
     }
 
     private void validateDto(RuleDto dto) {

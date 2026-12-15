@@ -87,6 +87,9 @@ public class PolicyDTO {
     @JsonProperty("policyHolder")
     private PolicyHolder policyHolder;
 
+    @JsonProperty("subjects")
+    private List<Subject> subjects;
+
     public PolicyDTO() {
         this.additionalAttributes = new HashMap<>();
     }
@@ -210,10 +213,7 @@ public class PolicyDTO {
 
     @JsonAnyGetter
     public Map<String, Object> getAdditionalAttributesForJson() {
-        if (additionalAttributes == null) {
-            additionalAttributes = new HashMap<>();
-        }
-        return additionalAttributes;
+        return AdditionalAttributesJson.forJson(additionalAttributes);
     }
 
     public BigDecimal getPremium() {
@@ -302,6 +302,14 @@ public class PolicyDTO {
 
     public void setPolicyHolder(PolicyHolder policyHolder) {
         this.policyHolder = policyHolder;
+    }
+
+    public List<Subject> getSubjects() {
+        return subjects;
+    }
+
+    public void setSubjects(List<Subject> subjects) {
+        this.subjects = subjects;
     }
 
     public List<Installment> getInstallments() {

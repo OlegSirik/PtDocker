@@ -17,7 +17,6 @@ import java.math.BigDecimal;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -379,39 +378,4 @@ public final class InsuranceContractPolicy implements StdPolicy {
         }
     }
 
-    @Override
-    public void copyPhtoInsObject() {
-        // print contract to logger
-        logger.info("Contract: {}", contract);
-        List<ru.pt.api.dto.policyv3.InsuredObject> objects = contract.getInsuredObjects();
-        if (objects == null || objects.isEmpty()) {
-            objects = new ArrayList<>();
-            contract.setInsuredObjects(objects);
-        }
-        ru.pt.api.dto.policyv3.InsuredObject insuredObject = objects.get(0);
-        if (insuredObject == null) {
-            insuredObject = new ru.pt.api.dto.policyv3.InsuredObject();
-            objects.set(0, insuredObject);
-        }
-        if (contract.getPolicyHolder() != null) {
-            Map<String, Object> phAttrs = contract.getPolicyHolder().getAdditionalAttributes();
-            Map<String, Object> additionalAttributes = new HashMap<>();
-            logger.info("PolicyHolder additional attributes: {}", phAttrs);
-            if (phAttrs != null) {
-                for (Map.Entry<String, Object> entry : phAttrs.entrySet()) {
-                    logger.info("Additional attribute: {} = {}", entry.getKey(), entry.getValue());
-                }
-                additionalAttributes.putAll(phAttrs);
-            }
-            logger.info("InsuredObject additional attributes (copy): {}", additionalAttributes);
-            if (!additionalAttributes.isEmpty()) {
-                insuredObject.setAdditionalAttributes(additionalAttributes);
-            }
-            logger.info("insuredObject additional attributes: {}", insuredObject);
-        }
-
-        insuredObjectsView = null;
-        //rebuildVariableContext();
-
-    }
 }

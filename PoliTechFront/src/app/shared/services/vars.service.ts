@@ -91,6 +91,8 @@ export interface LobVar {
   id: number;
   parent_id: number | null;
   varList: string | null;
+  format?: string | null;
+  example?: string | null;
   isSystem: boolean;
   isDeleted: boolean;
   /** ENABLED / DISABLED — mt_attribute_def.default_state */
@@ -114,6 +116,8 @@ export interface ContractSchemaNode {
   varValue?: string;
   varNr?: string | number;
   varList?: string | null;
+  format?: string | null;
+  example?: string | null;
   isSystem?: boolean;
   defaultState?: string;
   children?: ContractSchemaNode[];
@@ -222,5 +226,11 @@ export class VarsService {
   importContractSchema(payload: ContractSchemaExport): Observable<ContractSchemaExport> {
     const url = `${this.authService.baseApiUrl}/admin/schema/import`;
     return this.http.post<ContractSchemaExport>(url, payload);
+  }
+
+  /** Протолкнуть схему во все активные LOB тенанта. */
+  push2Lobs(): Observable<{ updated: number }> {
+    const url = `${this.authService.baseApiUrl}/admin/schema/push2Lobs`;
+    return this.http.post<{ updated: number }>(url, {});
   }
 }

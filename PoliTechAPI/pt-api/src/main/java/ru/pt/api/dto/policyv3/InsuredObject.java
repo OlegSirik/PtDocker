@@ -21,14 +21,23 @@ public class InsuredObject {
     @JsonProperty("packageCode")
     private String  packageCode;  // Тип число ???????
 
-    @JsonProperty("covers")
-    private List<Cover> covers;
+    @JsonProperty("coverages")
+    private List<Cover> coverages;
 
     @JsonProperty("objectId")
     private String objectId;
 
     @JsonProperty("sumInsured")
     private BigDecimal sumInsured;
+
+    @JsonProperty("premium")
+    private BigDecimal premium;
+
+    @JsonProperty("deductibleId")
+    private Long deductibleId;
+
+    @JsonProperty("deductibleText")
+    private String deductibleText;
 
     // Additional attributes
     private Map<String, Object> additionalAttributes;
@@ -37,11 +46,11 @@ public class InsuredObject {
     // Constructors
     public InsuredObject() {}
 
-    public InsuredObject(BigDecimal sumInsured, String packageCode, List<Cover> covers, String objectId) {
+    public InsuredObject(BigDecimal sumInsured, String packageCode, List<Cover> coverages, String objectId) {
         
         this.sumInsured = sumInsured;
         this.packageCode = packageCode;
-        this.covers = covers;
+        this.coverages = coverages;
         this.objectId = objectId;
     }
 
@@ -54,6 +63,30 @@ public class InsuredObject {
         this.sumInsured = sumInsured;
     }
 
+    public BigDecimal getPremium() {
+        return premium;
+    }
+
+    public void setPremium(BigDecimal premium) {
+        this.premium = premium;
+    }
+
+    public Long getDeductibleId() {
+        return deductibleId;
+    }
+
+    public void setDeductibleId(Long deductibleId) {
+        this.deductibleId = deductibleId;
+    }
+
+    public String getDeductibleText() {
+        return deductibleText;
+    }
+
+    public void setDeductibleText(String deductibleText) {
+        this.deductibleText = deductibleText;
+    }
+
     public String getPackageCode() {
         return packageCode;
     }
@@ -62,15 +95,15 @@ public class InsuredObject {
         this.packageCode = packageCode;
     }
 
-    public List<Cover> getCovers() {
-        if (covers == null) {
-            covers = new ArrayList<Cover>();
+    public List<Cover> getCoverages() {
+        if (coverages == null) {
+            coverages = new ArrayList<Cover>();
         }
-        return covers;
+        return coverages;
     }
 
-    public void setCovers(List<Cover> covers) {
-        this.covers = covers;
+    public void setCoverages(List<Cover> coverages) {
+        this.coverages = coverages;
     }
 
     public String getObjectId() {
@@ -102,7 +135,7 @@ public class InsuredObject {
     // Serialize additional attributes back to JSON as top-level properties
     @JsonAnyGetter
     public Map<String, Object> getAdditionalAttributesForJson() {
-        return additionalAttributes != null && !additionalAttributes.isEmpty() ? additionalAttributes : null;
+        return AdditionalAttributesJson.forJson(additionalAttributes);
     }
 
     public String getIoType() {

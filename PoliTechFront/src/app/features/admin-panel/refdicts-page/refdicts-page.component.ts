@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import {
   RefDataItem,
   RefDict,
@@ -21,6 +22,14 @@ import {
 import {
   RefDictEntryDialogComponent,
 } from './refdict-entry-dialog.component';
+import {
+  LlmAssistResponse,
+  LlmRefDictsDraft,
+  LlmSchemaRefDictDraft,
+  LlmService,
+} from '../../../shared/services/api/llm.service';
+import { TenantLlmConfigService } from '../../../shared/services/api/tenant-llm-config.service';
+import { resolveLlmErrorMessage } from '../../../shared/utils/llm-error.util';
 
 type PageMode = 'edit' | 'select';
 
@@ -49,6 +58,8 @@ export class RefDictsPageComponent implements OnInit {
   private router = inject(Router);
   private snack = inject(MatSnackBar);
   private dialog = inject(MatDialog);
+  private llmService = inject(LlmService);
+  private tenantLlmConfigService = inject(TenantLlmConfigService);
 
   mode: PageMode = 'edit';
   dicts: RefDict[] = [];
@@ -65,6 +76,14 @@ export class RefDictsPageComponent implements OnInit {
   selectedValues = '';
   private selectedSet = new Set<string>();
 
+  showLlmAgentCard = false;
+  llmReady = true;
+  llmText = '';
+  askingLlm = false;
+  applyingLlm = false;
+  llmRefdicts: LlmSchemaRefDictDraft[] = [];
+  llmWarnings: string[] = [];
+
   ngOnInit(): void {
     const pathMode = this.route.snapshot.routeConfig?.path;
     this.mode = pathMode === 'select' ? 'select' : 'edit';
@@ -74,7 +93,19 @@ export class RefDictsPageComponent implements OnInit {
       return;
     }
 
+    this.loadLlmStatus();
     this.loadDicts();
+  }
+
+  private loadLlmStatus(): void {
+    this.tenantLlmConfigService.getConfig().subscribe({
+      next: (view) => {
+        this.llmReady = view.configured && view.enabled;
+      },
+      error: () => {
+        this.llmReady = false;
+      },
+    });
   }
 
   private initSelectMode(): void {
@@ -152,6 +183,150 @@ export class RefDictsPageComponent implements OnInit {
     this.selectedValues = [...this.selectedSet].join(',');
     if (this.selectedDictCode) {
       this.navigator.setSessionSelected(this.selectedDictCode, this.selectedValues);
+    }
+  }
+
+  askLlm(): void {
+    const text = (this.llmText || '').trim();
+    if (!text || this.askingLlm) {
+      return;
+    }
+    this.askingLlm = true;
+    this.llmRefdicts = [];
+    this.llmWarnings = [];
+    this.llmService.assistRefdict(text, this.selectedDictCode).subscribe({
+      next: (response) => this.onLlmAssistResponse(response),
+      error: (err) => {
+        this.askingLlm = false;
+        this.snack.open(resolveLlmErrorMessage(err), 'OK', { duration: 5000 });
+      },
+    });
+  }
+
+  clearLlmDraft(): void {
+    this.llmRefdicts = [];
+    this.llmWarnings = [];
+  }
+
+  applyLlmDraft(): void {
+    if (!this.llmRefdicts.length || this.applyingLlm) {
+      return;
+    }
+    this.applyingLlm = true;
+    from(this.llmRefdicts)
+      .pipe(
+        concatMap((dict) => this.applyOneRefdict(dict)),
+        toArray(),
+      )
+      .subscribe({
+        next: (results) => {
+          this.applyingLlm = false;
+          const failed = results.filter((r) => !r.ok);
+          const okDicts = results.filter((r) => r.ok).length;
+          if (failed.length === 0) {
+            this.snack.open(`Справочники применены: ${okDicts}`, 'OK', { duration: 3500 });
+            this.clearLlmDraft();
+            this.llmText = '';
+          } else {
+            const codes = failed.map((f) => f.code).join(', ');
+            this.snack.open(
+              `Частично: ${okDicts}; ошибки: ${codes}`,
+              'OK',
+              { duration: 6000 },
+            );
+          }
+          const keepSelected = this.selectedDictCode;
+          this.loadDicts();
+          if (keepSelected) {
+            this.selectedDictCode = keepSelected;
+            this.loadItems();
+          }
+        },
+        error: () => {
+          this.applyingLlm = false;
+          this.snack.open('Ошибка применения черновика', 'OK', { duration: 4000 });
+          this.loadDicts();
+        },
+      });
+  }
+
+  private applyOneRefdict(dict: LlmSchemaRefDictDraft) {
+    const code = (dict.code || '').trim();
+    const name = (dict.name || '').trim() || code;
+    const items = dict.items ?? [];
+    return this.refDictsService.createDict({ code, name }).pipe(
+      map(() => true),
+      catchError((err) => {
+        const msg = String(err?.error?.message ?? err?.message ?? '');
+        if (/already exists/i.test(msg) || err?.status === 400) {
+          return of(true);
+        }
+        return of(false);
+      }),
+      concatMap((dictOk) => {
+        if (!dictOk) {
+          return of({
+            ok: false as const,
+            code,
+            message: 'Не удалось создать справочник',
+          });
+        }
+        if (!items.length) {
+          return of({ ok: true as const, code });
+        }
+        return from(items).pipe(
+          concatMap((item) =>
+            this.refDictsService
+              .createItem(code, {
+                code: (item.code || '').trim(),
+                name: (item.name || '').trim() || (item.code || '').trim(),
+              })
+              .pipe(
+                map(() => true),
+                catchError((err) => {
+                  const msg = String(err?.error?.message ?? err?.message ?? '');
+                  if (/already exists/i.test(msg) || err?.status === 400) {
+                    return of(true);
+                  }
+                  return of(false);
+                }),
+              ),
+          ),
+          toArray(),
+          map((itemResults) => {
+            const failedItems = itemResults.filter((ok) => !ok).length;
+            if (failedItems > 0) {
+              return {
+                ok: false as const,
+                code,
+                message: `Ошибки значений: ${failedItems}`,
+              };
+            }
+            return { ok: true as const, code };
+          }),
+        );
+      }),
+    );
+  }
+
+  private onLlmAssistResponse(response: LlmAssistResponse): void {
+    this.askingLlm = false;
+    if (!response.success) {
+      const msg =
+        response.errors?.filter(Boolean).join('; ') || 'LLM не вернул черновик справочников';
+      this.snack.open(msg, 'OK', { duration: 5000 });
+      return;
+    }
+    const draft = response.result as LlmRefDictsDraft | undefined;
+    const refdicts = draft?.refdicts ?? [];
+    if (!refdicts.length) {
+      this.snack.open('Пустой черновик', 'OK', { duration: 3500 });
+      return;
+    }
+    this.llmRefdicts = refdicts;
+    this.llmWarnings = response.warnings ?? [];
+    if (this.llmWarnings.length) {
+      this.snack.open(this.llmWarnings.join('; '), 'OK', { duration: 5000 });
     }
   }
 

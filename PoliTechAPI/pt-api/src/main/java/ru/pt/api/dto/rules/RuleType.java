@@ -11,7 +11,9 @@ public enum RuleType {
     CROSS_SELL,
     FRAUD_CHECK,
     ISSUANCE,
-    RENEWAL;
+    RENEWAL,
+    /** Доступность доп. продукта. Не валидация договора: false скрывает опцию. */
+    POLICY_OPTION;
 
     public boolean isValidation() {
         return switch (this) {

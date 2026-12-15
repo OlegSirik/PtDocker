@@ -9,14 +9,20 @@ import ru.pt.api.dto.addon.PolicyAddOnDto;
 import ru.pt.api.dto.exception.BadRequestException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.product.ProductVersionModel;
+import ru.pt.api.dto.rules.RuleType;
 import ru.pt.api.service.addon.PolicyAddOnService;
 import ru.pt.auth.security.SecurityContextHelper;
+import ru.pt.domain.model.VariableContext;
 import ru.pt.product.entity.AddonPolicyEntity;
+import ru.pt.product.entity.AddonPricelistEntity;
 import ru.pt.product.repository.AddonPolicyRepository;
 import ru.pt.product.repository.AddonPricelistRepository;
 import ru.pt.product.repository.AddonProductRepository;
 import ru.pt.db.repository.PolicyIndexRepository;
-import ru.pt.domain.model.VariableContext;
+import ru.pt.rules.entity.RuleEntity;
+import ru.pt.rules.service.CelRuleEngine;
+import ru.pt.rules.service.CelVariableMapper;
+import ru.pt.rules.service.RuleCache;
 
 import java.util.List;
 import java.util.Map;
@@ -35,6 +41,9 @@ public class PolicyAddOnServiceImpl implements PolicyAddOnService {
     private final AddonPolicyRepository addonPolicyRepository;
     private final PolicyIndexRepository policyIndexRepository;
     private final SecurityContextHelper securityContextHelper;
+    private final RuleCache ruleCache;
+    private final CelRuleEngine celRuleEngine;
+    private final CelVariableMapper celVariableMapper;
 
     @Override
     public List<PolicyAddOnDto> checkRequestedAddOns(ProductVersionModel product, VariableContext ctx, List<PolicyAddOnDto> requestedList) {
@@ -60,6 +69,11 @@ public class PolicyAddOnServiceImpl implements PolicyAddOnService {
                 }
                 if (found == null) {
                     String name = requested.getName() != null ? requested.getName() : (requested.getCode() != null ? requested.getCode() : String.valueOf(requested.getPricelistId()));
+                    AddonPricelistEntity linked = findLinked(product, requested);
+                    if (linked != null && !isOptionAllowed(product, ctx, linked.getCode())) {
+                        log.trace("checkRequestedAddOns option blocked by rule: code={}, name={}", linked.getCode(), name);
+                        throw new BadRequestException("Опция " + name + " недоступна");
+                    }
                     log.trace("checkRequestedAddOns option not found: pricelistId={}, code={}, name={}", requested.getPricelistId(), requested.getCode(), name);
                     throw new BadRequestException("Option " + name + " not found");
                 }
@@ -78,27 +92,78 @@ public class PolicyAddOnServiceImpl implements PolicyAddOnService {
             log.trace("recommendAddOn product is null or has no id, returning empty list");
             return List.of();
         }
-        Long tid = getCurrentTenantId();
-
-        var addonProducts = addonProductRepository.findByTidAndProductId(tid, product.getId());
-        log.trace("recommendAddOn tid={}, addonProductsCount={}", tid, addonProducts.size());
-        if (addonProducts.isEmpty()) {
-            return List.of();
-        }
-        Set<Long> addonIds = addonProducts.stream().map(ap -> ap.getAddonId()).collect(Collectors.toSet());
-        var availablePricelists = pricelistRepository.findAvailableByTid(tid).stream()
-                .filter(p -> addonIds.contains(p.getId()))
-                .collect(Collectors.toList());
+        List<AddonPricelistEntity> availablePricelists = linkedAvailable(product);
         log.trace("recommendAddOn availablePricelistsCount={}", availablePricelists.size());
 
         return availablePricelists.stream()
+                .filter(p -> isOptionAllowed(product, ctx, p.getCode()))
                 .map(p -> PolicyAddOnDto.builder()
+                        .pricelistId(p.getId())
                         .code(p.getCode())
                         .name(p.getName())
                         .price(p.getPrice())
                         .isSelected(false)
                         .build())
                 .collect(Collectors.toList());
+    }
+
+    private List<AddonPricelistEntity> linkedAvailable(ProductVersionModel product) {
+        if (product == null || product.getId() == null) {
+            return List.of();
+        }
+        Long tid = getCurrentTenantId();
+        var addonProducts = addonProductRepository.findByTidAndProductId(tid, product.getId());
+        if (addonProducts.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> addonIds = addonProducts.stream().map(ap -> ap.getAddonId()).collect(Collectors.toSet());
+        return pricelistRepository.findAvailableByTid(tid).stream()
+                .filter(p -> addonIds.contains(p.getId()))
+                .collect(Collectors.toList());
+    }
+
+    private AddonPricelistEntity findLinked(ProductVersionModel product, PolicyAddOnDto requested) {
+        for (AddonPricelistEntity pricelist : linkedAvailable(product)) {
+            if (requested.getPricelistId() != null && requested.getPricelistId().equals(pricelist.getId())) {
+                return pricelist;
+            }
+            if (requested.getCode() != null && requested.getCode().equals(pricelist.getCode())) {
+                return pricelist;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Нет активного правила {@code POLICY_OPTION} с кодом {@code addonCode-productCode} — опция доступна.
+     * Выражение false или ошибка CEL — опция недоступна.
+     */
+    private boolean isOptionAllowed(ProductVersionModel product, VariableContext ctx, String addonCode) {
+        if (product == null || product.getCode() == null || product.getCode().isBlank()
+                || addonCode == null || addonCode.isBlank()) {
+            return true;
+        }
+        String ruleCode = addonCode + "-" + product.getCode();
+        Long tid = getCurrentTenantId();
+        RuleEntity rule = null;
+        for (RuleEntity candidate : ruleCache.findActive(
+                tid, RuleType.POLICY_OPTION.name(), "PRODUCT", product.getCode())) {
+            if (ruleCode.equals(candidate.getCode())) {
+                rule = candidate;
+                break;
+            }
+        }
+        if (rule == null) {
+            return true;
+        }
+        Map<String, Object> variables = celVariableMapper.toVariables(ctx);
+        Boolean allowed = celRuleEngine.tryEvaluate(rule.getExpression(), variables);
+        if (allowed == null) {
+            log.warn("CEL option rule {} failed", ruleCode);
+            return false;
+        }
+        log.trace("option rule {} evaluated to {}", ruleCode, allowed);
+        return allowed;
     }
 
     @Override

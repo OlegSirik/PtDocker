@@ -90,7 +90,7 @@ public interface ProductService {
     ProductVersionModel updateVersion(Long tenantId, Long id, Long versionNo, ProductVersionModel newProductVersionModel);
 
     /**
-     * Мягкое удаление продукта (целиком).
+     * Мягкое удаление продукта: {@code record_status = SUSPENDED}.
      *
      * @param tenantId идентификатор тенанта ({@code tid})
      * @param id       идентификатор продукта
@@ -189,14 +189,20 @@ public interface ProductService {
     ProductVersionModel deleteCover(Long tenantId, Long productId, Long versionNo, String packageCode, String coverCode);
 
     /**
-     * Добавить переменную в DEV-версию. Не экспонируется HTTP API — только каскад из схемы
-     * ({@link LobService#appendSchemaAttributeAsDeleted}).
+     * Добавить переменную в DEV-версию (legacy / внутренние вызовы).
      */
     ProductVersionModel addVar(Long tenantId, Long productId, Long versionNo, PvVar var);
 
     ProductVersionModel updateVar(Long tenantId, Long productId, Long versionNo, PvVar var);
 
     ProductVersionModel deleteVar(Long tenantId, Long productId, Long versionNo, String varCode);
+
+    /**
+     * После изменения LOB: для всех ACTIVE DEV-продуктов с этим {@code lobCode}
+     * пересобрать {@code vars = lob.mpVars + overlay(isDeleted, varValue, isTarifFactor)} и сохранить
+     * (optimistic lock bump).
+     */
+    void rematerializeDevProductsForLob(Long tenantId, String lobCode);
 
     ProductVersionModel addValidator(Long tenantId, Long productId, Long versionNo, ValidatorRule validator);
 

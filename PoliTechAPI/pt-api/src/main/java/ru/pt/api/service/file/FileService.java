@@ -24,6 +24,13 @@ public interface FileService {
     Long uploadFile(String tenantCode, InputStream file, String filename, String contentType, Long size);
 
     /**
+     * Загрузить файл с фиксированным {@code id} (для bootstrap: 1, 2, 3…).
+     * Если {@code id == null} — как {@link #uploadFile(String, InputStream, String, String, Long)}.
+     * Если запись с таким id уже есть — обновляет метаданные и тело.
+     */
+    Long uploadFile(String tenantCode, InputStream file, String filename, String contentType, Long size, Long id);
+
+    /**
      * Скачать файл
      *
      * @param id идентификатор файла
@@ -65,5 +72,11 @@ public interface FileService {
      * Объединить несколько PDF в один (порядок частей сохраняется).
      */
     byte[] mergePdfs(java.util.List<byte[]> pdfParts);
+
+    /**
+     * Универсальный подвал печатной формы: сквозной номер страницы по центру,
+     * номер договора справа внизу. Вызывать перед отдачей любого PDF ПФ.
+     */
+    byte[] stampPrintFooters(byte[] pdfBytes, String policyNumber);
 
 }

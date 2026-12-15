@@ -55,4 +55,24 @@ public class ProductTestController {
         productTestService.saveTestPolicy(user.getTenantId(), productId, versionNo, json);
         return ResponseEntity.noContent().build();
     }
+
+    @DeleteMapping("/quote/{productId}/{versionNo}")
+    public ResponseEntity<Void> deleteTestQuote(
+            @PathVariable String tenantCode,
+            @PathVariable("productId") Long productId,
+            @PathVariable("versionNo") Long versionNo,
+            @AuthenticationPrincipal UserDetailsImpl user) {
+        productTestService.deleteTestQuote(user.getTenantId(), productId, versionNo);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/policy/{productId}/{versionNo}")
+    public ResponseEntity<Void> deleteTestPolicy(
+            @PathVariable String tenantCode,
+            @PathVariable("productId") Long productId,
+            @PathVariable("versionNo") Long versionNo,
+            @AuthenticationPrincipal UserDetailsImpl user) {
+        productTestService.deleteTestPolicy(user.getTenantId(), productId, versionNo);
+        return ResponseEntity.noContent().build();
+    }
 }

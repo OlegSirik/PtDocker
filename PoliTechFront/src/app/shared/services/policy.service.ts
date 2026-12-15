@@ -3,8 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { 
   BoxPolicy, BoxPolicyHolder, BoxInsuredObject, BoxPerson, BoxContacts, BoxIdentifier, 
-  BoxAddress, BoxOrganization, BoxCover, BoxCoverDetails, BoxDevice,
-  Policy, PolicyHolder, InsuredObject, Person, Address, Organization, Cover, CoverDetails, Device,
+  BoxAddress, BoxOrganization, BoxCover, BoxDevice,
+  Policy, PolicyHolder, InsuredObject, Person, Address, Organization, Cover, Device,
   TravelSegment
 } from '../models/policy.models';
 import { Contacts } from '../models/contacts.model';
@@ -66,7 +66,7 @@ override  getUrl(id?: (number | string)): string {
   }
 
   /**
-   * Собрать quote JSON с нуля только из полей ввода (без id/premium/covers/processList и т.п.).
+   * Собрать quote JSON с нуля только из полей ввода (без id/premium/coverages/processList и т.п.).
    */
   buildFreshQuoteBody(policy: Policy): Record<string, unknown> {
     const start = this.toWireDateTime(policy.startDate);
@@ -391,11 +391,11 @@ override  getUrl(id?: (number | string)): string {
     // Copy coverage if exists - convert to BoxCover array
     // Handle both single Cover object and Cover[] array
 
-    if (Array.isArray(policy.insuredObjects[0].covers) && policy.insuredObjects[0].covers.length > 0) {
+    if (Array.isArray(policy.insuredObjects[0].coverages) && policy.insuredObjects[0].coverages.length > 0) {
 
-      policy.insuredObjects[0].coverage = policy.insuredObjects[0].covers;
-    } else if (policy.insuredObjects[0].covers && !Array.isArray(policy.insuredObjects[0].covers)) {
-      policy.insuredObjects[0].coverage = [policy.insuredObjects[0].covers];
+      policy.insuredObjects[0].coverage = policy.insuredObjects[0].coverages;
+    } else if (policy.insuredObjects[0].coverages && !Array.isArray(policy.insuredObjects[0].coverages)) {
+      policy.insuredObjects[0].coverage = [policy.insuredObjects[0].coverages];
     }
 
 
@@ -405,26 +405,14 @@ override  getUrl(id?: (number | string)): string {
         : [policy.insuredObjects[0].coverage];
       
       box.coverage = coverages.map(cover => new BoxCover({
-        cover: new BoxCoverDetails({
-          code: cover.cover?.code || '',
-          option: cover.cover?.option || '',
-          description: cover.cover?.description || ''
-        }),
-        risk: cover.risk || [],
+        coverageCode: cover.coverageCode || '',
+        coverageName: cover.coverageName || '',
+        risks: cover.risks || [],
         startDate: cover.startDate || '',
         endDate: cover.endDate || '',
         sumInsured: cover.sumInsured?.toString() || '',
         premium: cover.premium?.toString() || '',
-        deductibleType: cover.deductibleType || '',
-        deductible: cover.deductible?.toString() || '',
-        sumInsuredCur: cover.sumInsuredCur?.toString() || '',
-        premiumCur: cover.premiumCur?.toString() || '',
-        deductibleCur: cover.deductibleCur?.toString() || '',
-        deductiblePercent: cover.deductiblePercent?.toString() || '',
-        deductibleMin: cover.deductibleMin?.toString() || '',
-        deductibleUnit: cover.deductibleUnit || '',
-        deductibleSpecific: cover.deductibleSpecific || '',
-        deductibleNr: cover.deductibleNr?.toString() || '',
+        deductibleId: cover.deductibleId != null ? String(cover.deductibleId) : '',
         deductibleText: cover.deductibleText || ''
       }));
       
@@ -793,62 +781,44 @@ override  getUrl(id?: (number | string)): string {
     const coveragesToConvert = (box.coverage && box.coverage.length > 0) 
       ? box.coverage 
       : (box.insuredObject.coverage ? [box.insuredObject.coverage] : []);
-/*    
+/*
     if (coveragesToConvert.length > 0) {
       const convertedCoverages = coveragesToConvert.map(boxCover => {
-        const code = boxCover.cover.code;
-        const option = boxCover.cover.option;
-        const description = boxCover.cover.description;
-        const risk = boxCover.risk;
+        const coverageCode = boxCover.coverageCode || '';
+        const coverageName = boxCover.coverageName || '';
+        const risks = boxCover.risks;
         const startDate = boxCover.startDate;
         const endDate = boxCover.endDate;
         const sumInsured = boxCover.sumInsured;
         const premium = boxCover.premium;
-        const deductibleType = boxCover.deductibleType;
-        const deductible = boxCover.deductible;
-     //   const deductibleUnit = boxCover.deductibleUnit || '';
-     //   const deductibleSpecific = boxCover.deductibleSpecific ;
-    //    const deductibleText = boxCover.deductibleText || '';
-        
-        // Only create Cover if at least one field is not empty
-        if (code !== '' || option !== '' || description !== '' || risk.length > 0 || 
-            startDate !== '' || endDate !== '' || sumInsured !== '' || premium !== '' || 
-            deductibleType !== '' || deductible !== '' ) {
+        const deductibleId = boxCover.deductibleId;
+        const deductibleText = boxCover.deductibleText || '';
+
+        if (coverageCode !== '' || coverageName !== '' || risks.length > 0 ||
+            startDate !== '' || endDate !== '' || sumInsured !== '' || premium !== '' ||
+            deductibleId !== '' || deductibleText !== '') {
           return new Cover({
-            cover: new CoverDetails({
-              code: code,
-              option: option,
-              description: description
-            }),
-            risk: risk,
-            startDate: startDate,
-            endDate: endDate,
+            coverageCode,
+            coverageName,
+            risks,
+            startDate,
+            endDate,
             sumInsured: sumInsured ? parseFloat(sumInsured) : 0,
             premium: premium ? parseFloat(premium) : 0,
-            deductibleType: deductibleType,
-            deductible: deductible ? parseFloat(deductible) : 0,
-         //   sumInsuredCur: boxCover.sumInsuredCur ? parseFloat(boxCover.sumInsuredCur) : 0,
-         //   premiumCur: boxCover.premiumCur ? parseFloat(boxCover.premiumCur) : 0,
-          //  deductibleCur: boxCover.deductibleCur ? parseFloat(boxCover.deductibleCur) : 0,
-          //  deductiblePercent: boxCover.deductiblePercent ? parseFloat(boxCover.deductiblePercent) : 0,
-          //  deductibleMin: boxCover.deductibleMin ? parseFloat(boxCover.deductibleMin) : 0,
-          //  deductibleUnit: deductibleUnit,
-          //  deductibleSpecific: deductibleSpecific,
-          //  deductibleNr: boxCover.deductibleNr ? parseInt(boxCover.deductibleNr) : -1,
-          //  deductibleText: deductibleText
+            deductibleId: deductibleId ? parseInt(deductibleId, 10) : null,
+            deductibleText
           });
         }
         return null;
       }).filter((cover): cover is Cover => cover !== null);
-      
-      // Set coverage - use array if multiple, single object if one
+
       if (convertedCoverages.length > 0) {
-        policy.insuredObjects[0].coverage = convertedCoverages.length === 1 
-          ? convertedCoverages[0] 
-          : convertedCoverages as any; // Type assertion needed because InsuredObject.coverage can be Cover or Cover[]
+        policy.insuredObjects[0].coverages = convertedCoverages;
+        policy.insuredObjects[0].coverage = convertedCoverages;
       }
     }
-*/    
+*/
+
     // Copy person from insuredObject if exists, only if at least one field is not empty
     if (box.insuredObject.person) {
       const firstName = box.insuredObject.person.firstName || '';

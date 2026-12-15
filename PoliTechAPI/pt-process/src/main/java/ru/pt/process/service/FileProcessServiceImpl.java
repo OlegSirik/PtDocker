@@ -12,6 +12,8 @@ import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.policy.StdPolicy;
 import ru.pt.api.dto.product.PvFile;
 import ru.pt.api.service.file.FileService;
+import ru.pt.files.service.InsuredListPdfBuilder;
+import ru.pt.files.service.InsuredListPdfBuilder2;
 import ru.pt.api.service.process.FileProcessService;
 import ru.pt.db.repository.PolicyIndexRepository;
 import ru.pt.db.repository.PolicyRepository;
@@ -35,6 +37,8 @@ public class FileProcessServiceImpl implements FileProcessService {
     private final PolicyRepository policyRepository;
     private final ProductVersionRepository productVersionRepository;
     private final FileService fileService;
+    private final InsuredListPdfBuilder insuredListPdfBuilder;
+    private final InsuredListPdfBuilder2 insuredListPdfBuilder2;
     private final PreProcessService preProcessService;
     private final PostProcessService postProcessService;
 
@@ -46,6 +50,8 @@ public class FileProcessServiceImpl implements FileProcessService {
             PolicyRepository policyRepository,
             ProductVersionRepository productVersionRepository,
             FileService fileService,
+            InsuredListPdfBuilder insuredListPdfBuilder,
+            InsuredListPdfBuilder2 insuredListPdfBuilder2,
             PreProcessService preProcessService,
             PostProcessService postProcessService,
             ProductService productService
@@ -55,6 +61,8 @@ public class FileProcessServiceImpl implements FileProcessService {
         this.policyRepository = policyRepository;
         this.productVersionRepository = productVersionRepository;
         this.fileService = fileService;
+        this.insuredListPdfBuilder = insuredListPdfBuilder;
+        this.insuredListPdfBuilder2 = insuredListPdfBuilder2;
         this.preProcessService = preProcessService;
         this.postProcessService = postProcessService;
         this.productService = productService;
@@ -115,7 +123,7 @@ public class FileProcessServiceImpl implements FileProcessService {
         varCtx.getValues().forEach(
                 (code, value) -> logger.debug("Processing variable: code={}, value={}", code, value)
         );
-        
+
         String packageNo = varCtx.getString(StdPolicy.IO_PACKAGE_CODE);
         logger.debug("Resolved package number for policy {}: {}", policyNumber, packageNo);
 
@@ -129,11 +137,16 @@ public class FileProcessServiceImpl implements FileProcessService {
                     break;
                 }
                 for (PvFile pvFile : pvPackage.getFiles()) {
-                    if (pvFile != null
-                            && printFormType.equals(pvFile.getFileCode())
-                            && pvFile.getFileId() != null) {
-                        parts.add(pvFile);
+                    if (pvFile == null || !printFormType.equals(pvFile.getFileCode())) {
+                        continue;
                     }
+                    String renderType = pvFile.effectiveFileRenderType();
+                    boolean needsFileId = PvFile.RENDER_FORM.equals(renderType)
+                            || PvFile.RENDER_STATIC.equals(renderType);
+                    if (needsFileId && pvFile.getFileId() == null) {
+                        continue;
+                    }
+                    parts.add(pvFile);
                 }
                 break;
             }
@@ -155,21 +168,18 @@ public class FileProcessServiceImpl implements FileProcessService {
 
         List<byte[]> pdfParts = new ArrayList<>(parts.size());
         for (PvFile part : parts) {
-            logger.debug("Print part. fileCode={}, fileNr={}, fileId={}, isStatic={}",
-                    part.getFileCode(), part.effectiveFileNr(), part.getFileId(), part.isStaticFile());
-            if (part.isStaticFile()) {
-                pdfParts.add(fileService.getRawFile(part.getFileId()));
-            } else {
-                pdfParts.add(fileService.getFile(part.getFileId(), varCtx));
+            String renderType = part.effectiveFileRenderType();
+            logger.debug("Print part. fileCode={}, fileNr={}, fileId={}, fileRenderType={}",
+                    part.getFileCode(), part.effectiveFileNr(), part.getFileId(), renderType);
+            switch (renderType) {
+                case PvFile.RENDER_STATIC -> pdfParts.add(fileService.getRawFile(part.getFileId()));
+                case PvFile.RENDER_IOLIST1 -> pdfParts.add(insuredListPdfBuilder.build(policy.getPolicy()));
+                case PvFile.RENDER_IOLIST2 -> pdfParts.add(insuredListPdfBuilder2.build(policy.getPolicy()));
+                default -> pdfParts.add(fileService.getFile(part.getFileId(), varCtx));
             }
         }
 
-        if (pdfParts.size() == 1) {
-            logger.info("Print form resolved (single part). policyNumber={}, fileId={}", policyNumber, parts.getFirst().getFileId());
-            return pdfParts.getFirst();
-        }
-
         logger.info("Print form merge. policyNumber={}, parts={}", policyNumber, pdfParts.size());
-        return fileService.mergePdfs(pdfParts);
+        return fileService.stampPrintFooters(fileService.mergePdfs(pdfParts), policyNumber);
     }
 }

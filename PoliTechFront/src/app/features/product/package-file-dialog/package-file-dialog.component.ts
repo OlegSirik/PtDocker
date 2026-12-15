@@ -4,7 +4,6 @@ import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonModule } from '@angular/material/button';
 import { BusinessLineFile } from '../../../shared/services/business-line-edit.service';
 
@@ -12,8 +11,8 @@ export interface PackageFileDialogResult {
   fileCode: string;
   fileName: string;
   fileNr: number;
-  isStatic: boolean;
-  file: File;
+  fileRenderType: string;
+  file: File | null;
 }
 
 @Component({
@@ -24,7 +23,6 @@ export interface PackageFileDialogResult {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatCheckboxModule,
     MatButtonModule
   ],
   template: `
@@ -46,11 +44,18 @@ export interface PackageFileDialogResult {
           <input matInput type="number" min="1" [(ngModel)]="fileNr" required>
         </mat-form-field>
       </div>
-      <div class="form-row checkbox-row">
-        <mat-checkbox [(ngModel)]="isStatic">Статический</mat-checkbox>
+      <div class="form-row">
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Тип рендера</mat-label>
+          <mat-select [(ngModel)]="fileRenderType" required>
+            @for (t of data.renderTypes; track t.code) {
+              <mat-option [value]="t.code">{{ t.code }} — {{ t.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       </div>
       <div class="form-row">
-        <label class="file-label">Файл PDF</label>
+        <label class="file-label">Файл PDF (необязательно)</label>
         <input type="file" accept=".pdf,application/pdf" (change)="onFileSelected($event)" />
         @if (selectedFile) {
           <div class="file-name">{{ selectedFile.name }}</div>
@@ -69,7 +74,6 @@ export interface PackageFileDialogResult {
       margin-bottom: 16px;
     }
     .form-field { width: 100%; }
-    .checkbox-row { margin-bottom: 8px; }
     .file-label { font-size: 12px; color: rgba(0,0,0,.6); }
     .file-name { font-size: 13px; margin-top: 4px; }
     mat-dialog-content { min-width: 420px; }
@@ -79,19 +83,24 @@ export class PackageFileDialogComponent {
   fileCode = '';
   fileName = '';
   fileNr = 1;
-  isStatic = false;
+  fileRenderType = 'FORM';
   selectedFile: File | null = null;
 
   constructor(
     public dialogRef: MatDialogRef<PackageFileDialogComponent, PackageFileDialogResult>,
     @Inject(MAT_DIALOG_DATA) public data: {
       lobFiles: BusinessLineFile[];
+      renderTypes: Array<{ code: string; name: string }>;
       existingKeys: Array<{ fileCode: string; fileNr: number }>;
     }
   ) {
     if (data.lobFiles?.length === 1) {
       this.fileCode = data.lobFiles[0].fileCode;
       this.fileName = data.lobFiles[0].fileName || data.lobFiles[0].fileCode;
+    }
+    if (data.renderTypes?.length) {
+      const form = data.renderTypes.find(t => t.code === 'FORM');
+      this.fileRenderType = form?.code || data.renderTypes[0].code;
     }
   }
 
@@ -106,7 +115,7 @@ export class PackageFileDialogComponent {
   }
 
   isValid(): boolean {
-    if (!this.fileCode || !this.selectedFile || !this.fileNr || this.fileNr < 1) {
+    if (!this.fileCode || !this.fileNr || this.fileNr < 1 || !this.fileRenderType) {
       return false;
     }
     const duplicate = (this.data.existingKeys || []).some(
@@ -116,14 +125,14 @@ export class PackageFileDialogComponent {
   }
 
   submit(): void {
-    if (!this.isValid() || !this.selectedFile) {
+    if (!this.isValid()) {
       return;
     }
     this.dialogRef.close({
       fileCode: this.fileCode,
       fileName: this.fileName || this.fileCode,
       fileNr: this.fileNr,
-      isStatic: this.isStatic,
+      fileRenderType: this.fileRenderType,
       file: this.selectedFile
     });
   }

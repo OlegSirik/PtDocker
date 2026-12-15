@@ -11,7 +11,7 @@ public interface RuleManagementService {
     List<RuleDto> list(Long tid, RuleType ruleType, RuleScopeType scopeType, String scopeCode, String recordStatus);
 
     /**
-     * ACTIVE rules for product context: PRODUCT+productCode, LOB+lobCode, TENANT+tenantCode.
+     * ACTIVE rules for product context: PRODUCT, PACKAGE (productCode/…), LOB, TENANT.
      */
     List<RuleDto> listForProduct(Long tid, String tenantCode, String productCode, String lobCode);
 

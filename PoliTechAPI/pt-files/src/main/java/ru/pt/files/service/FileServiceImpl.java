@@ -15,9 +15,14 @@ import java.util.regex.Pattern;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDResources;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDField;
 import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
@@ -142,6 +147,13 @@ public class FileServiceImpl implements FileService {
     @Transactional
     @Override
     public Long uploadFile(String tenantCode, InputStream file, String filename, String contentType, Long size) {
+        return uploadFile(tenantCode, file, filename, contentType, size, null);
+    }
+
+    @Transactional
+    @Override
+    public Long uploadFile(
+            String tenantCode, InputStream file, String filename, String contentType, Long size, Long id) {
         /* Файлы сохраняются в теннате, поэтому проверяем что это доступный тенант для юзера */
         authorizationService.check(getCurrentUser(), AuthZ.ResourceType.FILE, null, getCurrentTenantId(), AuthZ.Action.MANAGE);
         Tenant tenant = tenantConfig.getTenant(tenantCode);
@@ -154,18 +166,29 @@ public class FileServiceImpl implements FileService {
             }
         }
 
-        FileEntity entity = new FileEntity();
-        entity.setTid(getCurrentTenantId());
-        entity.setPublicId(UUID.randomUUID().toString());
-        entity.setFilename(filename);
-        entity.setContentType(contentType);
-        entity.setSize(size);
-        var saved = fileRepository.save(entity);
-
+        Long tid = getCurrentTenantId();
         FileStorage storage = resolve(tenant);
-        storage.store(entity.getTid(), entity.getPublicId(), tenant.storageConfig(), file);
 
-        return saved.getId();
+        if (id == null) {
+            FileEntity entity = new FileEntity();
+            entity.setTid(tid);
+            entity.setPublicId(UUID.randomUUID().toString());
+            entity.setFilename(filename);
+            entity.setContentType(contentType);
+            entity.setSize(size);
+            var saved = fileRepository.save(entity);
+            storage.store(saved.getTid(), saved.getPublicId(), tenant.storageConfig(), file);
+            return saved.getId();
+        }
+
+        String publicId = fileRepository.findById(id)
+                .map(FileEntity::getPublicId)
+                .filter(p -> p != null && !p.isBlank())
+                .orElseGet(() -> UUID.randomUUID().toString());
+
+        fileRepository.upsertWithId(id, tid, publicId, filename, contentType, size);
+        storage.store(tid, publicId, tenant.storageConfig(), file);
+        return id;
     }
 
     @Override
@@ -335,6 +358,66 @@ public class FileServiceImpl implements FileService {
             logger.error("Failed to merge PDFs: {}", ex.getMessage(), ex);
             throw new InternalServerErrorException("Failed to merge print form PDFs", ex);
         }
+    }
+
+    /**
+     * Подвал ПФ: сквозной номер страницы по центру, номер договора справа.
+     */
+    @Override
+    public byte[] stampPrintFooters(byte[] pdfBytes, String policyNumber) {
+        if (pdfBytes == null || pdfBytes.length == 0) {
+            throw new IllegalArgumentException("pdfBytes is empty");
+        }
+        try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+            PDFont font = loadCyrillicFont(doc);
+            if (font == null) {
+                font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            }
+            final float fontSize = 8f;
+            final float marginX = 40f;
+            final float marginY = 18f;
+            String policyLabel = policyNumber != null ? policyNumber.trim() : "";
+            int pageCount = doc.getNumberOfPages();
+            for (int i = 0; i < pageCount; i++) {
+                PDPage page = doc.getPage(i);
+                PDRectangle box = page.getMediaBox();
+                float pageWidth = box.getWidth();
+                String pageLabel = String.valueOf(i + 1);
+                try (PDPageContentStream cs = new PDPageContentStream(
+                        doc, page, PDPageContentStream.AppendMode.APPEND, true, true)) {
+                    float pageLabelWidth = font.getStringWidth(pageLabel) / 1000f * fontSize;
+                    cs.beginText();
+                    cs.setFont(font, fontSize);
+                    cs.newLineAtOffset((pageWidth - pageLabelWidth) / 2f, marginY);
+                    cs.showText(pageLabel);
+                    cs.endText();
+
+                    if (!policyLabel.isEmpty()) {
+                        String safePolicy = sanitizePdfText(policyLabel);
+                        float policyWidth = font.getStringWidth(safePolicy) / 1000f * fontSize;
+                        cs.beginText();
+                        cs.setFont(font, fontSize);
+                        cs.newLineAtOffset(pageWidth - marginX - policyWidth, marginY);
+                        cs.showText(safePolicy);
+                        cs.endText();
+                    }
+                }
+            }
+            ByteArrayOutputStream stamped = new ByteArrayOutputStream();
+            doc.save(stamped);
+            return stamped.toByteArray();
+        } catch (IOException ex) {
+            logger.error("Failed to stamp print footers: {}", ex.getMessage(), ex);
+            throw new InternalServerErrorException("Failed to stamp print form footers", ex);
+        }
+    }
+
+    /** WinAnsi-safe fallback when Helvetica is used; Cyrillic font accepts broader set. */
+    private static String sanitizePdfText(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text.replace("\r", " ").replace("\n", " ").trim();
     }
 
     private FileStorage resolve(Tenant tenant) {

@@ -75,6 +75,7 @@ const CEL_RULE_TYPE_TITLES: Record<RuleType, string> = {
 //  POST_SAVE_VALIDATION: 'POST SAVE',
 //  QUOTE_CALCULATION: 'QUOTE CALCULATION',
   UNDERWRITING: 'UNDERWRITING',
+  POLICY_OPTION: 'POLICY OPTION',
 //  WORKFLOW: 'WORKFLOW',
 //  CROSS_SELL: 'CROSS SELL',
 //  FRAUD_CHECK: 'FRAUD CHECK',
@@ -134,16 +135,17 @@ export class ProductComponent implements OnInit {
     saveValidator: [],
     packages: [],
     vars: [],
-    rules: {
-      insuredEqualsPolicyHolder: false
-    },
+    rules: {},
     paymentTypeCode: [],
     installmentTypeCode: [],
-    contractCurrencyCode: [],
+    contractCurrencyCode: ['RUB'],
+    paymentCurrencyCode: ['RUB'],
+    insuredObjectCurrencyCodes: ['RUB'],
   };
 
   isNewRecord = false;
   hasChanges = false;
+  publishError = '';
 
   /** Справочник страховых компаний (выбор ins_company_id) */
   insCompanies: InsuranceCompanyDto[] = [];
@@ -159,6 +161,9 @@ export class ProductComponent implements OnInit {
 
   /** Справочник валют договора (contractCurrencyCode) */
   contractCurrencyOptions: RefDataItem[] = [];
+
+  /** Справочник валют (currencyCode) — оплата и объект страхования */
+  currencyCodeOptions: RefDataItem[] = [];
 
   /** Сравнение значений mat-select для null / id */
   compareInsCompanyIds = (a: number | null | undefined, b: number | null | undefined): boolean => {
@@ -263,8 +268,8 @@ export class ProductComponent implements OnInit {
   }
 
   // Files table: Тип, Номер, Файл, Статический
-  filesDisplayedColumns = ['fileCode', 'fileNr', 'fileName', 'isStatic', 'actions'];
-  files2DisplayedColumns = ['pkg2_file_fileCode', 'pkg2_file_fileNr', 'pkg2_file_fileName', 'pkg2_file_isStatic', 'pkg2_file_actions'];
+  filesDisplayedColumns = ['fileCode', 'fileNr', 'fileName', 'fileRenderType', 'actions'];
+  files2DisplayedColumns = ['pkg2_file_fileCode', 'pkg2_file_fileNr', 'pkg2_file_fileName', 'pkg2_file_fileRenderType', 'pkg2_file_actions'];
   businessLineFiles: PackageFile[] = [];
   
   // Files data
@@ -366,6 +371,14 @@ export class ProductComponent implements OnInit {
         this.contractCurrencyOptions = [];
       },
     });
+    this.refDictsService.listItems('currencyCode').subscribe({
+      next: (list) => {
+        this.currencyCodeOptions = list ?? [];
+      },
+      error: () => {
+        this.currencyCodeOptions = [];
+      },
+    });
   }
 
   private normalizePaymentArrays(product: Product): void {
@@ -377,6 +390,12 @@ export class ProductComponent implements OnInit {
     }
     if (!Array.isArray(product.contractCurrencyCode)) {
       product.contractCurrencyCode = [];
+    }
+    if (!Array.isArray(product.paymentCurrencyCode)) {
+      product.paymentCurrencyCode = [];
+    }
+    if (!Array.isArray(product.insuredObjectCurrencyCodes)) {
+      product.insuredObjectCurrencyCodes = [];
     }
   }
 
@@ -448,9 +467,8 @@ export class ProductComponent implements OnInit {
         tap((product) => {
           this.product = product;
           this.normalizePaymentArrays(this.product);
-          // Ensure rules is initialized
           if (!this.product.rules) {
-            this.product.rules = { insuredEqualsPolicyHolder: false };
+            this.product.rules = {};
           }
           if (!this.product.packages) {
             this.product.packages = [];
@@ -579,18 +597,30 @@ export class ProductComponent implements OnInit {
     });
   }
 
-  goToProduction(): void {
-    this.productService.publishToProd(this.product.id!, this.product.versionNo!).subscribe({
+  goToProduction(ignoreReview = false): void {
+    this.publishError = '';
+    this.productService.publishToProd(
+      this.product.id!,
+      this.product.versionNo!,
+      this.product.lockVersion,
+      ignoreReview,
+    ).subscribe({
       next: (publishedProduct: any) => {
+        this.publishError = '';
         this.product = publishedProduct;
         this.snackBar.open('Продукт переведен в продакшн успешно', 'Закрыть', { duration: 3000 });
         this.reloadProduct(publishedProduct.id, publishedProduct.versionNo);
       },
       error: (error: any) => {
         console.error('Error publishing product to production:', error);
-        this.snackBar.open('Ошибка перевода продукта в продакшн', 'Закрыть', { duration: 3000 });
+        const message = error?.error?.message || 'Ошибка перевода продукта в продакшн';
+        this.publishError = String(message).replace(/; /g, '\n');
       }
     });
+  }
+
+  closePublishError(): void {
+    this.publishError = '';
   }
 
   deleteProductVersion(): void {
@@ -603,7 +633,7 @@ export class ProductComponent implements OnInit {
       return;
     }
 
-    this.productService.deleteProductVersion(this.product.id, this.product.versionNo).subscribe({
+    this.productService.deleteProductVersion(this.product.id, this.product.versionNo, this.product.lockVersion).subscribe({
       next: () => {
         this.snackBar.open('Версия продукта удалена успешно', 'Закрыть', { duration: 3000 });
         // Navigate back to products list or previous page
@@ -654,7 +684,7 @@ export class ProductComponent implements OnInit {
       }
       const lineNr = result.lineNr ?? this.nextValidatorLineNr(this.product.quoteValidator);
       const payload = this.buildValidatorPayload({ ...result, lineNr, isUpdatable: true }, 'QUOTE');
-      this.productService.addValidator(productId, versionNo, payload).subscribe({
+      this.productService.addValidator(productId, versionNo, payload, this.product.lockVersion).subscribe({
         next: (updated) => {
           this.product = updated;
           this.updateTables();
@@ -699,7 +729,7 @@ export class ProductComponent implements OnInit {
         { ...result, validatorType: 'QUOTE', isUpdatable: validator.isUpdatable !== false },
         'QUOTE'
       );
-      this.productService.updateValidator(productId, versionNo, payload).subscribe({
+      this.productService.updateValidator(productId, versionNo, payload, this.product.lockVersion).subscribe({
         next: (updated) => {
           this.product = updated;
           this.updateTables();
@@ -727,7 +757,7 @@ export class ProductComponent implements OnInit {
     const productId = this.product.id!;
     const versionNo = this.product.versionNo!;
     const payload = this.buildValidatorPayload({ ...validator, validatorType: 'QUOTE' }, 'QUOTE');
-    this.productService.deleteValidator(productId, versionNo, payload).subscribe({
+    this.productService.deleteValidator(productId, versionNo, payload, this.product.lockVersion).subscribe({
       next: (updated) => {
         this.product = updated;
         this.updateTables();
@@ -798,7 +828,7 @@ export class ProductComponent implements OnInit {
       }
       const lineNr = result.lineNr ?? this.nextValidatorLineNr(this.product.saveValidator);
       const payload = this.buildValidatorPayload({ ...result, lineNr, isUpdatable: true }, 'SAVE');
-      this.productService.addValidator(productId, versionNo, payload).subscribe({
+      this.productService.addValidator(productId, versionNo, payload, this.product.lockVersion).subscribe({
         next: (updated) => {
           this.product = updated;
           this.updateTables();
@@ -843,7 +873,7 @@ export class ProductComponent implements OnInit {
         { ...result, validatorType: 'SAVE', isUpdatable: validator.isUpdatable !== false },
         'SAVE'
       );
-      this.productService.updateValidator(productId, versionNo, payload).subscribe({
+      this.productService.updateValidator(productId, versionNo, payload, this.product.lockVersion).subscribe({
         next: (updated) => {
           this.product = updated;
           this.updateTables();
@@ -871,7 +901,7 @@ export class ProductComponent implements OnInit {
     const productId = this.product.id!;
     const versionNo = this.product.versionNo!;
     const payload = this.buildValidatorPayload({ ...validator, validatorType: 'SAVE' }, 'SAVE');
-    this.productService.deleteValidator(productId, versionNo, payload).subscribe({
+    this.productService.deleteValidator(productId, versionNo, payload, this.product.lockVersion).subscribe({
       next: (updated) => {
         this.product = updated;
         this.updateTables();
@@ -961,7 +991,7 @@ export class ProductComponent implements OnInit {
         result.covers = [];
       }
 
-      this.productService.addPackage(productId, versionNo, result).subscribe({
+      this.productService.addPackage(productId, versionNo, result, this.product.lockVersion).subscribe({
         next: (updatedProduct) => {
           this.product = updatedProduct;
           this.updateTables();
@@ -1020,7 +1050,7 @@ export class ProductComponent implements OnInit {
         result.covers = pkg.covers || [];
       }
       result.code = code;
-      this.productService.updatePackage(productId, versionNo, pkg.code, result).subscribe({
+      this.productService.updatePackage(productId, versionNo, pkg.code, result, this.product.lockVersion).subscribe({
         next: (updatedProduct) => {
           this.product = updatedProduct;
           this.updateTables();
@@ -1056,7 +1086,7 @@ export class ProductComponent implements OnInit {
       return;
     }
     if (confirm('Удалить пакет?')) {
-      this.productService.deletePackage(productId, versionNo, pkg.code).subscribe({
+      this.productService.deletePackage(productId, versionNo, pkg.code, this.product.lockVersion).subscribe({
         next: (updatedProduct) => {
           this.product = updatedProduct;
           this.selectedPackageIndex = -1;
@@ -1208,7 +1238,7 @@ export class ProductComponent implements OnInit {
             covers,
             files: [],
           };
-          return this.productService.addPackage(productId, versionNo, pkg).pipe(
+          return this.productService.addPackage(productId, versionNo, pkg, this.product.lockVersion).pipe(
             tap((updated) => {
               packagesAdded++;
               coversAdded += covers.length;
@@ -1231,7 +1261,7 @@ export class ProductComponent implements OnInit {
 
         return from(newCovers).pipe(
           concatMap((cover) =>
-            this.productService.addCover(productId, versionNo, existing.code, cover).pipe(
+            this.productService.addCover(productId, versionNo, existing.code, cover, this.product.lockVersion).pipe(
               tap((updated) => {
                 coversAdded++;
                 this.product = updated;
@@ -1368,7 +1398,7 @@ export class ProductComponent implements OnInit {
           result.limits = [];
         }
         const packageCode = this.product.packages[this.selectedPackageIndex].code;
-        this.productService.addCover(productId, versionNo, packageCode, result).subscribe({
+        this.productService.addCover(productId, versionNo, packageCode, result, this.product.lockVersion).subscribe({
           next: (updatedProduct) => {
             this.product = updatedProduct;
             const pkgIndex = this.product.packages.findIndex((p) => p.code === packageCode);
@@ -1415,7 +1445,7 @@ export class ProductComponent implements OnInit {
           result.limits = cover.limits || [];
         }
         const packageCode = this.product.packages[this.selectedPackageIndex].code;
-        this.productService.updateCover(productId, versionNo, packageCode, cover.code, result).subscribe({
+        this.productService.updateCover(productId, versionNo, packageCode, cover.code, result, this.product.lockVersion).subscribe({
           next: (updatedProduct) => {
             this.product = updatedProduct;
             const pkgIndex = this.product.packages.findIndex((p) => p.code === packageCode);
@@ -1443,7 +1473,7 @@ export class ProductComponent implements OnInit {
     const versionNo = this.product.versionNo;
     if (confirm('Удалить покрытие?')) {
       const packageCode = this.product.packages[this.selectedPackageIndex].code;
-      this.productService.deleteCover(productId, versionNo, packageCode, cover.code).subscribe({
+      this.productService.deleteCover(productId, versionNo, packageCode, cover.code, this.product.lockVersion).subscribe({
         next: (updatedProduct) => {
           this.product = updatedProduct;
           const pkgIndex = this.product.packages.findIndex((p) => p.code === packageCode);
@@ -1505,7 +1535,7 @@ export class ProductComponent implements OnInit {
     }
     const packageCode = selectedPackage.code;
     const coverCode = currentCover.code;
-    this.productService.updateCover(productId, versionNo, packageCode, coverCode, updatedCover).subscribe({
+    this.productService.updateCover(productId, versionNo, packageCode, coverCode, updatedCover, this.product.lockVersion).subscribe({
       next: (updatedProduct) => {
         this.product = updatedProduct;
         const pkgIndex = this.product.packages.findIndex((p) => p.code === packageCode);
@@ -1861,6 +1891,41 @@ export class ProductComponent implements OnInit {
     });
   }
 
+  addCelPackageRule(ruleType: RuleType): void {
+    if (!this.product.code?.trim()) {
+      this.snackBar.open('Сначала укажите код продукта', 'Закрыть', { duration: 3000 });
+      return;
+    }
+    const packages = this.product.packages ?? [];
+    if (packages.length === 0) {
+      this.snackBar.open('Сначала добавьте пакет продукта', 'Закрыть', { duration: 3000 });
+      return;
+    }
+    let packageCode = packages[0].code ?? '';
+    if (packages.length > 1) {
+      const options = packages.map((p) => p.code).filter((c): c is string => !!c?.trim());
+      const chosen = window.prompt(
+        `Код пакета (${options.join(', ')}):`,
+        options[0] ?? '',
+      );
+      if (chosen == null) {
+        return;
+      }
+      packageCode = chosen.trim();
+      if (!packageCode || !options.includes(packageCode)) {
+        this.snackBar.open('Неизвестный код пакета', 'Закрыть', { duration: 3000 });
+        return;
+      }
+    }
+    this.router.navigate(['/', this.authService.tenant, 'admin', 'rules', 'edit'], {
+      queryParams: this.buildCelRuleNavigationQueryParams({
+        ruleType,
+        scopeType: 'PACKAGE',
+        scopeCode: `${this.product.code}/${packageCode}`,
+      }),
+    });
+  }
+
   editCelRule(rule: Rule): void {
     if (!rule.id) {
       return;
@@ -1952,6 +2017,8 @@ export class ProductComponent implements OnInit {
       isTarifFactor: v.isTarifFactor ?? false,
       isOptional: v.isOptional ?? false,
       varList: v.varList,
+      format: v.format,
+      example: v.example,
       varPath: v.varPath ?? '',
       varValue: v.varValue ?? '',
       varCdm: v.varCdm ?? '',
@@ -1995,7 +2062,7 @@ export class ProductComponent implements OnInit {
         if (!result) {
           return;
         }
-        this.productService.updateVar(productId, versionNo, originalVarCode, result).subscribe({
+        this.productService.updateVar(productId, versionNo, originalVarCode, result, this.product.lockVersion).subscribe({
           next: (updatedProduct) => {
             this.product = updatedProduct;
             this.updateTables();
@@ -2014,6 +2081,8 @@ export class ProductComponent implements OnInit {
     target.id = edited.id;
     target.parent_id = edited.parent_id;
     target.varList = edited.varList;
+    target.format = edited.format;
+    target.example = edited.example;
     target.isSystem = edited.isSystem;
     target.isDeleted = edited.isDeleted;
     target.varPath = edited.varPath;
@@ -2057,7 +2126,7 @@ export class ProductComponent implements OnInit {
     const versionNo = this.product.versionNo;
     const nextValue = !(v[field] ?? false);
     const payload: PolicyVar = { ...v, [field]: nextValue };
-    this.productService.updateVar(productId, versionNo, v.varCode, payload).subscribe({
+    this.productService.updateVar(productId, versionNo, v.varCode, payload, this.product.lockVersion).subscribe({
       next: (updatedProduct) => {
         this.product = updatedProduct;
         this.updateTables();
@@ -2085,7 +2154,7 @@ export class ProductComponent implements OnInit {
     }
     const productId = this.product.id;
     const versionNo = this.product.versionNo;
-    this.productService.deleteVar(productId, versionNo, v.varCode).subscribe({
+    this.productService.deleteVar(productId, versionNo, v.varCode, this.product.lockVersion).subscribe({
       next: (updatedProduct) => {
         this.product = updatedProduct;
         this.updateTables();
@@ -2110,7 +2179,7 @@ export class ProductComponent implements OnInit {
     const productId = this.product.id;
     const versionNo = this.product.versionNo;
     const payload: PolicyVar = { ...v, isDeleted: false };
-    this.productService.updateVar(productId, versionNo, v.varCode, payload).subscribe({
+    this.productService.updateVar(productId, versionNo, v.varCode, payload, this.product.lockVersion).subscribe({
       next: (updatedProduct) => {
         this.product = updatedProduct;
         this.updateTables();
@@ -2125,15 +2194,27 @@ export class ProductComponent implements OnInit {
 
   // JSON File operations
   saveToFile(): void {
-    const dataStr = JSON.stringify(this.product, null, 2);
-    const dataBlob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `product_${this.product.code || 'new'}_${Date.now()}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    this.snackBar.open('JSON файл сохранен', 'Закрыть', { duration: 2000 });
+    if (!this.product.id || this.product.versionNo == null) {
+      this.snackBar.open('Сначала сохраните продукт', 'Закрыть', { duration: 3000 });
+      return;
+    }
+    this.productService.exportBundle(this.product.id, this.product.versionNo).subscribe({
+      next: (bundle) => {
+        const dataStr = JSON.stringify(bundle, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `product_${this.product.code || 'new'}_${Date.now()}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
+        this.snackBar.open('JSON файл сохранен', 'Закрыть', { duration: 2000 });
+      },
+      error: (error: any) => {
+        console.error('Error exporting product bundle:', error);
+        this.snackBar.open('Ошибка выгрузки продукта', 'Закрыть', { duration: 3000 });
+      }
+    });
   }
 
   loadFromFile(): void {
@@ -2147,10 +2228,15 @@ export class ProductComponent implements OnInit {
         reader.onload = (e: any) => {
           try {
             const jsonData = JSON.parse(e.target.result);
+            if (this.isProductBundle(jsonData)) {
+              this.replaceProductBundle(jsonData);
+              return;
+            }
 
             jsonData.id = this.product.id;
             jsonData.versionNo = this.product.versionNo;
             jsonData.versionStatus = this.product.versionStatus;
+            jsonData.lockVersion = this.product.lockVersion;
             jsonData.code = this.product.code;
             jsonData.name = this.product.name;
             jsonData.lob = this.product.lob;
@@ -2169,6 +2255,33 @@ export class ProductComponent implements OnInit {
       }
     };
     input.click();
+  }
+
+  private isProductBundle(jsonData: any): boolean {
+    return !!jsonData && Array.isArray(jsonData.calculators) && !!jsonData.product;
+  }
+
+  private replaceProductBundle(bundle: any): void {
+    if (!this.product.id || this.product.versionNo == null) {
+      this.snackBar.open('Сначала сохраните продукт', 'Закрыть', { duration: 3000 });
+      return;
+    }
+    const productId = this.product.id;
+    const versionNo = this.product.versionNo;
+    this.productService.replaceBundle(productId, versionNo, bundle, this.product.lockVersion).subscribe({
+      next: () => {
+        this.loadProduct(productId, versionNo).subscribe(() => {
+          this.updateTables();
+          this.hasChanges = false;
+          this.snackBar.open('Продукт загружен из файла', 'Закрыть', { duration: 2000 });
+        });
+      },
+      error: (error: any) => {
+        console.error('Error replacing product bundle:', error);
+        const message = this.productService.handleHttpError(error);
+        this.snackBar.open(message || 'Ошибка загрузки из файла', 'Закрыть', { duration: 4000 });
+      }
+    });
   }
 
   // Test tab
@@ -2301,36 +2414,62 @@ export class ProductComponent implements OnInit {
     if (!pkg.files) {
       pkg.files = [];
     }
-    const dialogRef = this.dialog.open(PackageFileDialogComponent, {
-      width: '480px',
-      data: {
-        lobFiles,
-        existingKeys: pkg.files.map(f => ({
-          fileCode: f.fileCode,
-          fileNr: f.fileNr ?? 1
-        }))
-      }
-    });
-    dialogRef.afterClosed().subscribe((result: PackageFileDialogResult | undefined) => {
-      if (!result) {
-        return;
-      }
-      this.filesService.uploadFile(result.file).subscribe({
-        next: (response) => {
-          const fileId = typeof response.id === 'string' ? parseInt(response.id, 10) : response.id;
-          pkg.files.push({
-            fileCode: result.fileCode,
-            fileName: result.file.name || result.fileName,
-            fileId,
-            fileNr: result.fileNr,
-            isStatic: result.isStatic
+    this.businessLineEditService.listFileRenderTypes().subscribe({
+      next: (renderTypes) => {
+        const dialogRef = this.dialog.open(PackageFileDialogComponent, {
+          width: '480px',
+          data: {
+            lobFiles,
+            renderTypes: renderTypes?.length
+              ? renderTypes
+              : [
+                  { code: 'FORM', name: 'Pdf form' },
+                  { code: 'STATIC', name: 'Pdf Файл без обработки' },
+                  { code: 'IOLIST1', name: 'Список застрахованных 1' },
+                  { code: 'IOLIST2', name: 'Список застрахованных 2' }
+                ],
+            existingKeys: pkg.files.map(f => ({
+              fileCode: f.fileCode,
+              fileNr: f.fileNr ?? 1
+            }))
+          }
+        });
+        dialogRef.afterClosed().subscribe((result: PackageFileDialogResult | undefined) => {
+          if (!result) {
+            return;
+          }
+          if (!result.file) {
+            pkg.files.push({
+              fileCode: result.fileCode,
+              fileName: result.fileName,
+              fileNr: result.fileNr,
+              fileRenderType: result.fileRenderType || 'FORM'
+            });
+            this.updateFilesTable();
+            this.updateChanges();
+            this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
+            return;
+          }
+          const uploaded = result.file;
+          this.filesService.uploadFile(uploaded).subscribe({
+            next: (response) => {
+              const fileId = typeof response.id === 'string' ? parseInt(response.id, 10) : response.id;
+              pkg.files.push({
+                fileCode: result.fileCode,
+                fileName: uploaded.name || result.fileName,
+                fileId,
+                fileNr: result.fileNr,
+                fileRenderType: result.fileRenderType || 'FORM'
+              });
+              this.updateFilesTable();
+              this.updateChanges();
+              this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
+            },
+            error: () => this.snackBar.open('Ошибка загрузки файла', 'Закрыть', { duration: 3000 })
           });
-          this.updateFilesTable();
-          this.updateChanges();
-          this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
-        },
-        error: () => this.snackBar.open('Ошибка загрузки файла', 'Закрыть', { duration: 3000 })
-      });
+        });
+      },
+      error: () => this.snackBar.open('Не удалось загрузить типы рендера', 'Закрыть', { duration: 3000 })
     });
   }
 

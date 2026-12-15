@@ -11,6 +11,10 @@ public class PvCover {
     @JsonProperty("code")
     private String code;
 
+    /** Display name from LOB mpCovers; filled by product service on add/update cover (not client-supplied). */
+    @JsonProperty("name")
+    private String name;
+
     @JsonProperty("deductibles")
     private List<PvDeductible> deductibles;
 
@@ -35,6 +39,14 @@ public class PvCover {
 
     public void setCode(String code) {
         this.code = code;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 
     public List<PvDeductible> getDeductibles() {

@@ -46,6 +46,18 @@ export class TestRequestService {
     }).pipe(map(() => undefined));
   }
 
+  deleteTestQuote(productId: number, versionNo: number): Observable<void> {
+    return this.http.delete(this.getUrl('quote', productId, versionNo), { responseType: 'text' }).pipe(
+      map(() => undefined),
+    );
+  }
+
+  deleteTestPolicy(productId: number, versionNo: number): Observable<void> {
+    return this.http.delete(this.getUrl('policy', productId, versionNo), { responseType: 'text' }).pipe(
+      map(() => undefined),
+    );
+  }
+
   /** Execute quote (calculate) - POST sales/quotes */
   executeQuote(json: string): Observable<string> {
     const url = this.authService.baseApiUrl + '/sales/quotes';

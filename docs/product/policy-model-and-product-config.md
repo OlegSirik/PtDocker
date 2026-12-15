@@ -51,7 +51,7 @@ Policy (шапка)
 │     ├── packageCode
 │     ├── sumInsured / ioType / objectId
 │     ├── additionalAttributes          (открытый bag)
-│     └── covers[]
+│     └── coverages[]
 │           ├── cover (code, …)
 │           ├── sumInsured / premium
 │           ├── deductible (id, text)
@@ -139,7 +139,7 @@ QUOTE  →  (save)  →  ISSUED | UNDERWRITING  →  (оплата)  →  PAID
 ─────────────────────────────     ─────────────────────────────
 даты, премия, номер, статус       policyHolder.* attributes
 insurer, commission shape         insuredObject.additionalAttributes
-insuredObjects[0] + covers[]      набор PvVar / JsonPath
+insuredObjects[0] + coverages[]   набор PvVar / JsonPath
 installments, options             CEL, validators, calculator
 ```
 
@@ -311,7 +311,7 @@ product.vars  +  (опционально calculator.vars)  +  метаданны
 | Задача LLM | Что генерирует | Куда попадает | Опирается на модель |
 |------------|----------------|---------------|---------------------|
 | **RULE** | CEL `expression` + `message` + `ruleType` + scope | `pt_rules` | vars + точки pipeline (PRE/POST_*) |
-| **COVER** | код покрытия, PvVar-узлы, deductibles/limits | `packages[].covers` + `product.vars` | структура `insuredObjects[0].covers[]` |
+| **COVER** | код покрытия, PvVar-узлы, deductibles/limits | `packages[].covers` + `product.vars` | структура `insuredObjects[0].coverages[]` |
 | **CALCULATOR** | formulas / coefficients | `CalculatorModel` пакета | тарифные vars, cover premium/SI |
 | **VALIDATOR** (расширение) | `ValidatorRule` NOT_NULL / IN_LIST / RANGE | quote/saveValidator | те же varCode |
 | **DIGEST / TEXT** (расширение) | шаблон `{{ph_*}}` | TEXT PvVar / ПФ | TextDocumentView |
