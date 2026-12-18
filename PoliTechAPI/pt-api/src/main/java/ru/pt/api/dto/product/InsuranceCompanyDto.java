@@ -40,4 +40,7 @@ public class InsuranceCompanyDto {
     private String corrAccount;
     private String contractText;
     private String contractRepresentative; // ФИО представителя страховой компании для печати внизу договора
+
+    /** id файла печати в pt_files */
+    private Long stampFileId;
 }

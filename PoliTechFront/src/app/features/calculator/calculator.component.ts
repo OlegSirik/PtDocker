@@ -78,6 +78,7 @@ export class CalculatorComponent implements OnInit {
   /** LOB продукта (для createTemplate на бэкенде) */
   productLob: string | null = null;
   templateSaving = false;
+  deletingCalculator = false;
 
   // Dropdown options
   varTypeOptions: string[] = [];
@@ -457,6 +458,61 @@ export class CalculatorComponent implements OnInit {
       error: () => {
         this.snackBar.open('Не удалось загрузить продукт для определения LOB', 'Закрыть', { duration: 4000 });
       }
+    });
+  }
+
+  deleteCalculator(): void {
+    const productId = this.calculator.productId || this.route.snapshot.paramMap.get('productId');
+    const versionNo = this.calculator.versionNo || this.route.snapshot.paramMap.get('versionNo');
+    const packageNo = this.calculator.packageNo || this.route.snapshot.paramMap.get('packageNo');
+    if (!productId || !versionNo || !packageNo) {
+      return;
+    }
+    if (!confirm('Удалить калькулятор пакета?')) {
+      return;
+    }
+    this.deletingCalculator = true;
+    this.calculatorService.deleteCalculator(productId, versionNo, packageNo).subscribe({
+      next: () => {
+        this.clearPackageCalculatorLink(productId, versionNo, packageNo);
+      },
+      error: () => {
+        this.deletingCalculator = false;
+        this.snackBar.open('Ошибка удаления калькулятора', 'Закрыть', { duration: 3000 });
+      }
+    });
+  }
+
+  private clearPackageCalculatorLink(productId: string, versionNo: string, packageNo: string): void {
+    const leave = () => {
+      this.deletingCalculator = false;
+      const tenant = this.route.parent?.snapshot.paramMap.get('tenantId');
+      this.router.navigate(['/', tenant, 'product', productId, 'version', versionNo]);
+    };
+    const clear = (product: Product | null) => {
+      const pkg = product?.packages?.find(p => p.code === packageNo);
+      if (!product?.id || product.versionNo == null || !pkg) {
+        leave();
+        return;
+      }
+      this.productService.updatePackage(
+        product.id,
+        product.versionNo,
+        packageNo,
+        { ...pkg, calculatorId: null },
+        product.lockVersion
+      ).subscribe({
+        next: () => leave(),
+        error: () => leave()
+      });
+    };
+    if (this.product) {
+      clear(this.product);
+      return;
+    }
+    this.productService.getProduct(+productId, +versionNo).subscribe({
+      next: (product) => clear(product),
+      error: () => leave()
     });
   }
 

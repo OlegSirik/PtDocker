@@ -4,6 +4,9 @@ import org.springframework.stereotype.Component;
 
 import ru.pt.api.dto.policy.Cover;
 import ru.pt.api.dto.policy.InsuredObject;
+import ru.pt.api.dto.product.ProductVersionModel;
+import ru.pt.api.dto.product.PvCover;
+import ru.pt.api.dto.product.PvPackage;
 import ru.pt.api.dto.product.PvVar;
 import ru.pt.domain.model.VariableContext;
 
@@ -13,7 +16,7 @@ import java.util.function.Function;
 @Component
 public class PostProcessService {
 
-    public void setCovers(InsuredObject insuredObject, VariableContext ctx) {
+    public void setCovers(InsuredObject insuredObject, VariableContext ctx, ProductVersionModel product) {
         if (insuredObject == null || insuredObject.getCoverages() == null) {
             return;
         }
@@ -22,14 +25,65 @@ public class PostProcessService {
                 continue;
             }
             String coverCode = cover.getCoverageCode();
-            cover.setSumInsured(coverDecimal(ctx, coverCode, PvVar::varSumInsured));
-            cover.setPremium(coverDecimal(ctx, coverCode, PvVar::varPremium));
+            PvCover pvCover = findPackageCover(product, insuredObject.getPackageCode(), coverCode);
 
-            Long dedId = coverDeductibleNr(ctx, coverCode);
-            if (dedId != null) {
-                cover.setDeductibleId(dedId);
+            if (copiesAmount(coverCode, pvCover == null ? null : pvCover.getSumInsuredMode())) {
+                cover.setSumInsured(coverDecimal(ctx, coverCode, PvVar::varSumInsured));
+            } else {
+                cover.setSumInsured(null);
+            }
+
+            if (copiesAmount(coverCode, pvCover == null ? null : pvCover.getPremiumMode())) {
+                cover.setPremium(coverDecimal(ctx, coverCode, PvVar::varPremium));
+            } else {
+                cover.setPremium(null);
+            }
+
+            if (keepsDeductible(pvCover == null ? null : pvCover.getDeductibleMode())) {
+                cover.setDeductibleId(coverDeductibleNr(ctx, coverCode));
+            } else {
+                cover.setDeductibleId(null);
+                cover.setDeductibleText(null);
             }
         }
+    }
+
+    static PvCover findPackageCover(ProductVersionModel product, String packageCode, String coverCode) {
+        if (product == null || product.getPackages() == null || packageCode == null || coverCode == null) {
+            return null;
+        }
+        for (PvPackage pvPackage : product.getPackages()) {
+            if (pvPackage == null || !packageCode.equals(pvPackage.getCode()) || pvPackage.getCovers() == null) {
+                continue;
+            }
+            for (PvCover pvCover : pvPackage.getCovers()) {
+                if (pvCover != null && coverCode.equals(pvCover.getCode())) {
+                    return pvCover;
+                }
+            }
+        }
+        return null;
+    }
+
+    static boolean isCalculated(String mode) {
+        return "CALCULATED".equals(normalizeMode(mode));
+    }
+
+    /** RATING_COVER получает сумму и премию при любом режиме. */
+    static boolean copiesAmount(String coverCode, String mode) {
+        return Cover.RATING_COVER.equals(coverCode) || isCalculated(mode);
+    }
+
+    static boolean keepsDeductible(String mode) {
+        String normalized = normalizeMode(mode);
+        return "OPTIONAL".equals(normalized) || "MANDATORY".equals(normalized);
+    }
+
+    static String normalizeMode(String mode) {
+        if (mode == null || mode.isBlank()) {
+            return "NONE";
+        }
+        return mode.trim().toUpperCase();
     }
 
     private static BigDecimal coverDecimal(

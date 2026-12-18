@@ -79,4 +79,11 @@ public interface FileService {
      */
     byte[] stampPrintFooters(byte[] pdfBytes, String policyNumber);
 
+    /**
+     * Накладывает изображение печати на страницы PDF.
+     * {@code page}: FIRST, LAST или ALL. Ширина в пунктах PDF, высота сохраняет пропорции.
+     * Координаты — левый нижний угол изображения.
+     */
+    byte[] placeStamp(byte[] pdfBytes, byte[] imageBytes, int width, int x, int y, String page);
+
 }

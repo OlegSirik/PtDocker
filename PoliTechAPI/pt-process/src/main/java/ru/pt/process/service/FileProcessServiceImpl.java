@@ -1,12 +1,15 @@
 package ru.pt.process.service;
 
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import ru.pt.api.dto.errors.ErrorConstants;
 import ru.pt.api.dto.errors.ErrorModel;
 import ru.pt.api.dto.exception.NotFoundException;
+import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.product.PvPackage;
 import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.policy.StdPolicy;
@@ -31,6 +34,7 @@ import java.util.List;
 public class FileProcessServiceImpl implements FileProcessService {
 
     private final Logger logger = LoggerFactory.getLogger(FileProcessServiceImpl.class);
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     private final PolicyIndexRepository policyIndexRepository;
     private final ProductRepository productRepository;
@@ -166,20 +170,82 @@ public class FileProcessServiceImpl implements FileProcessService {
 
         parts.sort(Comparator.comparingInt(PvFile::effectiveFileNr));
 
+        String stampId = readStampId(policy.getPolicy());
+        byte[] stampBytes = null;
+        boolean stampRequested = parts.stream().anyMatch(this::wantsStamp);
+        if (stampRequested && !stampId.isBlank()) {
+            stampBytes = loadStamp(stampId);
+        }
+
         List<byte[]> pdfParts = new ArrayList<>(parts.size());
         for (PvFile part : parts) {
             String renderType = part.effectiveFileRenderType();
             logger.debug("Print part. fileCode={}, fileNr={}, fileId={}, fileRenderType={}",
                     part.getFileCode(), part.effectiveFileNr(), part.getFileId(), renderType);
-            switch (renderType) {
-                case PvFile.RENDER_STATIC -> pdfParts.add(fileService.getRawFile(part.getFileId()));
-                case PvFile.RENDER_IOLIST1 -> pdfParts.add(insuredListPdfBuilder.build(policy.getPolicy()));
-                case PvFile.RENDER_IOLIST2 -> pdfParts.add(insuredListPdfBuilder2.build(policy.getPolicy()));
-                default -> pdfParts.add(fileService.getFile(part.getFileId(), varCtx));
+            byte[] pdf = switch (renderType) {
+                case PvFile.RENDER_STATIC -> fileService.getRawFile(part.getFileId());
+                case PvFile.RENDER_IOLIST1 -> insuredListPdfBuilder.build(policy.getPolicy());
+                case PvFile.RENDER_IOLIST2 -> insuredListPdfBuilder2.build(policy.getPolicy());
+                default -> fileService.getFile(part.getFileId(), varCtx);
+            };
+            if (stampBytes != null && wantsStamp(part)) {
+                pdf = fileService.placeStamp(
+                        pdf,
+                        stampBytes,
+                        part.getWidth(),
+                        part.getCoorX() != null ? part.getCoorX() : 0,
+                        part.getCoorY() != null ? part.getCoorY() : 0,
+                        part.effectivePage());
             }
+            pdfParts.add(pdf);
         }
 
         logger.info("Print form merge. policyNumber={}, parts={}", policyNumber, pdfParts.size());
         return fileService.stampPrintFooters(fileService.mergePdfs(pdfParts), policyNumber);
+    }
+
+    /** Страница печати задана и это не NONE. */
+    private boolean wantsStamp(PvFile file) {
+        if (file == null || file.getWidth() == null || file.getWidth() <= 0) {
+            return false;
+        }
+        String page = file.effectivePage();
+        return PvFile.PAGE_FIRST.equals(page)
+                || PvFile.PAGE_LAST.equals(page)
+                || PvFile.PAGE_ALL.equals(page);
+    }
+
+    private String readStampId(String policyJson) {
+        if (policyJson == null || policyJson.isBlank()) {
+            return "";
+        }
+        try {
+            JsonNode stampId = objectMapper.readTree(policyJson).path("insurer").path("stampId");
+            if (stampId.isMissingNode() || stampId.isNull()) {
+                return "";
+            }
+            return stampId.asText("").trim();
+        } catch (Exception ex) {
+            logger.warn("Cannot read insurer.stampId: {}", ex.getMessage());
+            return "";
+        }
+    }
+
+    private byte[] loadStamp(String stampId) {
+        int fileId;
+        try {
+            long id = Long.parseLong(stampId);
+            if (id <= 0 || id > Integer.MAX_VALUE) {
+                throw new NumberFormatException(stampId);
+            }
+            fileId = (int) id;
+        } catch (NumberFormatException ex) {
+            throw new UnprocessableEntityException("Некорректный stampId: " + stampId);
+        }
+        try {
+            return fileService.getRawFile(fileId);
+        } catch (NotFoundException | IllegalArgumentException ex) {
+            throw new UnprocessableEntityException("Файл печати не найден: " + stampId);
+        }
     }
 }

@@ -29,6 +29,8 @@ export interface InsuranceCompanyDto {
   corrAccount?: string;
   contractText?: string;
   contractRepresentative?: string;
+  /** id файла печати в pt_files */
+  stampFileId?: number | null;
 }
 
 @Injectable({

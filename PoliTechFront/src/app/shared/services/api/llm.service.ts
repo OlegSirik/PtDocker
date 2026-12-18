@@ -38,7 +38,6 @@ export interface LlmPackageCoverDraft {
   isMandatory?: boolean;
   waitingPeriod?: string;
   coverageTerm?: string;
-  isDeductibleMandatory?: boolean;
   deductibles?: LlmPackageDeductibleDraft[];
 }
 

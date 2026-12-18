@@ -9,7 +9,6 @@ public class LlmPackageCoverDraft {
     private Boolean isMandatory;
     private String waitingPeriod;
     private String coverageTerm;
-    private Boolean isDeductibleMandatory;
     private List<LlmPackageDeductibleDraft> deductibles = new ArrayList<>();
 
     public String getCode() {
@@ -42,14 +41,6 @@ public class LlmPackageCoverDraft {
 
     public void setCoverageTerm(String coverageTerm) {
         this.coverageTerm = coverageTerm;
-    }
-
-    public Boolean getIsDeductibleMandatory() {
-        return isDeductibleMandatory;
-    }
-
-    public void setIsDeductibleMandatory(Boolean deductibleMandatory) {
-        isDeductibleMandatory = deductibleMandatory;
     }
 
     public List<LlmPackageDeductibleDraft> getDeductibles() {

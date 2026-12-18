@@ -21,9 +21,8 @@ public final class InsurerMapper {
         insurer.setName( dto.getName());
         insurer.setContractText(dto.getContractText());
         insurer.setContractRepresentative(dto.getContractRepresentative());
+        insurer.setStampId(dto.getStampFileId() == null ? "" : dto.getStampFileId().toString());
         return insurer;
     }
-
-   
 
 }

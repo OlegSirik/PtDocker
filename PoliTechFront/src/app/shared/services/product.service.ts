@@ -106,6 +106,11 @@ export interface PackageFile {
   fileNr?: number;
   /** FORM | STATIC | IOLIST1 | IOLIST2 */
   fileRenderType?: string;
+  width?: number | null;
+  coor_x?: number | null;
+  coor_y?: number | null;
+  /** NONE | LAST | FIRST | ALL */
+  page?: string;
 }
 
 export interface Package {
@@ -117,20 +122,18 @@ export interface Package {
   calculatorId?: number | null;
 }
 
-export interface Limit {
-  nr?: number;
-  sumInsured: number;
-  premium: number;
-}
-
 export interface Cover {
   code: string;
   isMandatory: boolean;
   waitingPeriod: string;
   coverageTerm: string;
-  isDeductibleMandatory: boolean;
+  /** NONE | CALCULATED */
+  sumInsuredMode?: string;
+  /** NONE | CALCULATED */
+  premiumMode?: string;
+  /** NONE | OPTIONAL | MANDATORY */
+  deductibleMode?: string;
   deductibles: Deductible[];
-  limits: Limit[];
 }
 
 export interface Deductible {

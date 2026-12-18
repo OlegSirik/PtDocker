@@ -28,6 +28,7 @@ public final class InsuranceCompanyMapper {
     public static final String K_CORR_ACCOUNT = "corrAccount";
     public static final String K_CONTRACT_TEXT = "contractText";
     public static final String K_CONTRACT_REPRESENTATIVE = "contractRepresentative";
+    public static final String K_STAMP_FILE_ID = "stampFileId";
 
     private InsuranceCompanyMapper() {
     }
@@ -60,6 +61,7 @@ public final class InsuranceCompanyMapper {
                 .corrAccount(p.get(K_CORR_ACCOUNT))
                 .contractText(p.get(K_CONTRACT_TEXT))
                 .contractRepresentative(p.get(K_CONTRACT_REPRESENTATIVE))
+                .stampFileId(parseLong(p.get(K_STAMP_FILE_ID)))
                 .build();
     }
 
@@ -89,6 +91,7 @@ public final class InsuranceCompanyMapper {
         putIfNotBlank(m, K_CORR_ACCOUNT, dto.getCorrAccount());
         putIfNotBlank(m, K_CONTRACT_TEXT, dto.getContractText());
         putIfNotBlank(m, K_CONTRACT_REPRESENTATIVE, dto.getContractRepresentative());
+        putNumber(m, K_STAMP_FILE_ID, dto.getStampFileId());
         return m;
     }
 
@@ -97,4 +100,22 @@ public final class InsuranceCompanyMapper {
             m.put(key, value.trim());
         }
     }
+
+    private static void putNumber(Map<String, String> m, String key, Number value) {
+        if (value != null) {
+            m.put(key, value.toString());
+        }
+    }
+
+    private static Long parseLong(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(value.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
 }

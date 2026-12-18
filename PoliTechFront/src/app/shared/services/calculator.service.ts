@@ -160,6 +160,11 @@ export class CalculatorService extends BaseApiService<Calculator> {
     return of({ ...this.mockData }).pipe(delay(500));
   }
 
+  deleteCalculator(productId: string | number, versionNo: string | number, packageNo: string): Observable<void> {
+    const baseUrl = this.getUrl() + '/products/' + productId + '/versions/' + versionNo + '/packages/' + packageNo;
+    return this.http.delete<void>(baseUrl);
+  }
+
   // PUT calculator (update)
   updateCalculator(calculator: Calculator): Observable<Calculator> {
     

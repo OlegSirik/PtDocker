@@ -53,9 +53,32 @@ import { Cover } from '../../../shared/services/product.service';
         </mat-form-field>
       </div>
       <div class="form-row">
-        <mat-checkbox [(ngModel)]="cover.isDeductibleMandatory" class="checkbox-field">
-          Франшиза обязательна
-        </mat-checkbox>
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Страховая сумма</mat-label>
+          <mat-select [(ngModel)]="cover.sumInsuredMode">
+            <mat-option value="NONE">Пакетная формула</mat-option>
+            <mat-option value="CALCULATED">Расчетное</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Премия</mat-label>
+          <mat-select [(ngModel)]="cover.premiumMode">
+            <mat-option value="NONE">Пакетная формула</mat-option>
+            <mat-option value="CALCULATED">Расчетное</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Франшиза</mat-label>
+          <mat-select [(ngModel)]="cover.deductibleMode">
+            <mat-option value="NONE">нет</mat-option>
+            <mat-option value="OPTIONAL">есть необязательная</mat-option>
+            <mat-option value="MANDATORY">есть обязательная</mat-option>
+          </mat-select>
+        </mat-form-field>
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -97,15 +120,22 @@ export class CoverDialogComponent {
       coverCodeOptions: string[];
     }
   ) {
-    this.cover = data.cover ? { ...data.cover } : {
+    this.cover = data.cover ? {
+      ...data.cover,
+      sumInsuredMode: data.cover.sumInsuredMode || 'NONE',
+      premiumMode: data.cover.premiumMode || 'NONE',
+      deductibleMode: data.cover.deductibleMode || 'NONE'
+    } : {
       code: '',
       isMandatory: true,
       waitingPeriod: '',
       coverageTerm: '',
-      isDeductibleMandatory: false,
-      deductibles: [],
-      limits: []
+      sumInsuredMode: 'NONE',
+      premiumMode: 'NONE',
+      deductibleMode: 'NONE',
+      deductibles: []
     };
+    delete (this.cover as Cover & { isDeductibleMandatory?: boolean }).isDeductibleMandatory;
   }
 
   isValid(): boolean {

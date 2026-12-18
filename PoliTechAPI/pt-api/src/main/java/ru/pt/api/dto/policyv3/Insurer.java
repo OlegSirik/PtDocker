@@ -26,5 +26,9 @@ public class Insurer {
 
     @JsonProperty("name")
     private String name;
+
+    /** id файла печати; пустая строка, если файла нет */
+    @JsonProperty("stampId")
+    private String stampId;
     
 }

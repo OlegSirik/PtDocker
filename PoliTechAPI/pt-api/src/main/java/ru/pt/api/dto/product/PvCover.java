@@ -27,11 +27,17 @@ public class PvCover {
     @JsonProperty("coverageTerm")
     private String coverageTerm;
 
-    @JsonProperty("isDeductibleMandatory")
-    private Boolean isDeductibleMandatory;
+    /** NONE — пакетная формула, CALCULATED — расчетное. */
+    @JsonProperty("sumInsuredMode")
+    private String sumInsuredMode;
 
-    @JsonProperty("limits")
-    private List<PvLimit> limits;
+    /** NONE — пакетная формула, CALCULATED — расчетное. */
+    @JsonProperty("premiumMode")
+    private String premiumMode;
+
+    /** NONE — нет, OPTIONAL — есть необязательная, MANDATORY — есть обязательная. */
+    @JsonProperty("deductibleMode")
+    private String deductibleMode;
 
     public String getCode() {
         return code;
@@ -81,19 +87,27 @@ public class PvCover {
         this.coverageTerm = coverageTerm;
     }
 
-    public Boolean getIsDeductibleMandatory() {
-        return isDeductibleMandatory;
+    public String getSumInsuredMode() {
+        return sumInsuredMode;
     }
 
-    public void setIsDeductibleMandatory(Boolean isDeductibleMandatory) {
-        this.isDeductibleMandatory = isDeductibleMandatory;
+    public void setSumInsuredMode(String sumInsuredMode) {
+        this.sumInsuredMode = sumInsuredMode;
     }
 
-    public List<PvLimit> getLimits() {
-        return limits;
+    public String getPremiumMode() {
+        return premiumMode;
     }
 
-    public void setLimits(List<PvLimit> limits) {
-        this.limits = limits;
+    public void setPremiumMode(String premiumMode) {
+        this.premiumMode = premiumMode;
+    }
+
+    public String getDeductibleMode() {
+        return deductibleMode;
+    }
+
+    public void setDeductibleMode(String deductibleMode) {
+        this.deductibleMode = deductibleMode;
     }
 }

@@ -117,9 +117,6 @@ public class PackageResponseProcessor implements LlmResponseProcessor {
             }
             cover.setWaitingPeriod(text(coverNode, "waitingPeriod"));
             cover.setCoverageTerm(text(coverNode, "coverageTerm"));
-            if (coverNode.has("isDeductibleMandatory") && !coverNode.path("isDeductibleMandatory").isNull()) {
-                cover.setIsDeductibleMandatory(coverNode.path("isDeductibleMandatory").asBoolean());
-            }
             cover.setDeductibles(parseDeductibles(coverNode.path("deductibles"), prefix, errors, warnings));
             covers.add(cover);
         }

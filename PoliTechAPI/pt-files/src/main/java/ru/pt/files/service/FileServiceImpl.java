@@ -23,6 +23,7 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDField;
 import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
@@ -41,6 +42,7 @@ import ru.pt.api.dto.file.FileModel;
 import ru.pt.api.dto.file.FileStorageType;
 import ru.pt.api.dto.file.StorageProperty;
 import ru.pt.api.security.AuthenticatedUser;
+import ru.pt.api.dto.product.PvFile;
 import ru.pt.api.service.file.FileService;
 import ru.pt.api.service.file.FileStorage;
 import ru.pt.auth.repository.TenantRepository;
@@ -409,6 +411,48 @@ public class FileServiceImpl implements FileService {
         } catch (IOException ex) {
             logger.error("Failed to stamp print footers: {}", ex.getMessage(), ex);
             throw new InternalServerErrorException("Failed to stamp print form footers", ex);
+        }
+    }
+
+    @Override
+    public byte[] placeStamp(byte[] pdfBytes, byte[] imageBytes, int width, int x, int y, String page) {
+        if (pdfBytes == null || pdfBytes.length == 0 || imageBytes == null || imageBytes.length == 0 || width <= 0) {
+            return pdfBytes;
+        }
+        String where = page == null ? PvFile.PAGE_NONE : page.trim().toUpperCase();
+        if (PvFile.PAGE_NONE.equals(where)) {
+            return pdfBytes;
+        }
+        try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+            PDImageXObject image = PDImageXObject.createFromByteArray(doc, imageBytes, "stamp");
+            if (image.getWidth() <= 0 || image.getHeight() <= 0) {
+                return pdfBytes;
+            }
+            float targetWidth = width;
+            float targetHeight = image.getHeight() * (targetWidth / image.getWidth());
+            int pageCount = doc.getNumberOfPages();
+            for (int i = 0; i < pageCount; i++) {
+                boolean draw = switch (where) {
+                    case PvFile.PAGE_ALL -> true;
+                    case PvFile.PAGE_FIRST -> i == 0;
+                    case PvFile.PAGE_LAST -> i == pageCount - 1;
+                    default -> false;
+                };
+                if (!draw) {
+                    continue;
+                }
+                PDPage pdfPage = doc.getPage(i);
+                try (PDPageContentStream cs = new PDPageContentStream(
+                        doc, pdfPage, PDPageContentStream.AppendMode.APPEND, true, true)) {
+                    cs.drawImage(image, x, y, targetWidth, targetHeight);
+                }
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            return out.toByteArray();
+        } catch (IOException ex) {
+            logger.error("Failed to place stamp: {}", ex.getMessage(), ex);
+            throw new InternalServerErrorException("Failed to place stamp on PDF", ex);
         }
     }
 

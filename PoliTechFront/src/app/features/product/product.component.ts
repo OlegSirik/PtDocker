@@ -27,14 +27,12 @@ import {
   PackageFile,
   Cover,
   Deductible,
-  Limit,
 } from '../../shared/services/product.service';
 import { ValidatorDialogComponent } from './validator-dialog/validator-dialog.component';
 import { PackageDialogComponent } from './package-dialog/package-dialog.component';
 import { PackageFileDialogComponent, PackageFileDialogResult } from './package-file-dialog/package-file-dialog.component';
 import { CoverDialogComponent } from './cover-dialog/cover-dialog.component';
 import { DeductibleDialogComponent } from './deductible-dialog/deductible-dialog.component';
-import { LimitDialogComponent } from './limit-dialog/limit-dialog.component';
 import { ProductPvVarEditDialogComponent } from './product-pv-var-edit-dialog.component';
 import { Observable, of, from } from 'rxjs';
 import { tap, map, filter, catchError, switchMap, concatMap, toArray } from 'rxjs/operators';
@@ -219,17 +217,13 @@ export class ProductComponent implements OnInit {
   currentPackage: Package | null = null;
 
   // Covers table
-  coversDisplayedColumns = ['code', 'isMandatory', 'waitingPeriod', 'coverageTerm', 'isDeductibleMandatory', 'actions'];
+  coversDisplayedColumns = ['code', 'isMandatory', 'waitingPeriod', 'coverageTerm', 'actions'];
   paginatedCovers: Cover[] = [];
   selectedCoverIndex = -1;
 
   // Deductibles table
   deductiblesDisplayedColumns = ['id', 'text', 'actions'];
   paginatedDeductibles: Deductible[] = [];
-
-  // Limits table
-  limitsDisplayedColumns = ['sumInsured', 'premium', 'actions'];
-  paginatedLimits: Limit[] = [];
 
   // Dropdown options
   coverCodeOptions: string[] = [];
@@ -268,8 +262,8 @@ export class ProductComponent implements OnInit {
   }
 
   // Files table: Тип, Номер, Файл, Статический
-  filesDisplayedColumns = ['fileCode', 'fileNr', 'fileName', 'fileRenderType', 'actions'];
-  files2DisplayedColumns = ['pkg2_file_fileCode', 'pkg2_file_fileNr', 'pkg2_file_fileName', 'pkg2_file_fileRenderType', 'pkg2_file_actions'];
+  filesDisplayedColumns = ['fileCode', 'fileNr', 'fileName', 'fileRenderType', 'width', 'coor_x', 'coor_y', 'page', 'actions'];
+  files2DisplayedColumns = ['pkg2_file_fileCode', 'pkg2_file_fileNr', 'pkg2_file_fileName', 'pkg2_file_fileRenderType', 'pkg2_file_width', 'pkg2_file_coor_x', 'pkg2_file_coor_y', 'pkg2_file_page', 'pkg2_file_actions'];
   businessLineFiles: PackageFile[] = [];
   
   // Files data
@@ -480,13 +474,9 @@ export class ProductComponent implements OnInit {
             if (!pkg.covers) {
               pkg.covers = [];
             }
-            // Ensure deductibles and limits arrays are initialized for all covers
             pkg.covers.forEach((cover: Cover) => {
               if (!cover.deductibles) {
                 cover.deductibles = [];
-              }
-              if (!cover.limits) {
-                cover.limits = [];
               }
             });
           });
@@ -1299,9 +1289,7 @@ export class ProductComponent implements OnInit {
           isMandatory: !!d.isMandatory,
           waitingPeriod: d.waitingPeriod ?? '',
           coverageTerm: d.coverageTerm ?? '',
-          isDeductibleMandatory: !!d.isDeductibleMandatory,
           deductibles,
-          limits: [],
         } as Cover;
       })
       .filter((c): c is Cover => !!c);
@@ -1341,7 +1329,6 @@ export class ProductComponent implements OnInit {
     this.updateFilesTable();
     this.updateCoversTable();
     this.updateDeductiblesTable();
-    this.updateLimitsTable();
   }
 
   openCalculator(pkg: Package): void {
@@ -1369,6 +1356,24 @@ export class ProductComponent implements OnInit {
     console.log('updatePackagesPagination');
   }
 
+  sumInsuredModeLabel(mode?: string): string {
+    return mode === 'CALCULATED' ? 'Расчетное' : 'Пакетная формула';
+  }
+
+  premiumModeLabel(mode?: string): string {
+    return mode === 'CALCULATED' ? 'Расчетное' : 'Пакетная формула';
+  }
+
+  deductibleModeLabel(mode?: string): string {
+    if (mode === 'OPTIONAL') {
+      return 'есть необязательная';
+    }
+    if (mode === 'MANDATORY') {
+      return 'есть обязательная';
+    }
+    return 'нет';
+  }
+
   // Cover methods
   addCover(): void {
     if (this.selectedPackageIndex === -1) return;
@@ -1393,9 +1398,6 @@ export class ProductComponent implements OnInit {
       if (result) {
         if (!result.deductibles) {
           result.deductibles = [];
-        }
-        if (!result.limits) {
-          result.limits = [];
         }
         const packageCode = this.product.packages[this.selectedPackageIndex].code;
         this.productService.addCover(productId, versionNo, packageCode, result, this.product.lockVersion).subscribe({
@@ -1437,12 +1439,8 @@ export class ProductComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        // Preserve existing deductibles and limits arrays
         if (!result.deductibles) {
           result.deductibles = cover.deductibles || [];
-        }
-        if (!result.limits) {
-          result.limits = cover.limits || [];
         }
         const packageCode = this.product.packages[this.selectedPackageIndex].code;
         this.productService.updateCover(productId, versionNo, packageCode, cover.code, result, this.product.lockVersion).subscribe({
@@ -1517,7 +1515,6 @@ export class ProductComponent implements OnInit {
   selectCover(cover: Cover, index: number): void {
     this.selectedCoverIndex = index;
     this.updateDeductiblesTable();
-    this.updateLimitsTable();
   }
 
   private persistSelectedCover(updatedCover: Cover, successMessage: string, errorMessage: string): void {
@@ -1612,8 +1609,7 @@ export class ProductComponent implements OnInit {
         }
         const updatedCover: Cover = {
           ...cover,
-          deductibles: [...deductibles, result],
-          limits: cover.limits ?? []
+          deductibles: [...deductibles, result]
         };
         this.persistSelectedCover(updatedCover, 'Франшиза добавлена', 'Ошибка добавления франшизы');
       }
@@ -1654,8 +1650,7 @@ export class ProductComponent implements OnInit {
         deductibles[index] = result;
         const updatedCover: Cover = {
           ...cover,
-          deductibles,
-          limits: cover.limits ?? []
+          deductibles
         };
         this.persistSelectedCover(updatedCover, 'Франшиза обновлена', 'Ошибка обновления франшизы');
       }
@@ -1673,8 +1668,7 @@ export class ProductComponent implements OnInit {
       deductibles.splice(index, 1);
       const updatedCover: Cover = {
         ...cover,
-        deductibles,
-        limits: cover.limits ?? []
+        deductibles
       };
       this.persistSelectedCover(updatedCover, 'Франшиза удалена', 'Ошибка удаления франшизы');
     }
@@ -1700,131 +1694,6 @@ export class ProductComponent implements OnInit {
 
     // Create a new array reference to trigger Angular change detection
     this.paginatedDeductibles = [...selectedCover.deductibles];
-  }
-
-  // Limits methods
-  addLimit(): void {
-    if (this.selectedPackageIndex === -1 || this.selectedCoverIndex === -1) return;
-    if (!this.canRunServerCrud()) {
-      this.snackBar.open('Сначала сохраните продукт', 'Закрыть', { duration: 3000 });
-      return;
-    }
-
-    const dialogRef = this.dialog.open(LimitDialogComponent, {
-      width: '500px',
-      data: {
-        isNew: true
-      }
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        const cover = this.product.packages[this.selectedPackageIndex].covers[this.selectedCoverIndex];
-        const limits = cover.limits ?? [];
-        
-        // Validate: sumInsured must be unique, sumInsured and premium must be > 0
-        if (!result.sumInsured || result.sumInsured <= 0) {
-          this.snackBar.open('Страховая сумма должна быть больше 0', 'Закрыть', { duration: 3000 });
-          return;
-        }
-        if (!result.premium || result.premium <= 0) {
-          this.snackBar.open('Премия должна быть больше 0', 'Закрыть', { duration: 3000 });
-          return;
-        }
-        if (limits.some(l => l.sumInsured === result.sumInsured)) {
-          this.snackBar.open('Страховая сумма должна быть уникальной', 'Закрыть', { duration: 3000 });
-          return;
-        }
-        const updatedCover: Cover = {
-          ...cover,
-          limits: [...limits, result],
-          deductibles: cover.deductibles ?? []
-        };
-        this.persistSelectedCover(updatedCover, 'Лимит добавлен', 'Ошибка добавления лимита');
-      }
-    });
-  }
-
-  editLimit(limit: Limit, index: number): void {
-    if (!this.canRunServerCrud()) {
-      this.snackBar.open('Сначала сохраните продукт', 'Закрыть', { duration: 3000 });
-      return;
-    }
-    const dialogRef = this.dialog.open(LimitDialogComponent, {
-      width: '500px',
-      data: {
-        limit: limit,
-        isNew: false
-      }
-    });
-
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        const cover = this.product.packages[this.selectedPackageIndex].covers[this.selectedCoverIndex];
-        const limits = [...(cover.limits ?? [])];
-        
-        // Validate: sumInsured must be unique (excluding current index), sumInsured and premium must be > 0
-        if (!result.sumInsured || result.sumInsured <= 0) {
-          this.snackBar.open('Страховая сумма должна быть больше 0', 'Закрыть', { duration: 3000 });
-          return;
-        }
-        if (!result.premium || result.premium <= 0) {
-          this.snackBar.open('Премия должна быть больше 0', 'Закрыть', { duration: 3000 });
-          return;
-        }
-        if (limits.some((l, i) => l.sumInsured === result.sumInsured && i !== index)) {
-          this.snackBar.open('Страховая сумма должна быть уникальной', 'Закрыть', { duration: 3000 });
-          return;
-        }
-        limits[index] = result;
-        const updatedCover: Cover = {
-          ...cover,
-          limits,
-          deductibles: cover.deductibles ?? []
-        };
-        this.persistSelectedCover(updatedCover, 'Лимит обновлен', 'Ошибка обновления лимита');
-      }
-    });
-  }
-
-  deleteLimit(limit: Limit, index: number): void {
-    if (!this.canRunServerCrud()) {
-      this.snackBar.open('Сначала сохраните продукт', 'Закрыть', { duration: 3000 });
-      return;
-    }
-    if (confirm('Удалить лимит?')) {
-      const cover = this.product.packages[this.selectedPackageIndex].covers[this.selectedCoverIndex];
-      const limits = [...(cover.limits ?? [])];
-      limits.splice(index, 1);
-      const updatedCover: Cover = {
-        ...cover,
-        limits,
-        deductibles: cover.deductibles ?? []
-      };
-      this.persistSelectedCover(updatedCover, 'Лимит удален', 'Ошибка удаления лимита');
-    }
-  }
-
-  updateLimitsTable(): void {
-    if (this.selectedPackageIndex === -1 || this.selectedCoverIndex === -1) {
-      this.paginatedLimits = [];
-      return;
-    }
-
-    const selectedPackage = this.product.packages[this.selectedPackageIndex];
-    if (!selectedPackage || !selectedPackage.covers || this.selectedCoverIndex >= selectedPackage.covers.length) {
-      this.paginatedLimits = [];
-      return;
-    }
-
-    const selectedCover = selectedPackage.covers[this.selectedCoverIndex];
-    if (!selectedCover || !selectedCover.limits) {
-      this.paginatedLimits = [];
-      return;
-    }
-
-    // Create a new array reference to trigger Angular change detection
-    this.paginatedLimits = [...selectedCover.limits];
   }
 
   updateTables(): void {
@@ -2443,7 +2312,11 @@ export class ProductComponent implements OnInit {
               fileCode: result.fileCode,
               fileName: result.fileName,
               fileNr: result.fileNr,
-              fileRenderType: result.fileRenderType || 'FORM'
+              fileRenderType: result.fileRenderType || 'FORM',
+              width: result.width,
+              coor_x: result.coor_x,
+              coor_y: result.coor_y,
+              page: result.page || 'NONE'
             });
             this.updateFilesTable();
             this.updateChanges();
@@ -2459,7 +2332,11 @@ export class ProductComponent implements OnInit {
                 fileName: uploaded.name || result.fileName,
                 fileId,
                 fileNr: result.fileNr,
-                fileRenderType: result.fileRenderType || 'FORM'
+                fileRenderType: result.fileRenderType || 'FORM',
+                width: result.width,
+                coor_x: result.coor_x,
+                coor_y: result.coor_y,
+                page: result.page || 'NONE'
               });
               this.updateFilesTable();
               this.updateChanges();

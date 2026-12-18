@@ -82,6 +82,9 @@ public final class AuthZMatrix {
             formatPermission(AuthZ.ResourceType.CLIENT_PRODUCTS, AuthZ.Action.ALL),
             formatPermission(AuthZ.ResourceType.CLIENT, AuthZ.Action.LIST),
             formatPermission(AuthZ.ResourceType.CLIENT, AuthZ.Action.VIEW),
+            formatPermission(AuthZ.ResourceType.CLIENT, AuthZ.Action.MANAGE),
+            formatPermission(AuthZ.ResourceType.ACCOUNT, AuthZ.Action.LIST),
+            
             formatPermission(AuthZ.ResourceType.LOB, AuthZ.Action.ALL),
             
             formatPermission(AuthZ.ResourceType.ACCOUNT_PRODUCT, AuthZ.Action.ALL),

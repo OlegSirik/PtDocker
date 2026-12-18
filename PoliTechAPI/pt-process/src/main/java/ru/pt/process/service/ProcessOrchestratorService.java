@@ -68,7 +68,6 @@ import ru.pt.process.utils.MdcWrapper;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -155,7 +154,16 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
                 varCtx.put(sumInsuredDef.getCode(), cover.getSumInsured());
                 varCtx.put(premiumDef.getCode(), cover.getPremium());
                 varCtx.put(deductibleNrDef.getCode(), cover.getDeductibleId());
+
+                cover.setSumInsured(null);
+                cover.setPremium(null);
+                cover.setDeductibleId(null);
+                cover.setDeductibleText(null);
             }
+            insuredObject.setSumInsured(null);
+            insuredObject.setPremium(null);
+            insuredObject.setDeductibleId(null);
+            insuredObject.setDeductibleText(null);
         }
         CalculatorModel calculatorModel = calculatorService.getCalculator(
             tenantId,
@@ -178,13 +186,19 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
                 singleIo.getPackageCode(), 
                 varCtx );
 
-            postProcessService.setCovers(singleIo, varCtx);
+            postProcessService.setCovers(singleIo, varCtx, product);
 
             for (Cover cover : singleIo.getCoverages()) {
                 if (cover == null || cover.getCoverageCode() == null) {
                     continue;
                 }
                 String coverCode = cover.getCoverageCode();
+                PvCover pvCover = PostProcessService.findPackageCover(product, singleIo.getPackageCode(), coverCode);
+                if (!PostProcessService.keepsDeductible(pvCover == null ? null : pvCover.getDeductibleMode())) {
+                    cover.setDeductibleId(null);
+                    cover.setDeductibleText(null);
+                    continue;
+                }
                 PvVarDefinition deductibleNrDef = PvVarDefinition.fromPvVar(PvVar.varDeductibleNr(coverCode));
                 BigDecimal deductibleNr = varCtx.getDecimal(deductibleNrDef.getCode());
                 if (deductibleNr != null) {
@@ -195,6 +209,9 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
                             deductibleNr.longValue());
                     cover.setDeductibleId(deductibleNr.longValue());
                     cover.setDeductibleText(deductibleText);
+                } else {
+                    cover.setDeductibleId(null);
+                    cover.setDeductibleText(null);
                 }
             }
 
@@ -208,8 +225,8 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         // записывает его обратно в JSON, и следующая итерация прочитала бы чужую сумму.
         BigDecimal totalPremium = calculateTotalPremium(stdPolicy);
         if (totalPremium.compareTo(BigDecimal.ZERO) <= 0) {
-            totalPremium = sumCoverPremiumsFromContext(varCtx);
-            applyContextPremiumsToCovers(singleIo, varCtx);
+            applyContextPremiumsToCovers(singleIo, product, varCtx);
+            totalPremium = calculateTotalPremium(stdPolicy);
         }
         stdPolicy.setPremium(totalPremium);
         logger.debug("Premium calculated. totalPremium={}", totalPremium);
@@ -759,23 +776,10 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
         return premium;
     }
 
-    /** Сумма всех co_*_premium из контекста (fallback, если covers пусты/не смапились). */
-    private BigDecimal sumCoverPremiumsFromContext(CalculatorContext varCtx) {
-        BigDecimal sum = BigDecimal.ZERO;
-        for (Map.Entry<String, Object> e : varCtx.getValues().entrySet()) {
-            String code = e.getKey();
-            if (code == null || !code.startsWith("co_") || !code.endsWith("_premium")) {
-                continue;
-            }
-            BigDecimal v = varCtx.getDecimal(code);
-            if (v != null) {
-                sum = sum.add(v);
-            }
-        }
-        return sum;
-    }
-
-    private void applyContextPremiumsToCovers(InsuredObject insuredObject, CalculatorContext varCtx) {
+    private void applyContextPremiumsToCovers(
+            InsuredObject insuredObject,
+            ProductVersionModel product,
+            CalculatorContext varCtx) {
         if (insuredObject == null || insuredObject.getCoverages() == null) {
             return;
         }
@@ -783,16 +787,21 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
             if (cover == null || cover.getCoverageCode() == null) {
                 continue;
             }
-            if (cover.getPremium() != null && cover.getPremium().compareTo(BigDecimal.ZERO) > 0) {
-                continue;
+            PvCover pvCover = PostProcessService.findPackageCover(
+                    product, insuredObject.getPackageCode(), cover.getCoverageCode());
+            if (PostProcessService.copiesAmount(cover.getCoverageCode(), pvCover == null ? null : pvCover.getPremiumMode())
+                    && (cover.getPremium() == null || cover.getPremium().compareTo(BigDecimal.ZERO) <= 0)) {
+                BigDecimal premium = varCtx.getDecimal(PvVar.varPremium(cover.getCoverageCode()).getVarCode());
+                if (premium != null) {
+                    cover.setPremium(premium);
+                }
             }
-            BigDecimal premium = varCtx.getDecimal(PvVar.varPremium(cover.getCoverageCode()).getVarCode());
-            if (premium != null) {
-                cover.setPremium(premium);
-            }
-            BigDecimal sumInsured = varCtx.getDecimal(PvVar.varSumInsured(cover.getCoverageCode()).getVarCode());
-            if (sumInsured != null) {
-                cover.setSumInsured(sumInsured);
+            if (PostProcessService.copiesAmount(cover.getCoverageCode(), pvCover == null ? null : pvCover.getSumInsuredMode())
+                    && cover.getSumInsured() == null) {
+                BigDecimal sumInsured = varCtx.getDecimal(PvVar.varSumInsured(cover.getCoverageCode()).getVarCode());
+                if (sumInsured != null) {
+                    cover.setSumInsured(sumInsured);
+                }
             }
         }
     }

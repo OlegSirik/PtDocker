@@ -202,8 +202,8 @@ public class ProductDocumentationGenerator {
                 appendLine(md, "");
                 continue;
             }
-            appendLine(md, "| Код | Название | Обязательность | Период исключения | Период страхования | Франшиза обязательна | Список рисков | Список франшиз |");
-            appendLine(md, "|-----|----------|----------------|-------------------|--------------------|----------------------|---------------|----------------|");
+            appendLine(md, "| Код | Название | Обязательность | Период исключения | Период страхования | Режим франшизы | Список рисков | Список франшиз |");
+            appendLine(md, "|-----|----------|----------------|-------------------|--------------------|----------------|---------------|----------------|");
             for (PvCover cover : covers) {
                 LobCover lobCover = lobCovers.get(cover.getCode());
                 appendLine(md, String.format(
@@ -213,7 +213,7 @@ public class ProductDocumentationGenerator {
                         bool(cover.getIsMandatory()),
                         cell(cover.getWaitingPeriod()),
                         cell(cover.getCoverageTerm()),
-                        bool(cover.getIsDeductibleMandatory()),
+                        cell(cover.getDeductibleMode()),
                         cell(lobCover != null ? lobCover.getRisks() : null),
                         cell(formatDeductiblesList(cover.getDeductibles()))));
             }

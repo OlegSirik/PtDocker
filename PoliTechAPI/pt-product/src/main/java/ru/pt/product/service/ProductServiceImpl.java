@@ -664,9 +664,10 @@ public class ProductServiceImpl implements ProductService {
                 c.setIsMandatory(cover.getIsMandatory());
                 c.setWaitingPeriod(cover.getWaitingPeriod());
                 c.setCoverageTerm(cover.getCoverageTerm());
-                c.setIsDeductibleMandatory(cover.getIsDeductibleMandatory());
+                c.setSumInsuredMode(cover.getSumInsuredMode());
+                c.setPremiumMode(cover.getPremiumMode());
+                c.setDeductibleMode(cover.getDeductibleMode());
                 c.setDeductibles(cover.getDeductibles());
-                c.setLimits(cover.getLimits());
             });
         });
         return saveVersion(tenantId, productId, versionNo, pv);

@@ -145,4 +145,25 @@
       </div>
     </mat-card-content>
   </mat-card>
+
+  <mat-card class="data-card" *ngIf="isNewRecord || !loading">
+    <mat-card-header>
+      <mat-card-title>Печать</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="stamp-upload">
+        <input #stampInput type="file" accept="image/*" hidden (change)="onStampSelected($event)" />
+        <button mat-stroked-button type="button" (click)="stampInput.click()" [disabled]="loading">
+          <mat-icon>upload</mat-icon>
+          Загрузить файл
+        </button>
+      </div>
+      <img
+        *ngIf="stampPreviewUrl"
+        class="stamp-preview"
+        [src]="stampPreviewUrl"
+        alt="Печать"
+      />
+    </mat-card-content>
+  </mat-card>
 </div>

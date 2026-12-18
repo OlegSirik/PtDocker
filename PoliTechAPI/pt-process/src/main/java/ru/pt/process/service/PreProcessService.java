@@ -12,7 +12,6 @@ import ru.pt.api.dto.product.*;
 import ru.pt.process.utils.PeriodUtils;
 import ru.pt.domain.model.VariableContext;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZonedDateTime;
@@ -21,7 +20,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.time.ZoneId;
 import ru.pt.api.dto.policy.StdPolicy;
 import ru.pt.domain.process.document.ProcessList;
@@ -166,12 +164,6 @@ public class PreProcessService {
                             if (insuredObject.getDeductibleText() != null) {
                                 policyCover.setDeductibleText(insuredObject.getDeductibleText());
                             }
-                        }
-
-                        PvLimit pvLimit = getPvLimit(pvCover, policyCover.getSumInsured());
-                        if (pvLimit != null) {
-                            policyCover.setSumInsured(pvLimit.getSumInsured());
-                            policyCover.setPremium(pvLimit.getPremium());
                         }
 
                         PvDeductible pvDeductible = getPvDeductible(pvCover, policyCover);
@@ -378,64 +370,43 @@ public class PreProcessService {
     }
 
 
-    public static PvLimit getPvLimit(PvCover pvCover, BigDecimal sumInsured) {
-        logger.debug("Resolving limit. coverCode={}, requestedSumInsured={}", pvCover.getCode(), sumInsured);
-
-        // если на покрытии только 1 лимит то он является единственно возможным
-        // иначе проверяем, что переданная страховая сумма есть в списке возможных сумм
-        if (pvCover.getLimits() != null && pvCover.getLimits().size() == 1) {
-            logger.debug("Single limit found for cover {}", pvCover.getCode());
-            return pvCover.getLimits().get(0);
-        }
-
-        if (sumInsured == null) {
-            logger.debug("No sum insured provided, returning null");
+    public static PvDeductible getPvDeductible(PvCover pvCover, Cover policyCover) {
+        String mode = deductibleMode(pvCover);
+        logger.debug("Resolving deductible. coverCode={}, deductibleMode={}", pvCover.getCode(), mode);
+        if ("NONE".equals(mode)) {
             return null;
         }
 
-
-        for (PvLimit pvLimit : pvCover.getLimits()) {
-            if (Objects.equals(pvLimit.getSumInsured(), sumInsured)) {
-                logger.debug("Matched limit. sumInsured={}, premium={}", pvLimit.getSumInsured(), pvLimit.getPremium());
-                return pvLimit;
-            }
-        }
-        logger.warn("No matching limit found for sumInsured={}", sumInsured);
-        return null;
-    }
-
-    public static PvDeductible getPvDeductible(PvCover pvCover, Cover policyCover) {
-        logger.debug("Resolving deductible. coverCode={}, isMandatory={}", pvCover.getCode(), pvCover.getIsDeductibleMandatory());
-        // если франшиза обязательна и в списке только одно значение то берем его
-        // если франшиза обязательна а щапросе не ередена ничего, то берем франшизу с минимальным номером
-        // если чтото передано, то проверяем по списку что это значение есть
-        Long deductibleId = policyCover.getDeductibleId();
-
-        // В списке нет франшиз
         if (pvCover.getDeductibles() == null || pvCover.getDeductibles().isEmpty()) {
             logger.debug("No deductibles available for cover {}", pvCover.getCode());
             return null;
         }
 
+        Long deductibleId = policyCover.getDeductibleId();
         if (deductibleId != null) {
-        // Переданная франшиза есть в списке. Проверка по номеру из справочника.
-        for (PvDeductible pvDed : pvCover.getDeductibles()) {
-            if (deductibleId.equals(pvDed.getId())) {
-                return pvDed;
-            }
-        }
-    }
-        // Ничего не нашли по переданному. Проверяем что в покрытии есть обязательная франшиза.
-        // тогда берем c минимальным номером
-        if (pvCover.getIsDeductibleMandatory()) {
-            List<PvDeductible> deductibles = pvCover.getDeductibles();
-            if (deductibles != null && !deductibles.isEmpty()) {
-                deductibles.sort(Comparator.comparingLong(d -> d.getId()));
-                return deductibles.get(0);
+            for (PvDeductible pvDed : pvCover.getDeductibles()) {
+                if (deductibleId.equals(pvDed.getId())) {
+                    return pvDed;
+                }
             }
         }
 
+        if ("MANDATORY".equals(mode)) {
+            List<PvDeductible> deductibles = pvCover.getDeductibles();
+            deductibles.sort(Comparator.comparingLong(d -> d.getId()));
+            return deductibles.get(0);
+        }
+
         return null;
+    }
+
+    /** NONE, если режим не задан. */
+    private static String deductibleMode(PvCover pvCover) {
+        String mode = pvCover.getDeductibleMode();
+        if (mode == null || mode.isBlank()) {
+            return "NONE";
+        }
+        return mode.trim().toUpperCase();
     }
  
 

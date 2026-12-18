@@ -12,6 +12,10 @@
       <button mat-icon-button type="button" class="header-icon-button" aria-label="Make template" [disabled]="!calculator.id || templateSaving" (click)="makeTemplate()">
         <mat-icon>content_copy</mat-icon>
       </button>
+      <button mat-stroked-button color="warn" type="button" [disabled]="deletingCalculator" (click)="deleteCalculator()">
+        <mat-icon>delete</mat-icon>
+        Удалить
+      </button>
       <button mat-flat-button color="primary" type="button" class="save-button" [disabled]="!hasChanges" (click)="save()">
         <mat-icon>save</mat-icon>
         Save

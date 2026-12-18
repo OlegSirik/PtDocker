@@ -31,6 +31,24 @@ public class PvFile {
     @JsonProperty("fileRenderType")
     private String fileRenderType;
 
+    @JsonProperty("width")
+    private Integer width;
+
+    @JsonProperty("coor_x")
+    private Integer coorX;
+
+    @JsonProperty("coor_y")
+    private Integer coorY;
+
+    /** NONE, LAST, FIRST, ALL. Пустое значение → NONE. */
+    @JsonProperty("page")
+    private String page;
+
+    public static final String PAGE_NONE = "NONE";
+    public static final String PAGE_LAST = "LAST";
+    public static final String PAGE_FIRST = "FIRST";
+    public static final String PAGE_ALL = "ALL";
+
     public PvFile() {
     }
 
@@ -101,5 +119,49 @@ public class PvFile {
 
     public boolean isStaticRender() {
         return RENDER_STATIC.equals(effectiveFileRenderType());
+    }
+
+    public Integer getWidth() {
+        return width;
+    }
+
+    public void setWidth(Integer width) {
+        this.width = width;
+    }
+
+    public Integer getCoorX() {
+        return coorX;
+    }
+
+    public void setCoorX(Integer coorX) {
+        this.coorX = coorX;
+    }
+
+    public Integer getCoorY() {
+        return coorY;
+    }
+
+    public void setCoorY(Integer coorY) {
+        this.coorY = coorY;
+    }
+
+    public String getPage() {
+        return page;
+    }
+
+    public void setPage(String page) {
+        this.page = page;
+    }
+
+    /** Нормализованная страница печати; пустое/неизвестное → NONE. */
+    public String effectivePage() {
+        if (page == null || page.isBlank()) {
+            return PAGE_NONE;
+        }
+        String code = page.trim().toUpperCase();
+        return switch (code) {
+            case PAGE_NONE, PAGE_LAST, PAGE_FIRST, PAGE_ALL -> code;
+            default -> PAGE_NONE;
+        };
     }
 }

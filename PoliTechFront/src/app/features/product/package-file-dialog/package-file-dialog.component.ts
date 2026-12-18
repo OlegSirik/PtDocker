@@ -12,6 +12,10 @@ export interface PackageFileDialogResult {
   fileName: string;
   fileNr: number;
   fileRenderType: string;
+  width: number | null;
+  coor_x: number | null;
+  coor_y: number | null;
+  page: string;
   file: File | null;
 }
 
@@ -55,6 +59,35 @@ export interface PackageFileDialogResult {
         </mat-form-field>
       </div>
       <div class="form-row">
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Ширина</mat-label>
+          <input matInput type="number" [(ngModel)]="width">
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Координата X</mat-label>
+          <input matInput type="number" [(ngModel)]="coorX">
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Координата Y</mat-label>
+          <input matInput type="number" [(ngModel)]="coorY">
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Страница</mat-label>
+          <mat-select [(ngModel)]="page" required>
+            <mat-option value="NONE">NONE</mat-option>
+            <mat-option value="LAST">LAST</mat-option>
+            <mat-option value="FIRST">FIRST</mat-option>
+            <mat-option value="ALL">ALL</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="form-row">
         <label class="file-label">Файл PDF (необязательно)</label>
         <input type="file" accept=".pdf,application/pdf" (change)="onFileSelected($event)" />
         @if (selectedFile) {
@@ -84,6 +117,10 @@ export class PackageFileDialogComponent {
   fileName = '';
   fileNr = 1;
   fileRenderType = 'FORM';
+  width: number | null = null;
+  coorX: number | null = null;
+  coorY: number | null = null;
+  page = 'NONE';
   selectedFile: File | null = null;
 
   constructor(
@@ -115,13 +152,21 @@ export class PackageFileDialogComponent {
   }
 
   isValid(): boolean {
-    if (!this.fileCode || !this.fileNr || this.fileNr < 1 || !this.fileRenderType) {
+    if (!this.fileCode || !this.fileNr || this.fileNr < 1 || !this.fileRenderType || !this.page) {
       return false;
     }
     const duplicate = (this.data.existingKeys || []).some(
       k => k.fileCode === this.fileCode && k.fileNr === this.fileNr
     );
     return !duplicate;
+  }
+
+  private toIntOrNull(value: unknown): number | null {
+    if (value === '' || value == null) {
+      return null;
+    }
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.trunc(n) : null;
   }
 
   submit(): void {
@@ -133,6 +178,10 @@ export class PackageFileDialogComponent {
       fileName: this.fileName || this.fileCode,
       fileNr: this.fileNr,
       fileRenderType: this.fileRenderType,
+      width: this.toIntOrNull(this.width),
+      coor_x: this.toIntOrNull(this.coorX),
+      coor_y: this.toIntOrNull(this.coorY),
+      page: this.page,
       file: this.selectedFile
     });
   }

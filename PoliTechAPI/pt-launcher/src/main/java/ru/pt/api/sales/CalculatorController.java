@@ -156,6 +156,17 @@ public class CalculatorController  {
         
     }
 
+    @DeleteMapping("/products/{productId}/versions/{versionNo}/packages/{packageNo}")
+    public ResponseEntity<Void> deleteCalculator(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user,
+            @PathVariable("productId") Long productId,
+            @PathVariable("versionNo") Long versionNo,
+            @PathVariable("packageNo") String packageNo) {
+        calculateService.deleteCalculator(user.getTenantId(), productId, versionNo, packageNo);
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping("/products/{productId}/versions/{versionNo}/packages/{packageNo}")
     public ResponseEntity<CalculatorModel> updateCalculator(
             @PathVariable String tenantCode,

@@ -54,5 +54,19 @@
       text-align: center;
       color: #666;
     }
+
+    .stamp-upload {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 56px;
+    }
+
+    .stamp-preview {
+      display: block;
+      margin-top: 8px;
+      height: auto;
+      max-width: 100%;
+    }
   }
 }
