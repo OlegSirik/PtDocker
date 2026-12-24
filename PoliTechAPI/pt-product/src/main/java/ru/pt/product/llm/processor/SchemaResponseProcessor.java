@@ -13,11 +13,9 @@ import ru.pt.api.dto.product.PvVar;
 import ru.pt.product.llm.util.JsonExtractor;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -70,11 +68,11 @@ public class SchemaResponseProcessor implements LlmResponseProcessor {
                 }
             }
 
-            Map<String, Long> existingIdsByCode = new HashMap<>();
+            Set<Long> existingIds = new HashSet<>();
             if (productVars != null) {
                 for (PvVar var : productVars) {
-                    if (var != null && var.getVarCode() != null && !var.getVarCode().isBlank()) {
-                        existingIdsByCode.put(var.getVarCode(), var.getId());
+                    if (var != null && var.getId() != null) {
+                        existingIds.add(var.getId());
                     }
                 }
             }
@@ -185,25 +183,16 @@ public class SchemaResponseProcessor implements LlmResponseProcessor {
                     attr.setIsSystem(false);
                 }
 
-                String parentVarCode = trim(attr.getParentVarCode());
-                if (!parentVarCode.isBlank()) {
-                    attr.setParentVarCode(parentVarCode);
-                    if (attr.getParentId() == null && existingIdsByCode.containsKey(parentVarCode)) {
-                        attr.setParentId(existingIdsByCode.get(parentVarCode));
-                    } else if (attr.getParentId() == null && !draftCodes.contains(parentVarCode)
-                            && !known.contains(parentVarCode)) {
-                        // Parent may be an earlier OBJECT in the same draft
-                        boolean earlierInDraft = attributes.subList(0, i).stream()
-                                .anyMatch(a -> a != null && parentVarCode.equals(trim(a.getVarCode())));
-                        if (!earlierInDraft) {
-                            errors.add(prefix + ".parentVarCode not found: " + parentVarCode);
-                        }
-                    }
-                } else if (attr.getParentId() != null) {
-                    boolean parentKnown = productVars != null && productVars.stream()
-                            .anyMatch(v -> v != null && attr.getParentId().equals(v.getId()));
-                    if (!parentKnown) {
+                if (attr.getParentId() != null) {
+                    if (!existingIds.contains(attr.getParentId())) {
                         warnings.add(prefix + ".parent_id not found in current schema: " + attr.getParentId());
+                    }
+                } else {
+                    Long resolved = findExistingParentId(varPath, productVars);
+                    if (resolved != null) {
+                        attr.setParentId(resolved);
+                    } else if (!hasEarlierDraftParentPath(attributes, i, varPath)) {
+                        warnings.add(prefix + ".parent_id is required for an existing parent");
                     }
                 }
 
@@ -223,6 +212,53 @@ public class SchemaResponseProcessor implements LlmResponseProcessor {
         } catch (Exception ex) {
             return LlmProcessedResult.fail(List.of("Parse error: " + ex.getMessage()));
         }
+    }
+
+    private static Long findExistingParentId(String varPath, List<PvVar> productVars) {
+        if (productVars == null || varPath == null || varPath.isBlank()) {
+            return null;
+        }
+        String bestPath = null;
+        Long bestId = null;
+        for (PvVar var : productVars) {
+            if (var == null || var.getId() == null) {
+                continue;
+            }
+            String parentPath = trim(var.getVarPath());
+            if (parentPath.isBlank() || !isChildPath(varPath, parentPath)) {
+                continue;
+            }
+            if (bestPath == null || parentPath.length() > bestPath.length()) {
+                bestPath = parentPath;
+                bestId = var.getId();
+            }
+        }
+        return bestId;
+    }
+
+    private static boolean hasEarlierDraftParentPath(
+            List<LlmSchemaAttributeDraft> attributes, int index, String varPath) {
+        if (varPath == null || varPath.isBlank()) {
+            return false;
+        }
+        for (int i = 0; i < index; i++) {
+            LlmSchemaAttributeDraft earlier = attributes.get(i);
+            if (earlier == null) {
+                continue;
+            }
+            String parentPath = trim(earlier.getVarPath());
+            if (!parentPath.isBlank() && isChildPath(varPath, parentPath)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isChildPath(String childPath, String parentPath) {
+        if (childPath.equals(parentPath)) {
+            return false;
+        }
+        return childPath.startsWith(parentPath + ".") || childPath.startsWith(parentPath + "[");
     }
 
     private static String text(JsonNode node, String field) {

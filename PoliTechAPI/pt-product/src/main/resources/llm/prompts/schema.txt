@@ -15,8 +15,8 @@ varCode | varName | varPath | varType | id | parent_id | varList
 - Новые листья обычно varType=IN; контейнеры — OBJECT (varDataType=OBJECT).
 - varPath должен продолжать путь родителя (JsonPath).
 - varCode уникален в схеме; не дублируй существующие коды.
-- Родителя указывай через parentVarCode (существующий varCode из контекста) и/или parent_id (id из контекста).
-- Если нужен новый OBJECT-контейнер (например Vehicle), сначала узел OBJECT, затем его листья с parentVarCode этого контейнера.
+- Родителя указывай только через parent_id: id существующего узла из контекста.
+- Если нужен новый OBJECT-контейнер (например Vehicle), сначала узел OBJECT с parent_id существующего родителя, затем его листья с parent_id = null. varPath листа должен продолжать varPath нового контейнера.
 - varDataType для листьев: STRING | NUMBER | DATE | TIME; для OBJECT — OBJECT.
 - isSystem всегда false для новых узлов.
 - Если атрибуту нужен список допустимых значений:
@@ -46,8 +46,7 @@ varCode | varName | varPath | varType | id | parent_id | varList
       "varPath": "insuredObjects[0].device.deviceTypeCode",
       "varType": "IN",
       "varDataType": "STRING",
-      "parentVarCode": "io_device",
-      "parent_id": null,
+      "parent_id": 11061,
       "varList": "deviceType",
       "varValue": "",
       "isSystem": false

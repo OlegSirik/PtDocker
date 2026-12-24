@@ -17,6 +17,11 @@ public interface ProcessOrchestrator {
     StdPolicy quote(StdPolicy policy);
 
     /**
+     * Тестовая котировка DEV-версии продукта, независимо от dataScope сессии продаж.
+     */
+    StdPolicy quoteDev(StdPolicy policy);
+
+    /**
      * Оформление договора (формат-независимый вход).
      * Маппинг wire JSON → {@link StdPolicy} выполняется на уровне API-контроллера.
      */

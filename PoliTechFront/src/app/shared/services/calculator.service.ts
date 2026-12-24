@@ -6,6 +6,10 @@ import { AuthService } from './auth.service';
 import { BaseApiService } from './api/base-api.service';
 import { EnvService } from './env.service';
 
+export interface CalculatorError {
+  error: string;
+}
+
 export interface Calculator {
   id?: string;
   productId: string;
@@ -16,6 +20,7 @@ export interface Calculator {
   vars: CalculatorVar[];
   formulas: CalculatorFormula[];
   coefficients: CalculatorCoefficient[];
+  errors?: CalculatorError[];
 }
 
 /** varKind словаря калькулятора (изолирован от product varType). */
@@ -92,7 +97,8 @@ export interface CalculatorTemplateLine {
 export interface CalculatorTemplate {
   calculatorId?: number;
   calculatorName?: string;
-  lines: CalculatorTemplateLine[];
+  lines?: CalculatorTemplateLine[];
+  calculator?: Calculator;
 }
 
 @Injectable({

@@ -412,14 +412,16 @@ export class CalculatorComponent implements OnInit {
   }
 
 
-  sortedTemplateLines(template: CalculatorTemplate): { lineNr: number; text: string }[] {
-    const lines = template?.lines ?? [];
-    return [...lines]
-      .map((line) => ({
-        lineNr: Number(line.lineNr ?? 0),
-        text: line.text ?? ''
-      }))
-      .sort((a, b) => a.lineNr - b.lineNr);
+  templateFormulaTexts(template: CalculatorTemplate): { name: string; text: string }[] {
+    const calculator = template?.calculator;
+    const formulas = calculator?.formulas ?? [];
+    const vars = calculator?.vars ?? [];
+    return formulas
+      .filter((formula): formula is CalculatorFormula => !!formula)
+      .map((formula) => ({
+        name: formula.varName || formula.varCode || '',
+        text: this.textProcessorService.toReadableText(formula.lines ?? [], vars)
+      }));
   }
 
   makeTemplate(): void {
@@ -433,7 +435,7 @@ export class CalculatorComponent implements OnInit {
       this.calculatorService.createTemplate(lob, id).subscribe({
         next: (template) => {
           this.templateSaving = false;
-          this.snackBar.open(`Шаблон создан (${template?.lines?.length ?? 0} строк)`, 'Закрыть', { duration: 3000 });
+          this.snackBar.open('Шаблон создан', 'Закрыть', { duration: 3000 });
         },
         error: () => {
           this.templateSaving = false;

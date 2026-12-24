@@ -198,9 +198,9 @@ public interface ProductService {
     ProductVersionModel deleteVar(Long tenantId, Long productId, Long versionNo, String varCode);
 
     /**
-     * После изменения LOB: для всех ACTIVE DEV-продуктов с этим {@code lobCode}
-     * пересобрать {@code vars = lob.mpVars + overlay(isDeleted, varValue, isTarifFactor)} и сохранить
-     * (optimistic lock bump).
+     * Опционально переписать сохранённый снимок DEV-продуктов LOB.
+     * Актуальность GET DEV от этого метода не зависит: чтение само собирает
+     * {@code vars = lob.mpVars + overlay}.
      */
     void rematerializeDevProductsForLob(Long tenantId, String lobCode);
 

@@ -1,6 +1,7 @@
 package ru.pt.product.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -354,7 +355,7 @@ public class SchemaServiceImpl implements SchemaService {
         }
     }
 
-    private static LobVar toLobVar(AttributeDefEntity e) {
+    private LobVar toLobVar(AttributeDefEntity e) {
         VarDataType vdt = VarDataType.parse(e.getVarDataType());
         String defaultState = AttributeDefaultState.normalize(e.getDefaultState());
         return LobVar.builder()
@@ -375,6 +376,189 @@ public class SchemaServiceImpl implements SchemaService {
                 .defaultState(defaultState)
                 .masterDocumentId(blankToNull(e.getMasterDocumentId()))
                 .build();
+    }
+
+    private List<LobVar> mapTableToLobVars(List<AttributeDefEntity> rows) {
+        List<LobVar> result = new ArrayList<>(rows.size());
+        for (AttributeDefEntity e : rows) {
+            result.add(toLobVar(e));
+        }
+        return result;
+    }
+
+    private static boolean isBlankSchemaJson(String schemaJson) {
+        if (schemaJson == null) {
+            return true;
+        }
+        String trimmed = schemaJson.trim();
+        return trimmed.isEmpty() || "null".equalsIgnoreCase(trimmed) || "[]".equals(trimmed);
+    }
+
+    /**
+     * Атрибуты схемы: непустой {@code schema_json} либо запасная сборка из {@code mt_attribute_def}.
+     * Числовые {@code id}/{@code parent_id} формируются при загрузке JSON из таблицы.
+     */
+    private List<LobVar> loadSchemaAttributes(Long tenantId, String contractCode) {
+        List<AttributeDefEntity> tableRows =
+                attributeDefRepository.findByTenantIdAndDocumentId(tenantId, contractCode);
+        tableRows.sort(SCHEMA_TREE_ORDER);
+
+        ContractModelEntity model = contractModelRepository.findByTidAndCode(tenantId, contractCode).orElse(null);
+        String schemaJson = model != null ? model.getSchemaJson() : null;
+        if (!isBlankSchemaJson(schemaJson)) {
+            try {
+                List<LobVar> fromJson = objectMapper.readValue(schemaJson, new TypeReference<List<LobVar>>() {});
+                if (fromJson != null && !fromJson.isEmpty()) {
+                    return enrichSchemaJsonWithTableIds(fromJson, tableRows);
+                }
+            } catch (JsonProcessingException ignored) {
+                // запасная сборка из таблицы
+            }
+        }
+        return mapTableToLobVars(tableRows);
+    }
+
+    private static List<LobVar> enrichSchemaJsonWithTableIds(
+            List<LobVar> fromJson, List<AttributeDefEntity> tableRows) {
+        Map<String, AttributeDefEntity> byCode = new HashMap<>();
+        for (AttributeDefEntity row : tableRows) {
+            if (row.getVarCode() != null) {
+                byCode.put(row.getVarCode(), row);
+            }
+        }
+        List<LobVar> result = new ArrayList<>(fromJson.size());
+        for (LobVar src : fromJson) {
+            if (src == null) {
+                continue;
+            }
+            LobVar v = src;
+            AttributeDefEntity row = v.getVarCode() != null ? byCode.get(v.getVarCode()) : null;
+            if (row != null) {
+                v.setId(row.getId());
+                v.setParent_id(row.getParentId());
+            }
+            result.add(v);
+        }
+        return result;
+    }
+
+    /** Снимок схемы в {@code schema_json} без числовых id. */
+    private void rebuildSchemaJson(Long tenantId, String documentId) {
+        if (tenantId == null || documentId == null || documentId.isBlank()) {
+            return;
+        }
+        ContractModelEntity model = contractModelRepository.findByTidAndCode(tenantId, documentId).orElse(null);
+        if (model == null) {
+            return;
+        }
+        List<AttributeDefEntity> rows =
+                attributeDefRepository.findByTenantIdAndDocumentId(tenantId, documentId);
+        rows.sort(SCHEMA_TREE_ORDER);
+        ArrayNode payload = objectMapper.createArrayNode();
+        for (AttributeDefEntity e : rows) {
+            ObjectNode item = payload.addObject();
+            item.put("varCode", e.getVarCode());
+            item.put("varName", e.getVarName());
+            item.put("varPath", e.getVarPath());
+            item.put("varType", e.getVarType());
+            item.put("varDataType", e.getVarDataType());
+            item.put("varValue", e.getVarValue() != null ? e.getVarValue() : "");
+            item.put("varNr", e.getVarOrd() != null ? e.getVarOrd().toString() : "0");
+            if (e.getVarList() == null) {
+                item.putNull("varList");
+            } else {
+                item.put("varList", e.getVarList());
+            }
+            if (e.getVarFormat() == null) {
+                item.putNull("format");
+            } else {
+                item.put("format", e.getVarFormat());
+            }
+            if (e.getVarExample() == null) {
+                item.putNull("example");
+            } else {
+                item.put("example", e.getVarExample());
+            }
+            item.put("isSystem", e.isSystem());
+            item.put("defaultState", AttributeDefaultState.normalize(e.getDefaultState()));
+            String masterDocumentId = blankToNull(e.getMasterDocumentId());
+            if (masterDocumentId == null) {
+                item.putNull("masterDocumentId");
+            } else {
+                item.put("masterDocumentId", masterDocumentId);
+            }
+        }
+        try {
+            model.setSchemaJson(objectMapper.writeValueAsString(payload));
+        } catch (JsonProcessingException ex) {
+            throw new RuntimeException("Failed to serialize schema_json for " + documentId, ex);
+        }
+        contractModelRepository.save(model);
+    }
+
+    private void rebuildTenantSchemaJson(Long tenantId) {
+        if (tenantId == null) {
+            return;
+        }
+        for (ContractModelEntity model : contractModelRepository.findByTid(tenantId)) {
+            if (model.getCode() != null) {
+                rebuildSchemaJson(tenantId, model.getCode());
+            }
+        }
+    }
+
+    /**
+     * Узел записи: сначала {@code varCode}, если по {@code id} в этом документе строки нет
+     * (локальный индекс дерева). Совпадение {@code id} в документе сохраняет переименование кода.
+     */
+    private AttributeDefEntity requireSchemaNode(Long tenantId, String documentId, LobVar lobVar) {
+        if (lobVar.getId() != null) {
+            AttributeDefEntity byId = attributeDefRepository.findById(lobVar.getId()).orElse(null);
+            if (byId != null && tenantId.equals(byId.getTenantId()) && documentId.equals(byId.getDocumentId())) {
+                return byId;
+            }
+        }
+        String varCode = blankToNull(lobVar.getVarCode());
+        if (varCode != null) {
+            return attributeDefRepository
+                    .findByTenantIdAndDocumentIdAndVarCode(tenantId, documentId, varCode)
+                    .orElseThrow(() -> new NotFoundException("Schema node not found: " + varCode));
+        }
+        if (lobVar.getId() != null) {
+            throw new NotFoundException("Schema node not found: " + lobVar.getId());
+        }
+        throw new BadRequestException("id or varCode is required");
+    }
+
+    private Long resolveParentId(Long tenantId, String documentId, LobVar lobVar, Long selfId) {
+        if (lobVar.getParent_id() != null) {
+            if (selfId != null && selfId.equals(lobVar.getParent_id())) {
+                throw new BadRequestException("parent_id cannot equal id");
+            }
+            assertNodeInSchema(lobVar.getParent_id(), tenantId, documentId);
+            return lobVar.getParent_id();
+        }
+        return null;
+    }
+
+    private AttributeDefEntity toMetadataEntity(LobVar v) {
+        AttributeDefEntity e = new AttributeDefEntity();
+        e.setId(v.getId());
+        e.setParentId(v.getParent_id());
+        e.setVarCode(v.getVarCode());
+        e.setVarName(v.getVarName());
+        e.setVarPath(v.getVarPath() != null ? v.getVarPath() : "");
+        e.setVarOrd(parseVarOrd(v.getVarNr()));
+        e.setVarType(v.getVarType());
+        e.setVarDataType(varDataTypeToDb(v.getVarDataType()));
+        e.setVarValue(v.getVarValue());
+        e.setVarList(v.getVarList());
+        e.setVarFormat(v.getFormat());
+        e.setVarExample(v.getExample());
+        e.setSystem(v.getIsSystem());
+        e.setDefaultState(AttributeDefaultState.normalize(v.getDefaultState()));
+        e.setMasterDocumentId(blankToNull(v.getMasterDocumentId()));
+        return e;
     }
 
     private static void applyLobVarToEntity(LobVar v, AttributeDefEntity e) {
@@ -671,6 +855,7 @@ public class SchemaServiceImpl implements SchemaService {
 
         List<AttributeDefEntity> templateAttrs = attributeDefRepository.findByTenantId(templateTid);
         if (templateAttrs.isEmpty()) {
+            rebuildTenantSchemaJson(tid);
             return;
         }
 
@@ -711,6 +896,7 @@ public class SchemaServiceImpl implements SchemaService {
             AttributeDefEntity saved = attributeDefRepository.save(n);
             oldToNewId.put(t.getId(), saved.getId());
         }
+        rebuildTenantSchemaJson(tid);
     }
 
     private static AttributeDefEntity copyAttributeForTenant(AttributeDefEntity t, Long newTid, Long newParentId) {
@@ -754,12 +940,7 @@ public class SchemaServiceImpl implements SchemaService {
         AuthenticatedUser user = getCurrentUser();
         authorizationService.check(user, AuthZ.ResourceType.TENANT, null, tenantId, AuthZ.Action.LIST);
 
-        List<AttributeDefEntity> rows =
-                attributeDefRepository.findByTenantIdAndDocumentId(tenantId, contractCode);
-        rows.sort(SCHEMA_TREE_ORDER);
-        return rows.stream()
-                .map(SchemaServiceImpl::toLobVar)
-                .collect(Collectors.toList());
+        return loadSchemaAttributes(tenantId, contractCode);
     }
 
     @Override
@@ -768,8 +949,9 @@ public class SchemaServiceImpl implements SchemaService {
         AuthenticatedUser user = getCurrentUser();
         authorizationService.check(user, AuthZ.ResourceType.TENANT, null, tenantId, AuthZ.Action.LIST);
 
-        List<AttributeDefEntity> rows =
-                attributeDefRepository.findByTenantIdAndDocumentId(tenantId, contractCode);
+        List<AttributeDefEntity> rows = loadSchemaAttributes(tenantId, contractCode).stream()
+                .map(this::toMetadataEntity)
+                .collect(Collectors.toList());
 
         // OBJECT нужны только чтобы отличить листья IN (есть ли дети в дереве схемы)
         rows.removeIf(row -> {
@@ -792,8 +974,9 @@ public class SchemaServiceImpl implements SchemaService {
 
         authorizationService.check(user, AuthZ.ResourceType.TENANT, null, tenantId, AuthZ.Action.LIST);
 
-        List<AttributeDefEntity> rows =
-                attributeDefRepository.findByTenantIdAndDocumentId(tenantId, contractCode);
+        List<AttributeDefEntity> rows = loadSchemaAttributes(tenantId, contractCode).stream()
+                .map(this::toMetadataEntity)
+                .collect(Collectors.toList());
 
         rows.removeIf(row -> {
             String t = row.getVarType();
@@ -829,9 +1012,8 @@ public class SchemaServiceImpl implements SchemaService {
         requireVarPathForIn(lobVar.getVarType(), lobVar.getVarPath(), lobVar.getVarCode());
         normalizeMasterDocumentId(lobVar.getVarType(), lobVar.getMasterDocumentId());
 
-        if (lobVar.getParent_id() != null) {
-            assertNodeInSchema(lobVar.getParent_id(), tenantId, documentId);
-        }
+        Long parentId = resolveParentId(tenantId, documentId, lobVar, null);
+        lobVar.setParent_id(parentId);
 
         AttributeDefEntity e = new AttributeDefEntity();
         e.setTenantId(tenantId);
@@ -839,9 +1021,11 @@ public class SchemaServiceImpl implements SchemaService {
         applyLobVarToEntity(lobVar, e);
         AttributeDefEntity saved = attributeDefRepository.save(e);
         lobVar.setId(saved.getId());
+        lobVar.setParent_id(saved.getParentId());
 
         lobService.getObject().appendSchemaAttributeAsDeleted(tenantId, lobVar);
         propagateMasterAttributeAdd(tenantId, documentId, saved);
+        rebuildTenantSchemaJson(tenantId);
     }
 
     @Override
@@ -851,17 +1035,13 @@ public class SchemaServiceImpl implements SchemaService {
         String documentId = contractCode;
         authorizationService.check(user, AuthZ.ResourceType.TENANT, null, tenantId, AuthZ.Action.MANAGE);
 
-        if (lobVar == null || lobVar.getId() == null) {
-            throw new BadRequestException("id is required");
+        if (lobVar == null) {
+            throw new BadRequestException("Body is required");
         }
-        assertNodeInSchema(lobVar.getId(), tenantId, documentId);
-
-        if (lobVar.getParent_id() != null) {
-            if (lobVar.getParent_id().equals(lobVar.getId())) {
-                throw new BadRequestException("parent_id cannot equal id");
-            }
-            assertNodeInSchema(lobVar.getParent_id(), tenantId, documentId);
-        }
+        AttributeDefEntity e = requireSchemaNode(tenantId, documentId, lobVar);
+        Long parentId = resolveParentId(tenantId, documentId, lobVar, e.getId());
+        lobVar.setId(e.getId());
+        lobVar.setParent_id(parentId);
 
         validateCode(lobVar.getVarCode(), "Attribute");
         if (lobVar.getVarName() == null || lobVar.getVarName().isBlank()) {
@@ -871,12 +1051,6 @@ public class SchemaServiceImpl implements SchemaService {
             throw new BadRequestException("varType cannot be empty");
         }
         requireVarPathForIn(lobVar.getVarType(), lobVar.getVarPath(), lobVar.getVarCode());
-
-        AttributeDefEntity e = attributeDefRepository.findById(lobVar.getId())
-                .orElseThrow(() -> new NotFoundException("Schema node not found: " + lobVar.getId()));
-        if (!tenantId.equals(e.getTenantId()) || !documentId.equals(e.getDocumentId())) {
-            throw new NotFoundException("Schema node not found: " + lobVar.getId());
-        }
 
         String previousVarCode = e.getVarCode();
         if (!sameStr(previousVarCode, lobVar.getVarCode())
@@ -888,6 +1062,7 @@ public class SchemaServiceImpl implements SchemaService {
         AttributeDefEntity saved = attributeDefRepository.save(e);
         lobService.getObject().syncSchemaAttributeUpdate(tenantId, toLobVar(saved), previousVarCode);
         propagateMasterAttributeUpdate(tenantId, documentId, saved, previousVarCode);
+        rebuildTenantSchemaJson(tenantId);
     }
 
     @Override
@@ -902,21 +1077,16 @@ public class SchemaServiceImpl implements SchemaService {
         String documentId = contractCode;
         authorizationService.check(user, AuthZ.ResourceType.TENANT, null, tenantId, AuthZ.Action.MANAGE);
 
-        if (lobVar == null || lobVar.getId() == null) {
-            throw new BadRequestException("id is required");
+        if (lobVar == null) {
+            throw new BadRequestException("Body is required");
         }
-        assertNodeInSchema(lobVar.getId(), tenantId, documentId);
-
-        AttributeDefEntity existing = attributeDefRepository.findById(lobVar.getId())
-                .orElseThrow(() -> new NotFoundException("Schema node not found: " + lobVar.getId()));
-        if (!tenantId.equals(existing.getTenantId()) || !documentId.equals(existing.getDocumentId())) {
-            throw new NotFoundException("Schema node not found: " + lobVar.getId());
-        }
+        AttributeDefEntity existing = requireSchemaNode(tenantId, documentId, lobVar);
+        Long nodeId = existing.getId();
 
         if (attributeDefRepository.existsByParentIdAndTenantIdAndDocumentId(
-                lobVar.getId(), tenantId, documentId)) {
+                nodeId, tenantId, documentId)) {
             throw new BadRequestException(
-                    "Сначала удалите дочерние атрибуты: у узла id=" + lobVar.getId() + " есть потомки");
+                    "Сначала удалите дочерние атрибуты: у узла " + existing.getVarCode() + " есть потомки");
         }
 
         String deletedVarCode = existing.getVarCode();
@@ -926,15 +1096,18 @@ public class SchemaServiceImpl implements SchemaService {
                 DELETE FROM mt_attribute_def
                 WHERE id = :rootId AND tenant_id = :tid AND document_id = :docId
                 """)
-                .setParameter("rootId", lobVar.getId())
+                .setParameter("rootId", nodeId)
                 .setParameter("tid", tenantId)
                 .setParameter("docId", documentId)
                 .executeUpdate();
         if (n == 0) {
-            throw new NotFoundException("Schema node not found: " + lobVar.getId());
+            throw new NotFoundException("Schema node not found: " + deletedVarCode);
         }
 
         lobService.getObject().syncSchemaAttributeDelete(tenantId, deletedVarCode);
+        entityManager.flush();
+        entityManager.clear();
+        rebuildTenantSchemaJson(tenantId);
     }
 
     @Override
@@ -1003,6 +1176,7 @@ public class SchemaServiceImpl implements SchemaService {
                 .setParameter("docId", documentId)
                 .executeUpdate();
         entityManager.flush();
+        entityManager.clear();
 
         List<ContractSchemaNodeDto> roots =
                 payload.getAttributes() != null ? payload.getAttributes() : List.of();
@@ -1012,6 +1186,7 @@ public class SchemaServiceImpl implements SchemaService {
             }
         }
 
+        rebuildTenantSchemaJson(tenantId);
         return exportContractSchema(tenantId, documentId);
     }
 

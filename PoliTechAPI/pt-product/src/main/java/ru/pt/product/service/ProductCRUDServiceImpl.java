@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Component;
 
+import ru.pt.api.dto.exception.InternalServerErrorException;
 import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.product.ProductVersionModel;
@@ -23,6 +24,7 @@ public class ProductCRUDServiceImpl implements ProductServiceCRUD {
     private final ProductRepository productRepository;
     private final ProductVersionRepository productVersionRepository;
     private final ObjectMapper objectMapper;
+    private final ProductDevVarsAssembler productDevVarsAssembler;
 
     @Override
     public ProductVersionModel getVersion(Long tenantId, Long productId, Long versionNo) {
@@ -38,8 +40,9 @@ public class ProductCRUDServiceImpl implements ProductServiceCRUD {
             ProductVersionModel model = objectMapper.readValue(pv.getProduct(), ProductVersionModel.class);
             model.setLockVersion(pv.getLockVersion());
             //model.setInsCompanyId(productEntity.getInsCompanyId());
+            productDevVarsAssembler.applyIfDev(tenantId, model);
             return model;
-        } catch (NotFoundException e) {
+        } catch (NotFoundException | InternalServerErrorException e) {
             throw e;
         } catch (Exception e) {
             throw new NotFoundException("Version not found");
@@ -62,6 +65,7 @@ public class ProductCRUDServiceImpl implements ProductServiceCRUD {
             model.setLockVersion(pv.getLockVersion());
             //model.setInsCompanyId(entity.getInsCompanyId());
             model.setVersionNo(versionNo);
+            productDevVarsAssembler.applyIfDev(tenantId, model);
             return model;
         } catch (JsonProcessingException e) {
             throw new UnprocessableEntityException("Error reading product version model from JSON", e);

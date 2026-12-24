@@ -58,10 +58,18 @@ export interface BusinessLineCoefficientColumn {
   sortOrder: string;
 }
 
+export interface BusinessLineSemantic {
+  synonyms?: string[];
+  examples?: string[];
+  negativeExamples?: string[];
+}
+
 export interface BusinessLineEdit {
   id: number;
   mpCode: string;
   mpName: string;
+  mpDescription?: string;
+  mpSemantic?: BusinessLineSemantic;
   mpPhType: string;
   mpInsObjectType: string;
   /** Optimistic lock ({@code pt_lobs.lock_version}); also returned as ETag. */

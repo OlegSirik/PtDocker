@@ -25,7 +25,8 @@ import {
   type LobExtensionAttributeRequest,
 } from '../../shared';
 import { ExtensionAttrDialogComponent } from './extension-attr-dialog/extension-attr-dialog.component';
-import { CalculatorService, CalculatorTemplate } from '../../shared/services/calculator.service';
+import { CalculatorService, CalculatorTemplate, CalculatorFormula } from '../../shared/services/calculator.service';
+import { TextProcessorService } from '../calculator/text-processor';
 import { TemplateNameDialogComponent } from '../calculator/template-name-dialog/template-name-dialog.component';
 import { BusinessLineCoefficientDialogComponent } from './business-line-coefficient-dialog/business-line-coefficient-dialog.component';
 import { BusinessLineColumnDialogComponent } from './business-line-column-dialog/business-line-column-dialog.component';
@@ -108,6 +109,7 @@ export class BusinessLineEditComponent implements OnInit {
   private dialog = inject(MatDialog);
   private authService = inject(AuthService);
   private calculatorService = inject(CalculatorService);
+  private textProcessor = inject(TextProcessorService);
   private rulesService = inject(RulesService);
   private llmService = inject(LlmService);
   private tenantLlmConfigService = inject(TenantLlmConfigService);
@@ -141,6 +143,8 @@ export class BusinessLineEditComponent implements OnInit {
     id: -1,
     mpCode: '',
     mpName: '',
+    mpDescription: '',
+    mpSemantic: { synonyms: [], examples: [], negativeExamples: [] },
     mpVars: [],
     mpCovers: [],
     mpFiles: [],
@@ -231,6 +235,7 @@ export class BusinessLineEditComponent implements OnInit {
         */
 
         this.businessLine = doc;
+        this.ensureSemantic();
         this.normalizeMpCoefficients();
         this.selectedCoefficientIndex = -1;
         this.selectedCoefficientVarCode = null;
@@ -273,6 +278,26 @@ export class BusinessLineEditComponent implements OnInit {
 
   updateChanges(): void {
     this.hasChanges = !this.originalBusinessLine || JSON.stringify(this.businessLine) !== JSON.stringify(this.originalBusinessLine);
+  }
+
+  semanticText(field: 'synonyms' | 'examples' | 'negativeExamples'): string {
+    this.ensureSemantic();
+    return (this.businessLine.mpSemantic?.[field] ?? []).join('\n');
+  }
+
+  setSemanticText(field: 'synonyms' | 'examples' | 'negativeExamples', value: string): void {
+    this.ensureSemantic();
+    this.businessLine.mpSemantic![field] = (value ?? '')
+      .split(/\r?\n/)
+      .map(item => item.trim())
+      .filter(item => item.length > 0);
+    this.updateChanges();
+  }
+
+  private ensureSemantic(): void {
+    if (!this.businessLine.mpSemantic) {
+      this.businessLine.mpSemantic = { synonyms: [], examples: [], negativeExamples: [] };
+    }
   }
 
   private applyTabFromQuery(tab: string | null): void {
@@ -1065,14 +1090,16 @@ export class BusinessLineEditComponent implements OnInit {
     });
   }
 
-  sortedTemplateLines(template: CalculatorTemplate): { lineNr: number; text: string }[] {
-    const lines = template?.lines ?? [];
-    return [...lines]
-      .map((line) => ({
-        lineNr: Number(line.lineNr ?? 0),
-        text: line.text ?? '',
-      }))
-      .sort((a, b) => a.lineNr - b.lineNr);
+  templateFormulaTexts(template: CalculatorTemplate): { name: string; text: string }[] {
+    const calculator = template?.calculator;
+    const formulas = calculator?.formulas ?? [];
+    const vars = calculator?.vars ?? [];
+    return formulas
+      .filter((formula): formula is CalculatorFormula => !!formula)
+      .map((formula) => ({
+        name: formula.varName || formula.varCode || '',
+        text: this.textProcessor.toReadableText(formula.lines ?? [], vars),
+      }));
   }
 
   onGetExample(): void {

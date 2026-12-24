@@ -190,7 +190,7 @@
                       <td>{{ a.varPath }}</td>
                       <td>{{ a.varType }}/{{ a.varDataType || '—' }}</td>
                       <td>{{ a.varList || '—' }}</td>
-                      <td>{{ a.parentVarCode || a.parent_id || '—' }}</td>
+                      <td>{{ a.parent_id ?? '—' }}</td>
                     </tr>
                   }
                 </tbody>

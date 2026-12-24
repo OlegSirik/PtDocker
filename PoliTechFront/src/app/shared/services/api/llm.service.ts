@@ -59,7 +59,6 @@ export interface LlmSchemaAttributeDraft {
   varValue?: string;
   isSystem?: boolean;
   parent_id?: number | null;
-  parentVarCode?: string | null;
 }
 
 export interface LlmSchemaRefDictItemDraft {
@@ -168,8 +167,7 @@ export class LlmService {
 
   assistSchema(
     contractCode: string,
-    userMessage: string,
-    parentVarCode?: string
+    userMessage: string
   ): Observable<LlmAssistResponse> {
     const url =
       `${this.auth.baseApiUrl}/admin/schema/${encodeURIComponent(contractCode)}/llm/assist`;
@@ -177,7 +175,6 @@ export class LlmService {
       taskType: 'SCHEMA' as const,
       userMessage,
       contractCode,
-      ...(parentVarCode?.trim() ? { parentVarCode: parentVarCode.trim() } : {}),
     };
     return this.http.post<LlmAssistResponse>(url, body, { headers: this.llmHeaders });
   }

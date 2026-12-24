@@ -2,6 +2,7 @@ package ru.pt.calculator.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import lombok.RequiredArgsConstructor;
 
@@ -11,19 +12,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import ru.pt.api.dto.calculator.CalcVarKind;
+import ru.pt.api.dto.calculator.CalculatorIntegrity;
 import ru.pt.api.dto.calculator.CalculatorModel;
 import ru.pt.api.dto.calculator.CalculatorTemplate;
 import ru.pt.api.dto.calculator.CalculatorVar;
 import ru.pt.api.dto.calculator.CalculatorVarMigration;
-import ru.pt.api.dto.calculator.CoefficientColumn;
 import ru.pt.api.dto.calculator.CoefficientDef;
 import ru.pt.api.dto.calculator.FormulaDef;
 import ru.pt.api.dto.calculator.FormulaLine;
-import ru.pt.api.dto.calculator.CalculatorTemplateLine;
 import ru.pt.api.dto.product.VarDataType;
-import ru.pt.api.dto.product.LobCoefficientColumn;
-import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.ProductVersionModel;
+import ru.pt.api.dto.product.PvCover;
+import ru.pt.api.dto.product.PvDeductible;
 import ru.pt.api.dto.exception.BadRequestException;
 import ru.pt.api.dto.exception.ForbiddenException;
 import ru.pt.api.dto.exception.NotFoundException;
@@ -33,7 +33,6 @@ import ru.pt.api.service.auth.AuthZ.Action;
 import ru.pt.api.service.auth.AuthZ.ResourceType;
 import ru.pt.api.service.calculator.CalculatorService;
 import ru.pt.api.service.calculator.CoefficientService;
-import ru.pt.api.service.product.LobService;
 import ru.pt.api.service.product.ProductServiceCRUD;
 import ru.pt.api.security.AuthenticatedUser;
 import ru.pt.auth.security.SecurityContextHelper;
@@ -71,7 +70,6 @@ public class CalculatorServiceImpl implements CalculatorService {
     private final ObjectMapper objectMapper;
     private final SecurityContextHelper securityContextHelper;
     private final AuthorizationService authService;
-    private final LobService lobService;
     /**
      * Get current authenticated user from security context
      * @return AuthenticatedUser representing the current user
@@ -121,9 +119,7 @@ public class CalculatorServiceImpl implements CalculatorService {
             model.setVersionNo(entity.getVersionNo());
             model.setPackageNo(entity.getPackageNo());
 
-            ProductVersionModel productVersionModel = productServiceCRUD.getVersion(tenantId, productId, versionNo);
-            syncCoverVars(model, productVersionModel, packageNo);
-            ensurePolicyVarsForFormulaRefs(model, productVersionModel);
+            normalizeCalculatorVars(tenantId, model, productId, versionNo, packageNo);
             return model;
 
         } catch (JsonProcessingException e) {
@@ -148,7 +144,6 @@ public class CalculatorServiceImpl implements CalculatorService {
 
     private CalculatorEntity createCalculatorEntity(Long tenantId, Long productId, String productCode,Long versionNo, String packageNo) {
         ProductVersionModel productVersionModel = productServiceCRUD.getVersion(tenantId, productId, versionNo);
-        LobModel lobModel = lobService.getByCode(tenantId, productVersionModel.getLob());
 
         // create empty calculator JSON as per spec
         CalculatorModel calculatorModel = new CalculatorModel();
@@ -167,41 +162,7 @@ public class CalculatorServiceImpl implements CalculatorService {
         formulaDef.setLines(new ArrayList<>());
         calculatorModel.getFormulas().add(formulaDef);
 
-        if (lobModel != null && lobModel.getMpCoefficients() != null) {
-            lobModel.getMpCoefficients().forEach(coefficient -> {
-                CoefficientDef coefficientDef = new CoefficientDef();
-                coefficientDef.setVarCode(coefficient.getVarCode());
-                coefficientDef.setVarName(coefficient.getVarName());
-                coefficientDef.setAltVarCode(coefficient.getAltVarCode());
-                coefficientDef.setAltVarValue(coefficient.getAltVarValue());
-                coefficientDef.setErrorTextIfNotFound(coefficient.getErrorTextIfNotFound());
-
-                List<CoefficientColumn> columns = new ArrayList<>();
-                
-                if (coefficient.getColumns() != null) {
-                    for (LobCoefficientColumn col : coefficient.getColumns()) {
-                        CoefficientColumn cc = new CoefficientColumn();
-                        cc.setVarCode(col.getVarCode());
-                        cc.setVarDataType(col.getVarDataType());
-                        cc.setNr(col.getNr());
-                        cc.setConditionOperator(col.getConditionOperator());
-                        cc.setSortOrder(col.getSortOrder());
-                        columns.add(cc);
-                    }
-                }
-                coefficientDef.setColumns(columns);
-                calculatorModel.getCoefficients().add(coefficientDef);
-                    
-                CalculatorVar coeffVar = new CalculatorVar(
-                        coefficient.getVarCode(),
-                        coefficient.getVarName(),
-                        CalcVarKind.COEFFICIENT,
-                        VarDataType.NUMBER);
-                calculatorModel.getVars().add(coeffVar);
-            });
-        }
-
-        syncCoverVars(calculatorModel, productVersionModel, packageNo);
+        applyPackageCoverVars(calculatorModel, productVersionModel, packageNo);
 
         CalculatorEntity e = new CalculatorEntity();
         e.setTId(tenantId);
@@ -263,6 +224,8 @@ public class CalculatorServiceImpl implements CalculatorService {
         CalculatorEntity saved = calculatorRepository.save(e);
         calculatorModel.setId(saved.getId());
 
+        normalizeCalculatorVars(tenantId, calculatorModel, productId, versionNo, packageNo);
+
         try {
             saved.setCalculator(objectMapper.writeValueAsString(calculatorModel));
         } catch (JsonProcessingException ex) {
@@ -303,7 +266,7 @@ public class CalculatorServiceImpl implements CalculatorService {
         newJson.setVersionNo(versionNo);
         newJson.setPackageNo(packageNo);
 
-        CalculatorVarMigration.normalizeModel(newJson);
+        normalizeCalculatorVars(tenantId, newJson, productId, versionNo, packageNo);
 
         String calculatorJson;
         try {
@@ -395,7 +358,7 @@ public class CalculatorServiceImpl implements CalculatorService {
         CalculatorEntity saved = calculatorRepository.save(e);
 
         calculator.setId(saved.getId());
-        CalculatorVarMigration.normalizeModel(calculator);
+        normalizeCalculatorVars(tenantId, calculator, productId, versionNo, packageNo);
         String calculatorJson;
         try {
             calculatorJson = objectMapper.writeValueAsString(calculator);
@@ -501,42 +464,29 @@ public class CalculatorServiceImpl implements CalculatorService {
         FormulaDef firstFormula = model.getFormulas() == null || model.getFormulas().isEmpty()
                 ? null
                 : model.getFormulas().getFirst();
-        if (firstFormula == null || firstFormula.getLines() == null) {
-            throw new BadRequestException("Calculator has no formula lines");
-        }
 
-        List<FormulaLine> sortedLines = new ArrayList<>(firstFormula.getLines());
-        sortedLines.sort(Comparator.comparing(FormulaLine::getNr, Comparator.nullsLast(Long::compareTo)));
-        List<CalculatorTemplateLine> templateLines = sortedLines.stream()
-                .map(line -> new CalculatorTemplateLine(
-                        calculatorId,
-                        line.getNr(),
-                        formatTemplateLine(line, model.getVars())
-                ))
-                .toList();
+        stripTemplateProductFields(model);
 
         LobCalculatorTemplateEntity templateEntity = new LobCalculatorTemplateEntity();
         templateEntity.setTId(tenantId);
         templateEntity.setLobCode(lobCode);
         templateEntity.setCalculatorId(calculatorId);
         templateEntity.setCalculatorName(
-                firstFormula.getVarName() != null && !firstFormula.getVarName().isBlank()
+                firstFormula != null && firstFormula.getVarName() != null && !firstFormula.getVarName().isBlank()
                         ? firstFormula.getVarName()
                         : "calculator-" + calculatorId
         );
+        templateEntity.setCalculatorFormulaJson("[]");
         try {
-            templateEntity.setCalculatorFormulaJson(objectMapper.writeValueAsString(templateLines));
+            templateEntity.setCalculatorJson(writeTemplateCalculatorJson(model));
         } catch (JsonProcessingException e) {
-            throw new BadRequestException("Failed to serialize template lines");
+            throw new BadRequestException("Failed to serialize calculator template");
         }
-        String rawCalculatorJson = calculatorEntity.getCalculator();
-        templateEntity.setCalculatorJson(
-                rawCalculatorJson != null && !rawCalculatorJson.isBlank() ? rawCalculatorJson : "{}");
-        lobCalculatorTemplateRepository.save(templateEntity);
+        LobCalculatorTemplateEntity saved = lobCalculatorTemplateRepository.save(templateEntity);
         return new CalculatorTemplate(
-                calculatorId,
-                templateEntity.getCalculatorName(),
-                templateLines
+                saved.getId(),
+                saved.getCalculatorName(),
+                model
         );
     }
 
@@ -561,23 +511,15 @@ public class CalculatorServiceImpl implements CalculatorService {
 
         
         for (LobCalculatorTemplateEntity template : templates) {
-            List<CalculatorTemplateLine> lines = new ArrayList<CalculatorTemplateLine>();
-
-            try {
-                lines = objectMapper.readerForListOf(CalculatorTemplateLine.class)
-                        .readValue(template.getCalculatorFormulaJson());
-            } catch (JsonProcessingException e) {
-                logger.warn("Skipping broken template id={}: {}", template.getId(), e.getMessage());
+            CalculatorModel calculator = readTemplateCalculator(template);
+            if (calculator == null) {
                 continue;
             }
-
-            CalculatorTemplate calculatorTemplate = new CalculatorTemplate(
+            result.add(new CalculatorTemplate(
                     template.getId(),
                     template.getCalculatorName(),
-                    lines
-                );
-
-            result.add(calculatorTemplate);
+                    calculator
+            ));
         }
         return result;
     }
@@ -607,15 +549,19 @@ public class CalculatorServiceImpl implements CalculatorService {
 
         template.setCalculatorName(templateName.trim());
         LobCalculatorTemplateEntity saved = lobCalculatorTemplateRepository.save(template);
+        return new CalculatorTemplate(saved.getId(), saved.getCalculatorName(), readTemplateCalculator(saved));
+    }
 
-        List<CalculatorTemplateLine> lines;
+    private CalculatorModel readTemplateCalculator(LobCalculatorTemplateEntity template) {
         try {
-            lines = objectMapper.readerForListOf(CalculatorTemplateLine.class)
-                    .readValue(saved.getCalculatorFormulaJson());
+            CalculatorModel calculator = readCalculatorModel(
+                    template.getCalculatorJson() != null ? template.getCalculatorJson() : "{}");
+            stripTemplateProductFields(calculator);
+            return calculator;
         } catch (JsonProcessingException e) {
-            lines = new ArrayList<>();
+            logger.warn("Skipping broken template id={}: {}", template.getId(), e.getMessage());
+            return null;
         }
-        return new CalculatorTemplate(saved.getCalculatorId(), saved.getCalculatorName(), lines);
     }
 
     @Override
@@ -647,8 +593,52 @@ public class CalculatorServiceImpl implements CalculatorService {
         return model;
     }
 
-    /** COVER из пакета — только overlay для редактора/runtime, без product tarif factors. */
-    private void syncCoverVars(CalculatorModel model, ProductVersionModel productVersionModel, String packageNo) {
+    private void stripTemplateProductFields(CalculatorModel model) {
+        if (model == null) {
+            return;
+        }
+        model.setId(null);
+        model.setProductId(null);
+        model.setProductCode(null);
+        model.setVersionNo(null);
+        model.setPackageNo(null);
+        model.setLlmText(null);
+    }
+
+    private String writeTemplateCalculatorJson(CalculatorModel model) throws JsonProcessingException {
+        ObjectNode node = objectMapper.valueToTree(model);
+        node.remove("id");
+        node.remove("productId");
+        node.remove("productCode");
+        node.remove("versionNo");
+        node.remove("packageNo");
+        node.remove("llmText");
+        return objectMapper.writeValueAsString(node);
+    }
+
+    @Override
+    @Transactional
+    public void syncCoverVars(Long tenantId, Long calculatorId, PvCover cover) {
+        if (calculatorId == null || cover == null || cover.getCode() == null || cover.getCode().isBlank()) {
+            return;
+        }
+        updateCalculatorVars(tenantId, calculatorId, model -> {
+            removeCoverVarsFromModel(model, cover.getCode());
+            addCoverVarsByMode(model, cover);
+        });
+    }
+
+    @Override
+    @Transactional
+    public void removeCoverVars(Long tenantId, Long calculatorId, String coverCode) {
+        if (calculatorId == null || coverCode == null || coverCode.isBlank()) {
+            return;
+        }
+        updateCalculatorVars(tenantId, calculatorId, model -> removeCoverVarsFromModel(model, coverCode));
+    }
+
+    /** При создании калькулятора заполнить vars покрытий пакета по режимам. */
+    private void applyPackageCoverVars(CalculatorModel model, ProductVersionModel productVersionModel, String packageNo) {
         if (model.getVars() == null) {
             model.setVars(new ArrayList<>());
         }
@@ -662,68 +652,112 @@ public class CalculatorServiceImpl implements CalculatorService {
                     if (pkg.getCovers() == null) {
                         return;
                     }
-                    logger.debug("Sync COVER vars for package {}", packageNo);
-                    pkg.getCovers().forEach(cover -> {
-                        if (cover == null || cover.getCode() == null) {
-                            return;
+                    for (PvCover cover : pkg.getCovers()) {
+                        if (cover == null || cover.getCode() == null || cover.getCode().isBlank()) {
+                            continue;
                         }
-                        addCoverVarIfAbsent(model, CalculatorVar.coverSumInsured(cover.getCode()));
-                        addCoverVarIfAbsent(model, CalculatorVar.coverPremium(cover.getCode()));
-                        addCoverVarIfAbsent(model, CalculatorVar.coverDeductibleNr(cover.getCode()));
-                        if (cover.getDeductibles() != null) {
-                            cover.getDeductibles().forEach(deductibleType -> {
-                                if (deductibleType == null || deductibleType.getId() == null) {
-                                    return;
-                                }
-                                CalculatorVar ded = CalculatorVar.coverDeductibleNr(cover.getCode());
-                                ded.setVarCode(ded.getVarCode() + "_" + deductibleType.getId());
-                                ded.setVarValue(deductibleType.getId().toString());
-                                if (deductibleType.getText() != null) {
-                                    ded.setVarName(deductibleType.getText());
-                                }
-                                upsertCoverConstVar(model, ded);
-                            });
-                        }
-                    });
+                        removeCoverVarsFromModel(model, cover.getCode());
+                        addCoverVarsByMode(model, cover);
+                    }
                 });
     }
 
-    private static void addCoverVarIfAbsent(CalculatorModel model, CalculatorVar coverVar) {
-        boolean exists = model.getVars().stream()
-                .anyMatch(v -> v != null && coverVar.getVarCode().equals(v.getVarCode()));
-        if (!exists) {
-            model.getVars().add(coverVar);
+    private void updateCalculatorVars(Long tenantId, Long calculatorId, java.util.function.Consumer<CalculatorModel> mutation) {
+        CalculatorEntity entity = calculatorRepository.findById(calculatorId).orElse(null);
+        if (entity == null || !tenantId.equals(entity.getTId())) {
+            logger.warn("Calculator not found for cover var sync: calculatorId={}", calculatorId);
+            return;
+        }
+        try {
+            CalculatorModel model = readCalculatorModel(entity.getCalculator());
+            if (model.getVars() == null) {
+                model.setVars(new ArrayList<>());
+            }
+            mutation.accept(model);
+            normalizeCalculatorVars(tenantId, model, entity.getProductId(), entity.getVersionNo(), entity.getPackageNo());
+            entity.setCalculator(objectMapper.writeValueAsString(model));
+            calculatorRepository.save(entity);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
         }
     }
 
-    /** COVER-константа из продукта: создать или обновить varValue/varName. */
-    private static void upsertCoverConstVar(CalculatorModel model, CalculatorVar coverVar) {
-        CalculatorVar existing = model.getVars().stream()
-                .filter(v -> v != null && coverVar.getVarCode().equals(v.getVarCode()))
-                .findFirst()
-                .orElse(null);
-        if (existing == null) {
-            model.getVars().add(coverVar);
-            return;
+    private static void removeCoverVarsFromModel(CalculatorModel model, String coverCode) {
+        String prefix = "co_" + coverCode + "_";
+        model.getVars().removeIf(v -> v != null && v.getVarCode() != null && v.getVarCode().startsWith(prefix));
+    }
+
+    private static void addCoverVarsByMode(CalculatorModel model, PvCover cover) {
+        String code = cover.getCode();
+        String name = cover.getName() != null ? cover.getName() : "";
+        if ("CALCULATED".equals(normalizeMode(cover.getPremiumMode()))) {
+            model.getVars().add(coverVar("co_" + code + "_premium", "Премия по покрытия " + name, null));
         }
-        existing.setVarValue(coverVar.getVarValue());
-        if (coverVar.getVarName() != null && !coverVar.getVarName().isBlank()) {
-            existing.setVarName(coverVar.getVarName());
+        if ("CALCULATED".equals(normalizeMode(cover.getSumInsuredMode()))) {
+            model.getVars().add(coverVar("co_" + code + "_sumInsured", "Страховая сумма по покрытия " + name, null));
         }
-        existing.setVarKind(CalcVarKind.COVER);
-        existing.setSystem(true);
+        if (!"NONE".equals(normalizeMode(cover.getDeductibleMode()))) {
+            model.getVars().add(coverVar("co_" + code + "_deductible", "Франшиза по покрытия " + name, null));
+            if (cover.getDeductibles() != null) {
+                for (PvDeductible deductible : cover.getDeductibles()) {
+                    if (deductible == null || deductible.getId() == null) {
+                        continue;
+                    }
+                    model.getVars().add(coverVar(
+                            "co_" + code + "_deductible_" + deductible.getId(),
+                            "Франшиза: " + name,
+                            deductible.getId().toString()));
+                }
+            }
+        }
+    }
+
+    private static CalculatorVar coverVar(String varCode, String varName, String varValue) {
+        CalculatorVar v = new CalculatorVar(varCode, varName, CalcVarKind.COVER, VarDataType.NUMBER);
+        v.setSystem(true);
+        if (varValue != null) {
+            v.setVarValue(varValue);
+        }
+        return v;
+    }
+
+    private static String normalizeMode(String mode) {
+        if (mode == null || mode.isBlank()) {
+            return "NONE";
+        }
+        return mode.trim().toUpperCase();
     }
 
     /**
-     * В словарь калькулятора из продукта — только {@code isTarifFactor=true} (как POLICY).
-     * Покрытия (сумма/премия/франшиза) добавляет {@link #syncCoverVars}.
+     * Стандартный словарь калькулятора:
+     * POLICY — заново из продукта {@code isTarifFactor=true};
+     * COVER — заново из покрытий пакета;
+     * COEFFICIENT — заново из списка coefficients;
+     * CONST и VAR сохраняются.
      */
-    private void ensurePolicyVarsForFormulaRefs(CalculatorModel model, ProductVersionModel product) {
-        if (model == null || product == null || product.getVars() == null) {
+    private void normalizeCalculatorVars(
+            Long tenantId,
+            CalculatorModel model,
+            Long productId,
+            Long versionNo,
+            String packageNo) {
+        if (model == null) {
             return;
         }
+        CalculatorVarMigration.normalizeModel(model);
+        ProductVersionModel product = productServiceCRUD.getVersion(tenantId, productId, versionNo);
+        rebuildPolicyVars(model, product);
+        rebuildCoverVars(model, product, packageNo);
+        CalculatorIntegrity.normalizeAndValidate(model);
+    }
+
+    private void rebuildPolicyVars(CalculatorModel model, ProductVersionModel product) {
         if (model.getVars() == null) {
             model.setVars(new ArrayList<>());
+        }
+        model.getVars().removeIf(CalculatorServiceImpl::isPolicyVar);
+        if (product == null || product.getVars() == null) {
+            return;
         }
         Set<String> existing = model.getVars().stream()
                 .filter(Objects::nonNull)
@@ -747,37 +781,37 @@ public class CalculatorServiceImpl implements CalculatorService {
                 });
     }
 
-    private String formatTemplateLine(FormulaLine line, List<CalculatorVar> vars) {
-        StringBuilder sb = new StringBuilder();
-        if (line.hasCondition()) {
-            sb.append("IF ")
-                    .append(safe(resolveVar(line.getConditionLeft(), vars))).append(' ')
-                    .append(safe(line.getConditionOperator())).append(' ')
-                    .append(safe(resolveVar(line.getConditionRight(), vars)))
-                    .append(" THEN ");
+    private void rebuildCoverVars(CalculatorModel model, ProductVersionModel product, String packageNo) {
+        if (model.getVars() == null) {
+            model.setVars(new ArrayList<>());
         }
-        if (line.hasResult()) {
-            sb.append(safe(resolveVar(line.getExpressionResult(), vars))).append(" = ");
-        }
-        sb.append(safe(resolveVar(line.getExpressionLeft(), vars)));
-        if (line.getExpressionOperator() != null && !line.getExpressionOperator().isBlank()) {
-            sb.append(' ').append(line.getExpressionOperator()).append(' ');
-            sb.append(safe(resolveVar(line.getExpressionRight(), vars)));
-        }
-        return sb.toString().trim();
+        model.getVars().removeIf(CalculatorServiceImpl::isCoverVar);
+        applyPackageCoverVars(model, product, packageNo);
     }
 
-    private String resolveVar(String varCode, List<CalculatorVar> vars) {
-        CalculatorVar var = vars.stream().filter(v -> v.getVarCode().equals(varCode)).findFirst().orElse(null);
+    private static boolean isPolicyVar(CalculatorVar var) {
         if (var == null) {
-            return varCode;
+            return false;
         }
-        return var.getVarName();
+        if (var.getVarKind() == CalcVarKind.POLICY) {
+            return true;
+        }
+        return CalcVarKind.parse(var.getVarType()) == CalcVarKind.POLICY;
     }
 
-    private String safe(String value) {
-        return value == null ? "" : value;
+    private static boolean isCoverVar(CalculatorVar var) {
+        if (var == null) {
+            return false;
+        }
+        if (var.getVarKind() == CalcVarKind.COVER) {
+            return true;
+        }
+        if (CalcVarKind.parse(var.getVarType()) == CalcVarKind.COVER) {
+            return true;
+        }
+        return CalculatorVarMigration.isCoverCode(var.getVarCode());
     }
+
     @Override
     public void runCalculator(
         Long tenantId,

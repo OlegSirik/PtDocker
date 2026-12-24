@@ -302,10 +302,10 @@ export class ContractSchemaComponent implements OnInit {
     }
     const contractCode = this.selectedModelCode;
     const ordered = this.orderSchemaDraft(this.llmDraft);
-    const idByCode = new Map<string, number>();
+    const knownNodes: { id: number; varPath: string }[] = [];
     for (const row of this.treeTableData) {
-      if (row.varCode) {
-        idByCode.set(row.varCode, row.id);
+      if (row.id) {
+        knownNodes.push({ id: row.id, varPath: (row.varPath || '').trim() });
       }
     }
 
@@ -316,11 +316,14 @@ export class ContractSchemaComponent implements OnInit {
     );
     const attrOps$ = from(ordered).pipe(
       concatMap((attr) => {
-        const body = this.draftToLobVar(attr, idByCode);
+        const body = this.draftToLobVar(attr, knownNodes);
         return this.varsService.createAttribute(contractCode, body).pipe(
           map((saved) => {
-            if (saved?.varCode && saved.id != null) {
-              idByCode.set(saved.varCode, saved.id);
+            if (saved?.id) {
+              knownNodes.push({
+                id: saved.id,
+                varPath: (saved.varPath || attr.varPath || '').trim(),
+              });
             }
             return { ok: true as const, kind: 'attr' as const, code: attr.varCode };
           }),
@@ -457,25 +460,59 @@ export class ContractSchemaComponent implements OnInit {
     }
   }
 
-  /** OBJECT parents first, then leaves; stable among siblings. */
+  /** Сначала более короткий varPath, затем OBJECT. */
   private orderSchemaDraft(attrs: LlmSchemaAttributeDraft[]): LlmSchemaAttributeDraft[] {
     return [...attrs].sort((a, b) => {
+      const depth = this.pathDepth(a.varPath) - this.pathDepth(b.varPath);
+      if (depth !== 0) {
+        return depth;
+      }
       const ao = (a.varType || '').toUpperCase() === 'OBJECT' ? 0 : 1;
       const bo = (b.varType || '').toUpperCase() === 'OBJECT' ? 0 : 1;
       return ao - bo;
     });
   }
 
+  private pathDepth(path: string | null | undefined): number {
+    const p = (path || '').trim();
+    if (!p) {
+      return 0;
+    }
+    return p.split('.').length + (p.match(/\[/g)?.length ?? 0);
+  }
+
+  private resolveDraftParentId(
+    attr: LlmSchemaAttributeDraft,
+    knownNodes: { id: number; varPath: string }[],
+  ): number | null {
+    if (attr.parent_id != null) {
+      return attr.parent_id;
+    }
+    const childPath = (attr.varPath || '').trim();
+    if (!childPath) {
+      return null;
+    }
+    let bestPath = '';
+    let bestId: number | null = null;
+    for (const node of knownNodes) {
+      const parentPath = (node.varPath || '').trim();
+      if (!parentPath || parentPath === childPath) {
+        continue;
+      }
+      if (childPath.startsWith(parentPath + '.') || childPath.startsWith(parentPath + '[')) {
+        if (parentPath.length > bestPath.length) {
+          bestPath = parentPath;
+          bestId = node.id;
+        }
+      }
+    }
+    return bestId;
+  }
+
   private draftToLobVar(
     attr: LlmSchemaAttributeDraft,
-    idByCode: Map<string, number>,
+    knownNodes: { id: number; varPath: string }[],
   ): LobVar {
-    let parentId: number | null =
-      attr.parent_id != null && attr.parent_id > 0 ? attr.parent_id : null;
-    const parentCode = (attr.parentVarCode || '').trim();
-    if (parentCode && idByCode.has(parentCode)) {
-      parentId = idByCode.get(parentCode)!;
-    }
     const varType = (attr.varType || 'IN').trim() || 'IN';
     const varDataType =
       (attr.varDataType || '').trim() ||
@@ -489,7 +526,7 @@ export class ContractSchemaComponent implements OnInit {
       varValue: attr.varValue ?? '',
       varNr: '0',
       id: 0,
-      parent_id: parentId,
+      parent_id: this.resolveDraftParentId(attr, knownNodes),
       varList: attr.varList ?? null,
       format: attr.format ?? null,
       example: attr.example ?? null,
@@ -523,7 +560,7 @@ export class ContractSchemaComponent implements OnInit {
   /**
    * Не показывать узлы с {@code varType = TEXT} (шаблоны digests/ПФ).
    * Вложенный OBJECT без оставшихся потомков убирается;
-   * корневой OBJECT ({@code parent_id == null}) всегда остаётся (ADDRESS/DOCUMENT/PARTY).
+   * корневой OBJECT (пустой {@code parent_id}) всегда остаётся (ADDRESS/DOCUMENT/PARTY).
    */
   private excludeTextVarTypeRows(rows: TreeTableSourceRow[]): TreeTableSourceRow[] {
     const withoutText = rows.filter(
@@ -555,7 +592,8 @@ export class ContractSchemaComponent implements OnInit {
       for (const c of kids) {
         if (visit(c.id)) any = true;
       }
-      if (any || row.parent_id == null) {
+      const isRoot = row.parent_id == null || !byId.has(row.parent_id);
+      if (any || isRoot) {
         keep.add(id);
         return true;
       }
@@ -650,10 +688,9 @@ export class ContractSchemaComponent implements OnInit {
     if (!this.selectedModelCode) return;
     const body = this.toLobVar(row);
     this.varsService.updateAttribute(this.selectedModelCode, body).subscribe({
-      next: (saved) => {
-        this.applyLobVarToRow(row, saved);
-        this.treeTableData = [...this.treeTableData];
+      next: () => {
         this.snack.open('Атрибут сохранён', 'OK', { duration: 2500 });
+        this.loadTree();
       },
       error: (err) => {
         this.snack.open(err?.error?.message ?? 'Ошибка сохранения атрибута', 'OK', {
@@ -667,6 +704,7 @@ export class ContractSchemaComponent implements OnInit {
   onSchemaTreeChildCreate(payload: TreeTableChildCreatePayload<TreeTableSourceRow>): void {
     if (!this.selectedModelCode) return;
     const d = payload.draft;
+    const parent = this.treeTableData.find((r) => r.id === payload.parentId);
     const body: LobVar = {
       varCode: d.varCode.trim(),
       varName: d.varName.trim(),
@@ -676,7 +714,7 @@ export class ContractSchemaComponent implements OnInit {
       varValue: d.varValue ?? '',
       varNr: String(d.varNr ?? 0),
       id: 0,
-      parent_id: payload.parentId,
+      parent_id: parent?.id ?? null,
       varList: d.varList ?? null,
       format: d.format ?? null,
       example: d.example ?? null,
@@ -734,8 +772,8 @@ export class ContractSchemaComponent implements OnInit {
       varDataType: row.varDataType ?? 'STRING',
       varValue: row.varValue ?? '',
       varNr: String(row.varNr ?? 0),
-      id: row.id,
-      parent_id: row.parent_id,
+      id: row.id ?? 0,
+      parent_id: row.parent_id ?? null,
       varList: row.varList ?? null,
       format: row.format ?? null,
       example: row.example ?? null,
@@ -746,8 +784,7 @@ export class ContractSchemaComponent implements OnInit {
   }
 
   private applyLobVarToRow(target: TreeTableSourceRow, lob: LobVar): void {
-    target.id = lob.id;
-    target.parent_id = lob.parent_id;
+    target.parent_id = lob.parent_id ?? target.parent_id ?? null;
     target.varCode = lob.varCode;
     target.varName = lob.varName;
     target.name = lob.varName ?? '';

@@ -255,12 +255,21 @@ public class ProcessOrchestratorService implements ProcessOrchestrator {
 
     @Override
     public StdPolicy quote(StdPolicy stdPolicy) {
+        AuthenticatedUser user = getCurrentUser();
+        return quoteWithScope(stdPolicy, policyProcessSupport.requireDataScope(user));
+    }
+
+    @Override
+    public StdPolicy quoteDev(StdPolicy stdPolicy) {
+        return quoteWithScope(stdPolicy, "DEV");
+    }
+
+    private StdPolicy quoteWithScope(StdPolicy stdPolicy, String dataScope) {
         long quoteStartedAt = System.nanoTime();
         long stepStartedAt = quoteStartedAt;
         logger.info("Starting quote process");
 
         AuthenticatedUser user = getCurrentUser();
-        String dataScope = policyProcessSupport.requireDataScope(user);
         policyProcessSupport.normalizeForProcess(stdPolicy, new ProcessList(ProcessList.QUOTE), dataScope);
 
         ProductVersionModel product = policyProcessSupport.loadProduct( user.getTenantId(), stdPolicy.getProductCode(), dataScope);

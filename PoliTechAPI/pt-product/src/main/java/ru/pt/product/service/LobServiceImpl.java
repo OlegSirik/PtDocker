@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import ru.pt.api.dto.exception.BadRequestException;
@@ -24,7 +23,6 @@ import ru.pt.api.security.AuthenticatedUser;
 import ru.pt.api.service.auth.AuthZ;
 import ru.pt.api.service.auth.AuthorizationService;
 import ru.pt.api.service.product.LobService;
-import ru.pt.api.service.product.ProductService;
 import ru.pt.api.service.schema.SchemaService;
 import ru.pt.auth.security.SecurityContextHelper;
 import ru.pt.product.entity.LobEntity;
@@ -53,8 +51,6 @@ public class LobServiceImpl implements LobService {
     private final Logger log = LoggerFactory.getLogger(LobServiceImpl.class);
 
     private final LobRepository lobRepository;
-    /** Без цикла с {@link ProductServiceImpl} (он зависит от LobService). */
-    private final ObjectProvider<ProductService> productService;
     private final ObjectMapper objectMapper;
     private final SecurityContextHelper securityContextHelper;
     private final AuthorizationService authService;
@@ -283,7 +279,6 @@ public class LobServiceImpl implements LobService {
         lob.setName(lobModel.getMpName());
         // flush so @Version is incremented before we return lockVersion to the client
         LobEntity saved = lobRepository.saveAndFlush(lob);
-        rematerializeDevProducts(tenantId, saved.getCode());
         try {
             LobModel result = objectMapper.readValue(saved.getLob(), LobModel.class);
             result.setLockVersion(saved.getLockVersion() != null ? saved.getLockVersion() : lock);
@@ -476,7 +471,6 @@ public class LobServiceImpl implements LobService {
                     throw new RuntimeException("Failed to write LOB JSON for code=" + entity.getCode(), ex);
                 }
                 lobRepository.save(entity);
-                rematerializeDevProducts(tenantId, entity.getCode());
             }
         }
     }
@@ -564,7 +558,6 @@ public class LobServiceImpl implements LobService {
                     throw new RuntimeException("Failed to write LOB JSON for code=" + entity.getCode(), ex);
                 }
                 lobRepository.save(entity);
-                rematerializeDevProducts(tenantId, entity.getCode());
             }
         }
     }
@@ -602,7 +595,6 @@ public class LobServiceImpl implements LobService {
                     throw new RuntimeException("Failed to write LOB JSON for code=" + entity.getCode(), ex);
                 }
                 lobRepository.save(entity);
-                rematerializeDevProducts(tenantId, entity.getCode());
             }
         }
     }
@@ -1021,18 +1013,6 @@ public class LobServiceImpl implements LobService {
         // flush so @Version is incremented before we return lockVersion to the client
         LobEntity saved = lobRepository.saveAndFlush(entity);
         lob.setLockVersion(saved.getLockVersion() != null ? saved.getLockVersion() : lock);
-        rematerializeDevProducts(entity.getTid(), entity.getCode());
-    }
-
-    private void rematerializeDevProducts(Long tenantId, String lobCode) {
-        if (tenantId == null || lobCode == null || lobCode.isBlank()) {
-            return;
-        }
-        try {
-            productService.getObject().rematerializeDevProductsForLob(tenantId, lobCode);
-        } catch (RuntimeException ex) {
-            log.warn("rematerializeDevProducts failed for lob={}: {}", lobCode, ex.getMessage());
-        }
     }
 
     private static List<LobVar> ensureMpVarsList(LobModel lob) {

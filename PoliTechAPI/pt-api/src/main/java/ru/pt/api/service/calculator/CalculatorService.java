@@ -3,6 +3,7 @@ package ru.pt.api.service.calculator;
 import ru.pt.api.dto.calculator.CalculatorModel;
 import ru.pt.api.dto.calculator.CalculatorTemplateLine;
 import ru.pt.api.dto.calculator.CalculatorTemplate;
+import ru.pt.api.dto.product.PvCover;
 import ru.pt.domain.model.CalculatorContext;
 import java.util.List;
 
@@ -72,6 +73,16 @@ public interface CalculatorService {
     CalculatorModel getCalculatorById(Long tenantId, Long calculatorId);
 
     void deleteCalculator(Long tenantId, Long productId, Long versionNo, String packageNo);
+
+    /**
+     * Удалить vars покрытия и заново добавить их по режимам покрытия.
+     */
+    void syncCoverVars(Long tenantId, Long calculatorId, PvCover cover);
+
+    /**
+     * Удалить vars покрытия {@code co_<код>_*} из калькулятора.
+     */
+    void removeCoverVars(Long tenantId, Long calculatorId, String coverCode);
 
     /**
      * Создать шаблон формулы по существующему калькулятору для заданной линии бизнеса.

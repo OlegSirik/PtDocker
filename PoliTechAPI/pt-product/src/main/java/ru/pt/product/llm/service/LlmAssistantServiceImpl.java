@@ -175,7 +175,6 @@ public class LlmAssistantServiceImpl implements LlmAssistantService {
                 request.getUserMessage().trim(),
                 contractCode,
                 schemaVars,
-                request.getParentVarCode(),
                 existingRefdictsText);
 
         Set<String> knownVarCodes = varsContextFormatter.schemaVarCodes(schemaVars);

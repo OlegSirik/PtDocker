@@ -23,6 +23,14 @@ public class LobModel {
     @JsonProperty("mpName")
     private String mpName;
 
+    /** Короткое операционное описание группы для агента и каталога. */
+    @JsonProperty("mpDescription")
+    private String mpDescription;
+
+    /** Синонимы, примеры и отрицательные примеры для выбора LOB. */
+    @JsonProperty("mpSemantic")
+    private LobSemantic mpSemantic;
+
     @JsonProperty("mpVars")
     private List<LobVar> mpVars;
 

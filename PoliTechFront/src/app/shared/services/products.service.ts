@@ -107,6 +107,22 @@ export class ProductsService {
     return of(null);
   }
 
+    agentChat(body: { messages?: { role: string; content: string }[]; text: string; productId?: number; versionNo?: number }): Observable<{
+      reply: string;
+      productId?: number;
+      versionNo?: number;
+      versionStatus?: string;
+      messages?: { role: string; content: string }[];
+    }> {
+      return this.http.post<{
+        reply: string;
+        productId?: number;
+        versionNo?: number;
+        versionStatus?: string;
+        messages?: { role: string; content: string }[];
+      }>(`${this.authService.baseApiUrl}/admin/products/agent`, body);
+    }
+
     deleteProduct(id: number): Observable<boolean> {
       if (this.http) {
         const url = `${this.authService.baseApiUrl}/admin/products/${id}`;

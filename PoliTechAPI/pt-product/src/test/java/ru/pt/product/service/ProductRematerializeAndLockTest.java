@@ -69,6 +69,7 @@ class ProductRematerializeAndLockTest {
     @Mock RuleManagementService ruleManagementService;
     @Mock ProductDocumentationGenerator productDocumentationGenerator;
     @Mock PolicyFormService policyFormService;
+    @Mock ProductDevVarsAssembler productDevVarsAssembler;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private ProductServiceImpl productService;
@@ -93,7 +94,8 @@ class ProductRematerializeAndLockTest {
                 accountService,
                 ruleManagementService,
                 productDocumentationGenerator,
-                policyFormService);
+                policyFormService,
+                productDevVarsAssembler);
     }
 
     @Test

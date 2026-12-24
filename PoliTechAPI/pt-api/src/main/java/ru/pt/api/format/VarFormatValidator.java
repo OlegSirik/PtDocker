@@ -31,7 +31,8 @@ public final class VarFormatValidator {
                 new UrlFormatValidator(),
                 new OgrnFormatValidator(),
                 new KppFormatValidator(),
-                new BikFormatValidator()
+                new BikFormatValidator(),
+                new BooleanFormatValidator()
         );
         for (BuiltinFormatValidator validator : validators) {
             BUILTIN.put(validator.code(), validator);

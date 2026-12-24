@@ -102,6 +102,21 @@ export class ProductsComponent implements OnInit {
     });
   }
 
+  createWithAgent(): void {
+    const dialogRef = this.dialog.open(AgentProductDialogComponent, {
+      width: '640px'
+    });
+
+    dialogRef.afterClosed().subscribe((created: { productId?: number; versionNo?: number } | undefined) => {
+      if (created?.productId != null) {
+        const versionNo = created.versionNo ?? 1;
+        this.router.navigate(['/', this.authService.tenant, 'product', created.productId, 'version', versionNo]);
+      } else {
+        this.loadProducts();
+      }
+    });
+  }
+
   createNewProduct(): void {
     const dialogRef = this.dialog.open(CreateProductDialogComponent, {
       width: '500px'
@@ -411,6 +426,93 @@ export class CreateProductDialogComponent {
         this.creating = false;
         const msg = this.productService.handleHttpError(err);
         this.snackBar.open(msg, 'OK', { duration: 2500 });
+      }
+    });
+  }
+}
+
+@Component({
+    selector: 'app-agent-product-dialog',
+    imports: [
+      CommonModule,
+      FormsModule,
+      MatDialogModule,
+      MatFormFieldModule,
+      MatInputModule,
+      MatButtonModule
+    ],
+    template: `
+    <h2 mat-dialog-title>С агентом</h2>
+    <mat-dialog-content>
+      <div class="agent-history">
+        @for (message of messages; track $index) {
+          <div class="agent-message" [class.agent-message-user]="message.role === 'user'">
+            <strong>{{ message.role === 'user' ? 'Вы' : 'Агент' }}:</strong>
+            {{ message.content }}
+          </div>
+        }
+      </div>
+      <mat-form-field appearance="outline" style="width: 100%; margin-top: 12px;">
+        <mat-label>Запрос</mat-label>
+        <textarea matInput rows="4" [(ngModel)]="text" [disabled]="sending"
+          placeholder="Опишите линию бизнеса, объект страхования, ограничения и тариф"></textarea>
+      </mat-form-field>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button (click)="onClose()">Закрыть</button>
+      <button mat-flat-button color="primary" [disabled]="!text.trim() || sending" (click)="onSend()">
+        Отправить
+      </button>
+    </mat-dialog-actions>
+    `,
+    styles: [`
+      .agent-history { max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+      .agent-message { padding: 8px; background: #f5f5f5; border-radius: 6px; white-space: pre-wrap; }
+      .agent-message-user { background: #e8f0fe; }
+    `]
+})
+export class AgentProductDialogComponent {
+  text = '';
+  sending = false;
+  messages: { role: string; content: string }[] = [];
+  productId?: number;
+  versionNo?: number;
+
+  constructor(
+    private dialogRef: MatDialogRef<AgentProductDialogComponent>,
+    private productsService: ProductsService,
+    private snackBar: MatSnackBar
+  ) {}
+
+  onClose(): void {
+    this.dialogRef.close(this.productId != null ? { productId: this.productId, versionNo: this.versionNo } : undefined);
+  }
+
+  onSend(): void {
+    const prompt = this.text.trim();
+    if (!prompt || this.sending) {
+      return;
+    }
+    this.sending = true;
+    this.productsService.agentChat({
+      messages: this.messages,
+      text: prompt,
+      productId: this.productId ?? undefined,
+      versionNo: this.versionNo ?? undefined
+    }).subscribe({
+      next: (response) => {
+        this.sending = false;
+        this.messages = response.messages ?? [...this.messages, { role: 'user', content: prompt }, { role: 'assistant', content: response.reply }];
+        this.text = '';
+        if (response.productId != null) {
+          this.productId = response.productId;
+          this.versionNo = response.versionNo ?? 1;
+        }
+      },
+      error: (err) => {
+        this.sending = false;
+        const message = err?.error?.message || 'Не удалось вызвать агента';
+        this.snackBar.open(message, 'OK', { duration: 3000 });
       }
     });
   }

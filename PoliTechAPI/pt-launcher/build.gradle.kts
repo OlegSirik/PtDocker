@@ -39,6 +39,7 @@ dependencies {
     implementation(project(":pt-product"))
     implementation(project(":pt-payments"))
     implementation(project(":pt-rules"))
+    implementation(project(":pt-mcp"))
 
     // Spring Boot Starters
     implementation("org.springframework.boot:spring-boot-starter-web")

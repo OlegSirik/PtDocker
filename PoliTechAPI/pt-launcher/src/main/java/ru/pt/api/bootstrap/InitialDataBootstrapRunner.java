@@ -15,7 +15,12 @@ import ru.pt.api.dto.calculator.CalculatorModel;
 import ru.pt.api.dto.calculator.CoefficientDataRow;
 import ru.pt.api.dto.calculator.CoefficientDef;
 import ru.pt.api.dto.product.LobModel;
+import ru.pt.api.dto.product.LobSemantic;
 import ru.pt.api.dto.product.LobVar;
+import ru.pt.api.dto.refdict.RefDataItemDto;
+import ru.pt.api.dto.refdict.RefDictDto;
+import ru.pt.api.http.OptimisticLockHolder;
+import ru.pt.api.service.db.RefDictAdminService;
 import ru.pt.api.dto.product.ProductBundle;
 import ru.pt.api.dto.product.ProductVersionModel;
 import ru.pt.api.dto.product.PvFile;
@@ -157,6 +162,7 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
     private final CalculatorService calculatorService;
     private final CoefficientService coefficientService;
     private final FileService fileService;
+    private final RefDictAdminService refDictAdminService;
 
     /** productCode\\0fileCode → uploaded fileId (fallback, если fileName не задан). */
     private Map<String, Integer> printFormFileIdsByCode = Map.of();
@@ -172,7 +178,8 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
                                       SchemaService schemaService,
                                       CalculatorService calculatorService,
                                       CoefficientService coefficientService,
-                                      FileService fileService) {
+                                      FileService fileService,
+                                      RefDictAdminService refDictAdminService) {
         this.objectMapper = objectMapper;
         this.resourceLoader = resourceLoader;
         this.lobService = lobService;
@@ -183,6 +190,7 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
         this.calculatorService = calculatorService;
         this.coefficientService = coefficientService;
         this.fileService = fileService;
+        this.refDictAdminService = refDictAdminService;
     }
 
     @Override
@@ -193,6 +201,8 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
         runAsSystem(() -> {
             uploadPrintFormPdfs();
             loadLobs(LOB_FILES);
+            mergeLobAgentMetadata(LOB_FILES);
+            ensurePetSpeciesDictionary();
             loadProducts(PRODUCT_FILES);
             loadProductBundles(PRODUCT_BUNDLE_FILES);
             loadStandaloneCalculators(CALCULATOR_FILES);
@@ -267,6 +277,82 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
                 log.warn("Error: {}", e.getMessage());
             }
         }
+    }
+
+    private void mergeLobAgentMetadata(List<String> resources) {
+        for (String location : resources) {
+            try {
+                LobModel bootstrap = readResource(location, LobModel.class);
+                LobModel existing = lobService.getByCode(TENANT_ID, bootstrap.getMpCode());
+                if (existing == null) {
+                    continue;
+                }
+                boolean changed = false;
+                if ((existing.getMpDescription() == null || existing.getMpDescription().isBlank())
+                        && bootstrap.getMpDescription() != null && !bootstrap.getMpDescription().isBlank()) {
+                    existing.setMpDescription(bootstrap.getMpDescription());
+                    changed = true;
+                }
+                if (isSemanticEmpty(existing.getMpSemantic()) && !isSemanticEmpty(bootstrap.getMpSemantic())) {
+                    existing.setMpSemantic(bootstrap.getMpSemantic());
+                    changed = true;
+                }
+                if ("PET".equals(existing.getMpCode()) && existing.getMpVars() != null) {
+                    for (LobVar var : existing.getMpVars()) {
+                        if (var != null && "io_pet_species".equals(var.getVarCode())
+                                && (var.getVarList() == null || var.getVarList().isBlank())) {
+                            var.setVarList("petSpecies");
+                            changed = true;
+                        }
+                    }
+                }
+                if (!changed) {
+                    continue;
+                }
+                OptimisticLockHolder.setExpected(existing.getLockVersion());
+                lobService.update(TENANT_ID, existing);
+                log.info("LOB agent metadata merged: {}", existing.getMpCode());
+            } catch (Exception e) {
+                log.warn("LOB agent metadata cannot be merged: {}", location);
+                log.warn("Error: {}", e.getMessage());
+            } finally {
+                OptimisticLockHolder.clear();
+            }
+        }
+    }
+
+    private void ensurePetSpeciesDictionary() {
+        try {
+            boolean exists = refDictAdminService.listDicts(TENANT_ID).stream()
+                    .anyMatch(dict -> dict != null && "petSpecies".equals(dict.getCode()));
+            if (!exists) {
+                refDictAdminService.createDict(TENANT_ID, new RefDictDto("petSpecies", "Вид домашнего животного"));
+            }
+            List<RefDataItemDto> items = refDictAdminService.listData(TENANT_ID, "petSpecies");
+            boolean hasDog = items.stream().anyMatch(item -> item != null && "DOG".equals(item.getCode()));
+            boolean hasCat = items.stream().anyMatch(item -> item != null && "CAT".equals(item.getCode()));
+            if (!hasDog) {
+                refDictAdminService.createData(TENANT_ID, "petSpecies", new RefDataItemDto("DOG", "Собака"));
+            }
+            if (!hasCat) {
+                refDictAdminService.createData(TENANT_ID, "petSpecies", new RefDataItemDto("CAT", "Кошка"));
+            }
+        } catch (Exception e) {
+            log.warn("petSpecies dictionary cannot be ensured: {}", e.getMessage());
+        }
+    }
+
+    private static boolean isSemanticEmpty(LobSemantic semantic) {
+        if (semantic == null) {
+            return true;
+        }
+        return isBlankList(semantic.getSynonyms())
+                && isBlankList(semantic.getExamples())
+                && isBlankList(semantic.getNegativeExamples());
+    }
+
+    private static boolean isBlankList(List<String> values) {
+        return values == null || values.stream().allMatch(value -> value == null || value.isBlank());
     }
 
     private void loadProductBundles(List<String> resources) {

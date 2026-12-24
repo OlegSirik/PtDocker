@@ -16,6 +16,7 @@ public class CalculatorModel {
     private List<CalculatorVar> vars = new ArrayList<>();
     private List<FormulaDef> formulas = new ArrayList<>();
     private List<CoefficientDef> coefficients = new ArrayList<>();
+    private List<CalculatorError> errors = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -87,5 +88,13 @@ public class CalculatorModel {
 
     public void setCoefficients(List<CoefficientDef> coefficients) {
         this.coefficients = coefficients;
+    }
+
+    public List<CalculatorError> getErrors() {
+        return errors;
+    }
+
+    public void setErrors(List<CalculatorError> errors) {
+        this.errors = errors != null ? errors : new ArrayList<>();
     }
 }

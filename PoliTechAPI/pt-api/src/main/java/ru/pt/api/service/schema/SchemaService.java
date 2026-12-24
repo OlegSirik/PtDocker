@@ -12,6 +12,7 @@ import java.util.Map;
  */
 public interface SchemaService {
 
+    /** Код документа схемы страхового договора ({@code mt_contract_model.code}). */
     public static final String INSURANCE_CONTRACT = "INSURANCE_CONTRACT";
     
     void newTenantCreated(Long tid);
@@ -22,7 +23,8 @@ public interface SchemaService {
     List<ContractModelDto> listContractModels(Long tenantId);
 
     /**
-     * Дерево атрибутов схемы договора ({@code mt_attribute_def}).
+     * Дерево атрибутов схемы договора: {@code mt_contract_model.schema_json},
+     * при пустой колонке — сборка из {@code mt_attribute_def}.
      *
      * @param tenantCode код тенанта из URL
      * @param contractCode идентификатор документа / модели ({@code document_id})

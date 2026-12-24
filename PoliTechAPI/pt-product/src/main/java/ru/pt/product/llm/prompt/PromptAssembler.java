@@ -132,19 +132,15 @@ public class PromptAssembler {
             String userMessage,
             String contractCode,
             List<LobVar> schemaVars,
-            String parentVarCodeHint,
             String existingRefdictsText) {
         String system = loadPrompt(LlmTaskType.SCHEMA);
         String schemaText = varsContextFormatter.formatSchema(schemaVars);
-        String parentHint = (parentVarCodeHint != null && !parentVarCodeHint.isBlank())
-                ? "\nПредпочтительный родитель (parentVarCode): " + parentVarCodeHint.trim() + "\n"
-                : "";
         String user = """
                 Запрос пользователя:
                 %s
 
                 Модель договора (contractCode): %s
-                %s
+
                 Существующие справочники тенанта (коды):
                 %s
 
@@ -153,7 +149,6 @@ public class PromptAssembler {
                 """.formatted(
                 userMessage,
                 nullToEmpty(contractCode),
-                parentHint,
                 existingRefdictsText == null || existingRefdictsText.isBlank()
                         ? "(нет)"
                         : existingRefdictsText,

@@ -5,8 +5,6 @@ public class LlmSchemaAssistRequest {
     private LlmTaskType taskType = LlmTaskType.SCHEMA;
     private String userMessage;
     private String contractCode;
-    /** Optional hint: attach new nodes under this existing varCode. */
-    private String parentVarCode;
     private String providerCode;
     private String model;
 
@@ -32,14 +30,6 @@ public class LlmSchemaAssistRequest {
 
     public void setContractCode(String contractCode) {
         this.contractCode = contractCode;
-    }
-
-    public String getParentVarCode() {
-        return parentVarCode;
-    }
-
-    public void setParentVarCode(String parentVarCode) {
-        this.parentVarCode = parentVarCode;
     }
 
     public String getProviderCode() {

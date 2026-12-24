@@ -23,6 +23,17 @@
     </div>
   </div>
 
+  @if (calculator.errors?.length) {
+    <div class="calculator-errors" role="alert">
+      <div class="calculator-errors-title">Ошибки калькулятора</div>
+      <ul>
+        @for (err of calculator.errors; track err.error) {
+          <li>{{ err.error }}</li>
+        }
+      </ul>
+    </div>
+  }
+
   <mat-tab-group>
 
     <!-- Constants Tab -->
@@ -642,8 +653,11 @@
             </div>
           </mat-card-header>
           <mat-card-content>
-            @for (line of sortedTemplateLines(template); track $index) {
-              <div>{{ line.lineNr }}. {{ line.text }}</div>
+            @for (formula of templateFormulaTexts(template); track $index) {
+              @if (formula.name) {
+                <div>{{ formula.name }}</div>
+              }
+              <pre style="margin: 0 0 8px; white-space: pre-wrap;">{{ formula.text }}</pre>
             }
           </mat-card-content>
           <mat-card-actions align="end">

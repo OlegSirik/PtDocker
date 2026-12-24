@@ -1,6 +1,8 @@
 package ru.pt.product.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * Entity for contract model (mt_contract_model)
@@ -22,6 +24,11 @@ public class ContractModelEntity {
 
     @Column(name = "name", length = 300)
     private String name;
+
+    /** Плоский список атрибутов схемы без числовых id; {@code id}/{@code parent_id} появляются при загрузке. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "schema_json", columnDefinition = "jsonb")
+    private String schemaJson;
 
     public ContractModelEntity() {
     }
@@ -56,5 +63,13 @@ public class ContractModelEntity {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getSchemaJson() {
+        return schemaJson;
+    }
+
+    public void setSchemaJson(String schemaJson) {
+        this.schemaJson = schemaJson;
     }
 }

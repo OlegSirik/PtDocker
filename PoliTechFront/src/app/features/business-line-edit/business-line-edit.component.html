@@ -40,7 +40,35 @@
               <mat-label>Название продуктовой группы</mat-label>
               <input matInput [(ngModel)]="businessLine.mpName" (ngModelChange)="updateChanges()">
             </mat-form-field>
-          </div>   
+          </div>
+          <div class="pt-box-card-row">
+            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
+              <mat-label>Описание для агента</mat-label>
+              <textarea matInput rows="3" [(ngModel)]="businessLine.mpDescription" (ngModelChange)="updateChanges()"
+                placeholder="Какой объект страхуется, типовые продукты и обязательные покрытия"></textarea>
+            </mat-form-field>
+          </div>
+          <div class="pt-box-card-row">
+            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
+              <mat-label>Синонимы для агента</mat-label>
+              <textarea matInput rows="3" [ngModel]="semanticText('synonyms')" (ngModelChange)="setSemanticText('synonyms', $event)"
+                placeholder="По одному синониму на строку"></textarea>
+            </mat-form-field>
+          </div>
+          <div class="pt-box-card-row">
+            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
+              <mat-label>Примеры запросов</mat-label>
+              <textarea matInput rows="3" [ngModel]="semanticText('examples')" (ngModelChange)="setSemanticText('examples', $event)"
+                placeholder="По одному примеру на строку"></textarea>
+            </mat-form-field>
+          </div>
+          <div class="pt-box-card-row">
+            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
+              <mat-label>Отрицательные примеры</mat-label>
+              <textarea matInput rows="3" [ngModel]="semanticText('negativeExamples')" (ngModelChange)="setSemanticText('negativeExamples', $event)"
+                placeholder="Запросы, которые не относятся к этой группе"></textarea>
+            </mat-form-field>
+          </div>
       </div>  
     </div>
 
@@ -359,8 +387,11 @@
                 </div>
               </div>
               <div class="pt-box-body">
-                @for (line of sortedTemplateLines(template); track $index) {
-                  <div>{{ line.lineNr }}. {{ line.text }}</div>
+                @for (formula of templateFormulaTexts(template); track $index) {
+                  @if (formula.name) {
+                    <div>{{ formula.name }}</div>
+                  }
+                  <pre style="margin: 0 0 8px; white-space: pre-wrap;">{{ formula.text }}</pre>
                 }
               </div>
               <div class="pt-box-actions">

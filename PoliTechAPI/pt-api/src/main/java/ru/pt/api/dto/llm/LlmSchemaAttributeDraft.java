@@ -19,9 +19,6 @@ public class LlmSchemaAttributeDraft {
     @JsonProperty("parent_id")
     private Long parentId;
 
-    /** Prefer resolving parent by code when parent_id is unknown to the model. */
-    private String parentVarCode;
-
     public String getVarCode() {
         return varCode;
     }
@@ -92,13 +89,5 @@ public class LlmSchemaAttributeDraft {
 
     public void setParentId(Long parentId) {
         this.parentId = parentId;
-    }
-
-    public String getParentVarCode() {
-        return parentVarCode;
-    }
-
-    public void setParentVarCode(String parentVarCode) {
-        this.parentVarCode = parentVarCode;
     }
 }

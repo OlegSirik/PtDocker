@@ -6,8 +6,8 @@
  * правки в диалоге, флаг `isDeleted` после `filterTree` в `vars.service` и т.д.).
  */
 export interface SchemaTreeApiRow {
-  id: number;
-  parent_id: number | null;
+  id?: number | null;
+  parent_id?: number | null;
   /** Порядок узла (`var_ord` / `varNr`); с API может прийти строкой */
   varNr?: string | number | null;
   varCode?: string | null;
@@ -53,8 +53,8 @@ export function compareTreeTableRowsByVarNr(
 /** Собрать строку для таблицы из сырого ответа API */
 export function schemaTreeApiRowToSourceRow(row: SchemaTreeApiRow): TreeTableSourceRow {
   return {
-    id: row.id,
-    parent_id: row.parent_id,
+    id: row.id ?? 0,
+    parent_id: row.parent_id ?? null,
     varNr: parseSchemaVarNr(row.varNr),
     varName: row.varName ?? '',
     varCode: row.varCode ?? '',

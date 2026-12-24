@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://platform.example/schemas/business-operation-definition-v1.json",
+  "title": "BusinessOperationDefinition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operationId",
+    "version",
+    "domain",
+    "metadata",
+    "exposure",
+    "input",
+    "output",
+    "authorization",
+    "execution",
+    "audit"
+  ],
+  "properties": {
+    "operationId": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "domain": { "type": "string", "minLength": 1 },
+    "metadata": { "type": "object" },
+    "exposure": { "type": "object" },
+    "input": { "type": "object" },
+    "output": { "type": "object" },
+    "authorization": { "type": "object" },
+    "execution": { "type": "object" },
+    "audit": { "type": "object" }
+  }
+}

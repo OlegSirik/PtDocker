@@ -88,6 +88,7 @@ public class ProductServiceImpl implements ProductService {
     private final RuleManagementService ruleManagementService;
     private final ProductDocumentationGenerator productDocumentationGenerator;
     private final PolicyFormService policyFormService;
+    private final ProductDevVarsAssembler productDevVarsAssembler;
     /**
      * Get current authenticated user from security context
      * @return AuthenticatedUser representing the current user
@@ -180,6 +181,8 @@ public class ProductServiceImpl implements ProductService {
         product.setLob(productVersionModel.getLob());
         product.setCode(productVersionModel.getCode());
         product.setName(productVersionModel.getName());
+        assertInsCompanyBelongsToTenant(tenantId, productVersionModel.getInsCompanyId());
+        product.setInsCompanyId(productVersionModel.getInsCompanyId());
         var saved = productRepository.save(product);
 
         productVersionModel.setId(saved.getId());
@@ -200,6 +203,7 @@ public class ProductServiceImpl implements ProductService {
             pvPackage.setName("0");
             productVersionModel.getPackages().add(pvPackage);
             pvPackage.setCovers(new ArrayList<>());
+            pvPackage.setFiles(new ArrayList<>());
         }
 
         ProductVersionEntity pv = new ProductVersionEntity();
@@ -222,6 +226,22 @@ public class ProductServiceImpl implements ProductService {
         } else {
             log.warn("No variables copied from lob!!");
             productVersionModel.setVars(new ArrayList<>());
+        }
+        if (lob != null && lob.getMpFiles() != null && productVersionModel.getPackages() != null) {
+            for (PvPackage pkg : productVersionModel.getPackages()) {
+                if (pkg.getFiles() == null) {
+                    pkg.setFiles(new ArrayList<>());
+                }
+                if (pkg.getFiles().isEmpty()) {
+                    lob.getMpFiles().forEach(f -> {
+                        PvFile file = new PvFile();
+                        file.setFileCode(f.getFileCode());
+                        file.setFileName(f.getFilename());
+                        file.setFileRenderType(PvFile.RENDER_FORM);
+                        pkg.getFiles().add(file);
+                    });
+                }
+            }
         }
 
 
@@ -311,23 +331,8 @@ public class ProductServiceImpl implements ProductService {
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error reading product version model from JSON", e);
         }
-        // Ensure DEV snapshot is aligned with current LOB before freeze
-        if (productVersionModel.getLob() != null) {
-            rematerializeDevProductsForLob(tenantId, productVersionModel.getLob());
-            try {
-                productVersionModel = objectMapper.readValue(
-                        productVersionRepository
-                                .findByProductIdAndVersionNo(tenantId, productId, product.getDevVersionNo())
-                                .orElseThrow(() -> new NotFoundException("Version not found"))
-                                .getProduct(),
-                        ProductVersionModel.class);
-                pv = productVersionRepository
-                        .findByProductIdAndVersionNo(tenantId, productId, product.getDevVersionNo())
-                        .orElseThrow(() -> new NotFoundException("Version not found"));
-            } catch (JsonProcessingException e) {
-                throw new InternalServerErrorException("Error reading product version model from JSON", e);
-            }
-        }
+        // Freeze full snapshot: current LOB plus product overlay
+        productDevVarsAssembler.applyIfDev(tenantId, productVersionModel);
         productVersionModel.setVersionStatus("PROD");
         productVersionModel.setVersionNo(versionNo);
         productVersionModel.setLockVersion(null);
@@ -553,6 +558,7 @@ public class ProductServiceImpl implements ProductService {
             throw new InternalServerErrorException("Error reading product version model from JSON", e);
         }
         productVersionModel.setLockVersion(pv.getLockVersion());
+        productDevVarsAssembler.applyIfDev(tenantId, productVersionModel);
 
         return productVersionModel;
     }
@@ -650,7 +656,9 @@ public class ProductServiceImpl implements ProductService {
             }
             p.getCovers().add(cover);
         });
-        return saveVersion(tenantId, productId, versionNo, pv);
+        ProductVersionModel saved = saveVersion(tenantId, productId, versionNo, pv);
+        syncPackageCalculatorCover(tenantId, productId, versionNo, saved, packageCode, cover);
+        return saved;
     }
     @Transactional
     public ProductVersionModel updateCover( Long tenantId, Long productId, Long versionNo, String packageCode, PvCover cover ) {
@@ -670,7 +678,10 @@ public class ProductServiceImpl implements ProductService {
                 c.setDeductibles(cover.getDeductibles());
             });
         });
-        return saveVersion(tenantId, productId, versionNo, pv);
+        ProductVersionModel saved = saveVersion(tenantId, productId, versionNo, pv);
+        PvCover stored = findPackageCover(saved, packageCode, cover.getCode());
+        syncPackageCalculatorCover(tenantId, productId, versionNo, saved, packageCode, stored != null ? stored : cover);
+        return saved;
     }
 
     /** Sets PvCover.name from LOB mpCovers.coverName by cover code (client need not send name). */
@@ -697,9 +708,59 @@ public class ProductServiceImpl implements ProductService {
     public ProductVersionModel deleteCover( Long tenantId, Long productId, Long versionNo, String packageCode, String coverCode ) {
         ProductVersionModel pv = getVersion4Update(tenantId, productId, versionNo);
         pv.getPackages().stream().filter(p -> p.getCode().equals(packageCode)).findFirst().ifPresent(p -> {
-            p.getCovers().removeIf(c -> c.getCode().equals(coverCode));
+            if (p.getCovers() != null) {
+                p.getCovers().removeIf(c -> c.getCode().equals(coverCode));
+            }
         });
-        return saveVersion(tenantId, productId, versionNo, pv);
+        ProductVersionModel saved = saveVersion(tenantId, productId, versionNo, pv);
+        Long calculatorId = packageCalculatorId(saved, packageCode);
+        if (calculatorId == null) {
+            CalculatorModel calculator = calculatorService.getCalculator(tenantId, productId, versionNo, packageCode);
+            calculatorId = calculator != null ? calculator.getId() : null;
+        }
+        if (calculatorId != null) {
+            calculatorService.removeCoverVars(tenantId, calculatorId, coverCode);
+        }
+        return saved;
+    }
+
+    private void syncPackageCalculatorCover(
+            Long tenantId, Long productId, Long versionNo, ProductVersionModel product, String packageCode, PvCover cover) {
+        if (cover == null) {
+            return;
+        }
+        Long calculatorId = packageCalculatorId(product, packageCode);
+        if (calculatorId == null) {
+            CalculatorModel calculator = calculatorService.getCalculator(tenantId, productId, versionNo, packageCode);
+            calculatorId = calculator != null ? calculator.getId() : null;
+        }
+        if (calculatorId != null) {
+            calculatorService.syncCoverVars(tenantId, calculatorId, cover);
+        }
+    }
+
+    private static Long packageCalculatorId(ProductVersionModel product, String packageCode) {
+        if (product == null || product.getPackages() == null || packageCode == null) {
+            return null;
+        }
+        return product.getPackages().stream()
+                .filter(p -> p != null && packageCode.equals(p.getCode()))
+                .map(PvPackage::getCalculatorId)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static PvCover findPackageCover(ProductVersionModel product, String packageCode, String coverCode) {
+        if (product == null || product.getPackages() == null) {
+            return null;
+        }
+        return product.getPackages().stream()
+                .filter(p -> p != null && packageCode.equals(p.getCode()) && p.getCovers() != null)
+                .flatMap(p -> p.getCovers().stream())
+                .filter(c -> c != null && coverCode.equals(c.getCode()))
+                .findFirst()
+                .orElse(null);
     }
 
     /**
@@ -1286,6 +1347,7 @@ authService.check(
             ProductVersionModel model = objectMapper.readValue(pv.getProduct(), ProductVersionModel.class);
             model.setInsCompanyId(entity.getInsCompanyId());
             model.setLockVersion(pv.getLockVersion());
+            productDevVarsAssembler.applyIfDev(tenantId, model);
             return model;
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error reading product version model from JSON", e);
@@ -1313,6 +1375,7 @@ authService.check(
             ProductVersionModel model = objectMapper.readValue(pv.getProduct(), ProductVersionModel.class);
             model.setInsCompanyId(entity.getInsCompanyId());
             model.setLockVersion(pv.getLockVersion());
+            productDevVarsAssembler.applyIfDev(tenantId, model);
             return model;
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error reading product version model from JSON", e);

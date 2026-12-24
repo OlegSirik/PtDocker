@@ -79,13 +79,12 @@ public interface LobService {
 
     /**
      * Добавить атрибут схемы во все активные LOB тенанта ({@code mpVars}) с {@code isDeleted = true}.
-     * Затем rematerialize DEV-продуктов LOB ({@link ProductService#rematerializeDevProductsForLob}).
-     * Если {@code varCode} уже есть — пропуск.
+     * Если {@code varCode} уже есть — пропуск. GET DEV продукта собирает vars из актуального LOB.
      */
     void appendSchemaAttributeAsDeleted(Long tenantId, LobVar schemaVar);
 
     /**
-     * Обновить атрибут во всех активных LOB, затем rematerialize DEV-продуктов.
+     * Обновить атрибут во всех активных LOB. GET DEV продукта собирает vars из актуального LOB.
      * Поиск в LOB: по {@code id}, иначе по {@code previousVarCode} / текущему {@code varCode}.
      */
     void syncSchemaAttributeUpdate(Long tenantId, LobVar schemaVar);
@@ -94,8 +93,8 @@ public interface LobService {
     void syncSchemaAttributeUpdate(Long tenantId, LobVar schemaVar, String previousVarCode);
 
     /**
-     * Пометить атрибут {@code varCode} как {@code isDeleted} во всех активных LOB,
-     * затем rematerialize DEV-продуктов.
+     * Пометить атрибут {@code varCode} как {@code isDeleted} во всех активных LOB.
+     * GET DEV продукта собирает vars из актуального LOB.
      */
     void syncSchemaAttributeDelete(Long tenantId, String varCode);
 

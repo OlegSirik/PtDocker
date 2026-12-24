@@ -233,9 +233,6 @@ public class LlmExchangeLogService {
         root.put("taskType", LlmTaskType.SCHEMA.name());
         root.put("userMessage", request.getUserMessage());
         root.put("contractCode", contractCode);
-        if (request.getParentVarCode() != null) {
-            root.put("parentVarCode", request.getParentVarCode());
-        }
         ArrayNode msgArray = root.putArray("messages");
         for (LlmMessage message : messages) {
             ObjectNode msg = msgArray.addObject();
