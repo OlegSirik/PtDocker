@@ -1,7 +1,10 @@
 package ru.pt.product.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import io.micrometer.common.util.StringUtils;
 import jakarta.transaction.Transactional;
@@ -37,6 +40,13 @@ import ru.pt.product.repository.ProductVersionRepository;
 
 import ru.pt.product.utils.ProductMapper;
 
+import java.time.Duration;
+import java.time.LocalTime;
+import java.time.Period;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAmount;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -1059,10 +1069,11 @@ public class ProductServiceImpl implements ProductService {
         ProductVersionModel productVersionModel = getVersion(tenantId, id, versionNo);
 
         Map<String, String> varValues = buildExampleVarValuesByPath(productVersionModel, true);
-        return schemaService.getAttributesMetadataJson(
+        String json = schemaService.getAttributesMetadataJson(
                 getCurrentUser().getTenantId(),
                 SchemaService.INSURANCE_CONTRACT,
                 varValues);
+        return enrichExampleRequest(json, productVersionModel);
 
     }
 
@@ -1079,10 +1090,11 @@ public class ProductServiceImpl implements ProductService {
         ProductVersionModel productVersionModel = getVersion(tenantId, id, versionNo);
 
         Map<String, String> varValues = buildExampleVarValuesByPath(productVersionModel, false);
-        return schemaService.getAttributesMetadataJson(
+        String json = schemaService.getAttributesMetadataJson(
                 getCurrentUser().getTenantId(),
                 SchemaService.INSURANCE_CONTRACT,
                 varValues);
+        return enrichExampleRequest(json, productVersionModel);
     }
 
     /**
@@ -1120,6 +1132,154 @@ public class ProductServiceImpl implements ProductService {
         putExamplePathValue(varValues, "productCode", productVersionModel.getCode());
         putExamplePathValue(varValues, "insuredObjects[0].packageCode", firstPackageCode(productVersionModel));
         return varValues;
+    }
+
+    /**
+     * Дополняет пример quote/policy: {@code isPrimary=true} у identifiers/addresses
+     * и поля срока по настройкам waitingPeriod / policyTerm.
+     */
+    private String enrichExampleRequest(String json, ProductVersionModel product) {
+        try {
+            JsonNode root = objectMapper.readTree(json);
+            if (!(root instanceof ObjectNode document)) {
+                return json;
+            }
+            markPrimaryObjects(document);
+
+            ZoneId zone = ZoneId.systemDefault();
+            ZonedDateTime now = ZonedDateTime.now(zone);
+            PeriodRule waiting = product != null ? product.getWaitingPeriod() : null;
+            PeriodRule term = product != null ? product.getPolicyTerm() : null;
+            ZonedDateTime startDate = resolveExampleStartDate(waiting, now);
+
+            String waitingType = waiting != null && waiting.getValidatorType() != null
+                    ? waiting.getValidatorType().trim().toUpperCase()
+                    : "";
+            if ("LIST".equals(waitingType)) {
+                String value = firstListValue(waiting.getValidatorValue());
+                if (value != null) {
+                    document.put("waitingPeriod", value);
+                }
+            } else if ("RANGE".equals(waitingType)) {
+                startDate = ceilToNextDate(startDate);
+                document.put("startDate", formatExampleDateTime(startDate));
+            } else if ("NEXT_MONTH".equals(waitingType)) {
+                document.put("startDate", formatExampleDateTime(startDate));
+            }
+
+            String termType = term != null && term.getValidatorType() != null
+                    ? term.getValidatorType().trim().toUpperCase()
+                    : "";
+            if ("LIST".equals(termType)) {
+                String value = firstListValue(term.getValidatorValue());
+                if (value != null) {
+                    document.put("policyTerm", value);
+                }
+            } else if ("RANGE".equals(termType)) {
+                String left = rangeLeft(term.getValidatorValue());
+                ZonedDateTime endDate = left != null ? plusPeriod(startDate, left) : startDate;
+                document.put("endDate", formatExampleDateTime(ceilToNextDate(endDate)));
+            }
+
+            return objectMapper.writeValueAsString(document);
+        } catch (JsonProcessingException e) {
+            throw new InternalServerErrorException("Error enriching example request JSON", e);
+        }
+    }
+
+    private static void markPrimaryObjects(JsonNode node) {
+        if (node == null) {
+            return;
+        }
+        if (node instanceof ObjectNode obj) {
+            Iterator<Map.Entry<String, JsonNode>> fields = obj.fields();
+            List<Map.Entry<String, JsonNode>> entries = new ArrayList<>();
+            fields.forEachRemaining(entries::add);
+            for (Map.Entry<String, JsonNode> entry : entries) {
+                JsonNode child = entry.getValue();
+                if (("identifiers".equals(entry.getKey()) || "addresses".equals(entry.getKey()))
+                        && child instanceof ArrayNode arr) {
+                    for (JsonNode item : arr) {
+                        if (item instanceof ObjectNode itemObj) {
+                            itemObj.put("isPrimary", true);
+                        }
+                    }
+                }
+                markPrimaryObjects(child);
+            }
+        } else if (node instanceof ArrayNode arr) {
+            for (JsonNode item : arr) {
+                markPrimaryObjects(item);
+            }
+        }
+    }
+
+    private static ZonedDateTime resolveExampleStartDate(PeriodRule waiting, ZonedDateTime now) {
+        if (waiting == null || waiting.getValidatorType() == null) {
+            return now;
+        }
+        String type = waiting.getValidatorType().trim().toUpperCase();
+        if ("NEXT_MONTH".equals(type)) {
+            return now.plusMonths(1).withDayOfMonth(1).toLocalDate().atStartOfDay(now.getZone());
+        }
+        if ("RANGE".equals(type)) {
+            String left = rangeLeft(waiting.getValidatorValue());
+            return left != null ? plusPeriod(now, left) : now;
+        }
+        if ("LIST".equals(type)) {
+            String first = firstListValue(waiting.getValidatorValue());
+            return first != null ? plusPeriod(now, first) : now;
+        }
+        return now;
+    }
+
+    private static String firstListValue(String validatorValue) {
+        if (validatorValue == null || validatorValue.isBlank()) {
+            return null;
+        }
+        for (String part : validatorValue.split(",")) {
+            String t = part.trim();
+            if (!t.isEmpty()) {
+                return t;
+            }
+        }
+        return null;
+    }
+
+    private static String rangeLeft(String validatorValue) {
+        if (validatorValue == null || validatorValue.isBlank()) {
+            return null;
+        }
+        String[] parts = validatorValue.split("-", 2);
+        String left = parts[0] != null ? parts[0].trim() : "";
+        return left.isEmpty() ? null : left;
+    }
+
+    private static ZonedDateTime plusPeriod(ZonedDateTime date, String period) {
+        try {
+            TemporalAmount amount = period.contains("T") ? Duration.parse(period) : Period.parse(period);
+            return date.plus(amount);
+        } catch (Exception e) {
+            return date;
+        }
+    }
+
+    /**
+     * Округляет дату вверх до следующей календарной даты: время после полуночи
+     * переносится на 00:00 следующего дня.
+     */
+    private static ZonedDateTime ceilToNextDate(ZonedDateTime value) {
+        if (value == null) {
+            return null;
+        }
+        if (value.toLocalTime().equals(LocalTime.MIDNIGHT)) {
+            return value;
+        }
+        return value.toLocalDate().plusDays(1).atStartOfDay(value.getZone());
+    }
+
+    private static String formatExampleDateTime(ZonedDateTime value) {
+        return value.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
     }
 
     private static String firstPackageCode(ProductVersionModel model) {
