@@ -84,8 +84,9 @@ public class ProductAgentServiceImpl implements ProductAgentService {
             List<ProductAgentMessage> history,
             TenantLlmRuntimeConfig llm,
             ProductAgentRequest request) throws Exception {
-        Long productId = request != null ? request.getProductId() : null;
-        Long versionNo = request != null ? request.getVersionNo() : null;
+        boolean newSession = request == null || request.getMessages() == null || request.getMessages().isEmpty();
+        Long productId = newSession ? null : request.getProductId();
+        Long versionNo = newSession ? null : request.getVersionNo();
         boolean searchDone = false;
         boolean contextLoaded = false;
         boolean needsLobChoice = false;

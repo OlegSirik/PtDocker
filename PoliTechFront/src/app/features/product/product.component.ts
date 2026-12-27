@@ -2307,46 +2307,104 @@ export class ProductComponent implements OnInit {
           if (!result) {
             return;
           }
-          if (!result.file) {
-            pkg.files.push({
-              fileCode: result.fileCode,
-              fileName: result.fileName,
-              fileNr: result.fileNr,
-              fileRenderType: result.fileRenderType || 'FORM',
-              width: result.width,
-              coor_x: result.coor_x,
-              coor_y: result.coor_y,
-              page: result.page || 'NONE'
-            });
-            this.updateFilesTable();
-            this.updateChanges();
-            this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
-            return;
-          }
-          const uploaded = result.file;
-          this.filesService.uploadFile(uploaded).subscribe({
-            next: (response) => {
-              const fileId = typeof response.id === 'string' ? parseInt(response.id, 10) : response.id;
-              pkg.files.push({
-                fileCode: result.fileCode,
-                fileName: uploaded.name || result.fileName,
-                fileId,
-                fileNr: result.fileNr,
-                fileRenderType: result.fileRenderType || 'FORM',
-                width: result.width,
-                coor_x: result.coor_x,
-                coor_y: result.coor_y,
-                page: result.page || 'NONE'
-              });
-              this.updateFilesTable();
-              this.updateChanges();
-              this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
-            },
-            error: () => this.snackBar.open('Ошибка загрузки файла', 'Закрыть', { duration: 3000 })
-          });
+          this.applyPackageFileDialogResult(pkg, result, null);
         });
       },
       error: () => this.snackBar.open('Не удалось загрузить типы рендера', 'Закрыть', { duration: 3000 })
+    });
+  }
+
+  editPackageFile(file: PackageFile): void {
+    if (this.crudLockedPendingSave) {
+      return;
+    }
+    if (this.selectedPackageIndex < 0 || !this.product.packages?.[this.selectedPackageIndex]) {
+      this.snackBar.open('Сначала выберите пакет', 'Закрыть', { duration: 3000 });
+      return;
+    }
+    const lobFiles = this.lob?.mpFiles ?? [];
+    if (!lobFiles.length) {
+      this.snackBar.open('В LOB нет типов печатных форм (mpFiles)', 'Закрыть', { duration: 3000 });
+      return;
+    }
+    const pkg = this.product.packages[this.selectedPackageIndex];
+    if (!pkg.files) {
+      pkg.files = [];
+    }
+    this.businessLineEditService.listFileRenderTypes().subscribe({
+      next: (renderTypes) => {
+        const dialogRef = this.dialog.open(PackageFileDialogComponent, {
+          width: '480px',
+          data: {
+            isNew: false,
+            file,
+            lobFiles,
+            renderTypes: renderTypes?.length
+              ? renderTypes
+              : [
+                  { code: 'FORM', name: 'Pdf form' },
+                  { code: 'STATIC', name: 'Pdf Файл без обработки' },
+                  { code: 'IOLIST1', name: 'Список застрахованных 1' },
+                  { code: 'IOLIST2', name: 'Список застрахованных 2' }
+                ],
+            existingKeys: pkg.files
+              .filter(f => !(f.fileCode === file.fileCode && (f.fileNr ?? 1) === (file.fileNr ?? 1)))
+              .map(f => ({
+                fileCode: f.fileCode,
+                fileNr: f.fileNr ?? 1
+              }))
+          }
+        });
+        dialogRef.afterClosed().subscribe((result: PackageFileDialogResult | undefined) => {
+          if (!result) {
+            return;
+          }
+          this.applyPackageFileDialogResult(pkg, result, file);
+        });
+      },
+      error: () => this.snackBar.open('Не удалось загрузить типы рендера', 'Закрыть', { duration: 3000 })
+    });
+  }
+
+  private applyPackageFileDialogResult(
+    pkg: Package,
+    result: PackageFileDialogResult,
+    existing: PackageFile | null
+  ): void {
+    const apply = (fileId?: number, fileName?: string) => {
+      const next: PackageFile = {
+        fileCode: result.fileCode,
+        fileName: fileName || result.fileName,
+        fileId: fileId ?? existing?.fileId,
+        fileNr: result.fileNr,
+        fileRenderType: result.fileRenderType || 'FORM',
+        width: result.width,
+        coor_x: result.coor_x,
+        coor_y: result.coor_y,
+        page: result.page || 'NONE'
+      };
+      if (existing) {
+        Object.assign(existing, next);
+        this.snackBar.open('Файл обновлён', 'Закрыть', { duration: 3000 });
+      } else {
+        pkg.files.push(next);
+        this.snackBar.open('Файл добавлен', 'Закрыть', { duration: 3000 });
+      }
+      this.updateFilesTable();
+      this.updateChanges();
+    };
+
+    if (!result.file) {
+      apply(existing?.fileId, existing ? (existing.fileName || result.fileName) : result.fileName);
+      return;
+    }
+    const uploaded = result.file;
+    this.filesService.uploadFile(uploaded).subscribe({
+      next: (response) => {
+        const fileId = typeof response.id === 'string' ? parseInt(response.id, 10) : response.id;
+        apply(fileId, uploaded.name || result.fileName);
+      },
+      error: () => this.snackBar.open('Ошибка загрузки файла', 'Закрыть', { duration: 3000 })
     });
   }
 
@@ -2461,6 +2519,11 @@ export class ProductComponent implements OnInit {
   truncateText(text: string | undefined | null, maxLen: number): string {
     const s = text ?? '';
     return s.length > maxLen ? s.slice(0, maxLen) + '...' : s;
+  }
+
+  formatValidatorCondition(validator: QuoteValidator): string {
+    const valueRight = validator.ruleType === 'NOT_NULL' ? '' : (validator.valueRight || '');
+    return ((validator.keyLeft || '') + ' ' + (validator.ruleType || '') + ' ' + (validator.keyRight || '') + ' ' + valueRight).trim();
   }
 
   getPackageIndex(pkg: Package): number {

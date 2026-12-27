@@ -23,5 +23,11 @@ public interface RuleManagementService {
 
     void delete(Long tid, Long id);
 
+    /**
+     * Снимает ACTIVE CEL-правила PRODUCT/PACKAGE для кода продукта.
+     * Нужно, чтобы новый черновик не унаследовал правила предыдущего продукта с тем же кодом.
+     */
+    void suspendForProduct(Long tid, String productCode);
+
     void reloadCache();
 }

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, Inject } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, inject, Inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 
@@ -16,7 +16,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { ProductsService, ProductList } from '../../shared/services/products.service';
 import { MatSelectModule } from '@angular/material/select';
 import { ProductService, Product, ProductBundle, BusinessLineService } from '../../shared';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import {AsyncPipe} from '@angular/common';
 import { AuthService } from '../../shared/services/auth.service';
 import { InsCompanyService, InsuranceCompanyDto } from '../../shared/services/api/ins-company.service';
@@ -103,8 +103,11 @@ export class ProductsComponent implements OnInit {
   }
 
   createWithAgent(): void {
+    this.dialog.getDialogById('agent-product-dialog')?.close();
     const dialogRef = this.dialog.open(AgentProductDialogComponent, {
-      width: '640px'
+      id: 'agent-product-dialog',
+      width: '640px',
+      data: { sessionKey: Date.now() }
     });
 
     dialogRef.afterClosed().subscribe((created: { productId?: number; versionNo?: number } | undefined) => {
@@ -471,12 +474,13 @@ export class CreateProductDialogComponent {
       .agent-message-user { background: #e8f0fe; }
     `]
 })
-export class AgentProductDialogComponent {
+export class AgentProductDialogComponent implements OnInit, OnDestroy {
   text = '';
   sending = false;
   messages: { role: string; content: string }[] = [];
   productId?: number;
   versionNo?: number;
+  private requestSub?: Subscription;
 
   constructor(
     private dialogRef: MatDialogRef<AgentProductDialogComponent>,
@@ -484,8 +488,20 @@ export class AgentProductDialogComponent {
     private snackBar: MatSnackBar
   ) {}
 
+  ngOnInit(): void {
+    this.resetSession();
+  }
+
+  ngOnDestroy(): void {
+    this.requestSub?.unsubscribe();
+    this.resetSession();
+  }
+
   onClose(): void {
-    this.dialogRef.close(this.productId != null ? { productId: this.productId, versionNo: this.versionNo } : undefined);
+    const created = this.productId != null ? { productId: this.productId, versionNo: this.versionNo } : undefined;
+    this.requestSub?.unsubscribe();
+    this.resetSession();
+    this.dialogRef.close(created);
   }
 
   onSend(): void {
@@ -494,7 +510,8 @@ export class AgentProductDialogComponent {
       return;
     }
     this.sending = true;
-    this.productsService.agentChat({
+    this.requestSub?.unsubscribe();
+    this.requestSub = this.productsService.agentChat({
       messages: this.messages,
       text: prompt,
       productId: this.productId ?? undefined,
@@ -515,5 +532,13 @@ export class AgentProductDialogComponent {
         this.snackBar.open(message, 'OK', { duration: 3000 });
       }
     });
+  }
+
+  private resetSession(): void {
+    this.text = '';
+    this.sending = false;
+    this.messages = [];
+    this.productId = undefined;
+    this.versionNo = undefined;
   }
 }

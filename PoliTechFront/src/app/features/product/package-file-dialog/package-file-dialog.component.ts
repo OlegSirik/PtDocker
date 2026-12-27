@@ -30,7 +30,7 @@ export interface PackageFileDialogResult {
     MatButtonModule
   ],
   template: `
-    <h2 mat-dialog-title style="color: #495057; font-size: 18px; font-weight: 600;">Добавить файл ПФ</h2>
+    <h2 mat-dialog-title style="color: #495057; font-size: 18px; font-weight: 600;">{{ data.isNew === false ? 'Редактировать файл ПФ' : 'Добавить файл ПФ' }}</h2>
     <mat-dialog-content style="padding-top: 20px;">
       <div class="form-row">
         <mat-form-field class="form-field" appearance="outline">
@@ -38,6 +38,9 @@ export interface PackageFileDialogResult {
           <mat-select [(ngModel)]="fileCode" required (selectionChange)="onTypeChange()">
             @for (t of data.lobFiles; track t.fileCode) {
               <mat-option [value]="t.fileCode">{{ t.fileCode }} — {{ t.fileName }}</mat-option>
+            }
+            @if (fileCode && !hasLobFile(fileCode)) {
+              <mat-option [value]="fileCode">{{ fileCode }} — {{ fileName || fileCode }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -92,12 +95,14 @@ export interface PackageFileDialogResult {
         <input type="file" accept=".pdf,application/pdf" (change)="onFileSelected($event)" />
         @if (selectedFile) {
           <div class="file-name">{{ selectedFile.name }}</div>
+        } @else if (data.file?.fileName) {
+          <div class="file-name">{{ data.file?.fileName }}</div>
         }
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-stroked-button mat-dialog-close>Отмена</button>
-      <button mat-flat-button color="primary" [disabled]="!isValid()" (click)="submit()">Добавить</button>
+      <button mat-flat-button color="primary" [disabled]="!isValid()" (click)="submit()">{{ data.isNew === false ? 'Сохранить' : 'Добавить' }}</button>
     </mat-dialog-actions>
   `,
   styles: [`
@@ -129,16 +134,40 @@ export class PackageFileDialogComponent {
       lobFiles: BusinessLineFile[];
       renderTypes: Array<{ code: string; name: string }>;
       existingKeys: Array<{ fileCode: string; fileNr: number }>;
+      isNew?: boolean;
+      file?: {
+        fileCode: string;
+        fileName: string;
+        fileNr?: number;
+        fileRenderType?: string;
+        width?: number | null;
+        coor_x?: number | null;
+        coor_y?: number | null;
+        page?: string;
+      };
     }
   ) {
-    if (data.lobFiles?.length === 1) {
+    if (data.file) {
+      this.fileCode = data.file.fileCode || '';
+      this.fileName = data.file.fileName || data.file.fileCode || '';
+      this.fileNr = data.file.fileNr ?? 1;
+      this.fileRenderType = data.file.fileRenderType || 'FORM';
+      this.width = data.file.width ?? null;
+      this.coorX = data.file.coor_x ?? null;
+      this.coorY = data.file.coor_y ?? null;
+      this.page = data.file.page || 'NONE';
+    } else if (data.lobFiles?.length === 1) {
       this.fileCode = data.lobFiles[0].fileCode;
       this.fileName = data.lobFiles[0].fileName || data.lobFiles[0].fileCode;
     }
-    if (data.renderTypes?.length) {
+    if (!data.file && data.renderTypes?.length) {
       const form = data.renderTypes.find(t => t.code === 'FORM');
       this.fileRenderType = form?.code || data.renderTypes[0].code;
     }
+  }
+
+  hasLobFile(fileCode: string): boolean {
+    return (this.data.lobFiles || []).some(f => f.fileCode === fileCode);
   }
 
   onTypeChange(): void {

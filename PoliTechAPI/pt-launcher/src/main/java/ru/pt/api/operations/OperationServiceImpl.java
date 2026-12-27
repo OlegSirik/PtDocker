@@ -665,6 +665,7 @@ public class OperationServiceImpl implements OperationService {
                 model.setInsCompanyId(companies.getFirst().getId());
             }
         }
+        ruleManagementService.suspendForProduct(user.getTenantId(), model.getCode());
         ProductVersionModel created = productService.create(user.getTenantId(), model);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("productId", created.getId());
@@ -746,6 +747,9 @@ public class OperationServiceImpl implements OperationService {
         String keyLeft = requiredText(command, "keyLeft");
         String ruleType = requiredText(command, "ruleType");
         String valueRight = command.hasNonNull("valueRight") ? command.get("valueRight").asText() : "";
+        if ("NOT_NULL".equals(ruleType)) {
+            valueRight = "";
+        }
         if (findVar(product, keyLeft) == null) {
             throw new BadRequestException("Quote validator keyLeft must be a product varCode: " + keyLeft);
         }

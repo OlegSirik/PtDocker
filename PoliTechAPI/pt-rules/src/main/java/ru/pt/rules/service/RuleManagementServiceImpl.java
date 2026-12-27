@@ -154,6 +154,38 @@ public class RuleManagementServiceImpl implements RuleManagementService {
     }
 
     @Override
+    @Transactional
+    public void suspendForProduct(Long tid, String productCode) {
+        if (productCode == null || productCode.isBlank()) {
+            return;
+        }
+        List<RuleEntity> entities = ruleRepository.findByTidAndRecordStatusOrderByPriorityAsc(tid, "ACTIVE");
+        boolean changed = false;
+        for (RuleEntity entity : entities) {
+            if (belongsToProduct(entity, productCode)) {
+                entity.setRecordStatus("SUSPENDED");
+                ruleRepository.save(entity);
+                changed = true;
+            }
+        }
+        if (changed) {
+            ruleCache.reloadTenant(tid);
+        }
+    }
+
+    private static boolean belongsToProduct(RuleEntity entity, String productCode) {
+        String scopeType = entity.getScopeType();
+        String scopeCode = entity.getScopeCode();
+        if (scopeCode == null) {
+            return false;
+        }
+        if (RuleScopeType.PRODUCT.name().equals(scopeType)) {
+            return productCode.equals(scopeCode);
+        }
+        return RuleScopeType.PACKAGE.name().equals(scopeType) && scopeCode.startsWith(productCode + "/");
+    }
+
+    @Override
     public void reloadCache() {
         ruleCache.reloadAll();
     }

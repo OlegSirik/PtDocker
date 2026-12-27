@@ -136,6 +136,7 @@ export class BusinessLineEditComponent implements OnInit {
     'celRules',
     'formulas',
     'coefficients',
+    'llm',
   ] as const;
   selectedTabIndex = 0;
 

@@ -261,6 +261,7 @@ public class ProductServiceImpl implements ProductService {
         productVersionModel.getNumberGeneratorDescription().setId(numberGeneratorDescription.getId());
 
         assertPolicyFormAllowed(tenantId, productVersionModel);
+        clearNotNullValueRight(productVersionModel);
 
         String productJson;
         try {
@@ -333,6 +334,7 @@ public class ProductServiceImpl implements ProductService {
         }
         // Freeze full snapshot: current LOB plus product overlay
         productDevVarsAssembler.applyIfDev(tenantId, productVersionModel);
+        clearNotNullValueRight(productVersionModel);
         productVersionModel.setVersionStatus("PROD");
         productVersionModel.setVersionNo(versionNo);
         productVersionModel.setLockVersion(null);
@@ -362,6 +364,7 @@ public class ProductServiceImpl implements ProductService {
             Action.VIEW);
 
         ProductVersionModel model = productServiceCRUD.getVersion(tenantId, productId, versionNo);
+        clearNotNullValueRight(model);
         attachCelRules(model, tenantId);
         return model;
     }
@@ -426,6 +429,7 @@ public class ProductServiceImpl implements ProductService {
         productVersionModel.setVersionNo(newVersion);
         productVersionModel.setVersionStatus("DEV");
         productVersionModel.setInsCompanyId(product.getInsCompanyId());
+        clearNotNullValueRight(productVersionModel);
 
         ProductVersionEntity pv = new ProductVersionEntity();
         pv.setId(productVersionRepository.nextId());
@@ -499,6 +503,7 @@ public class ProductServiceImpl implements ProductService {
         productRepository.save(product);
 
         assertPolicyFormAllowed(tenantId, newProductVersionModel);
+        clearNotNullValueRight(newProductVersionModel);
 
         Long lock = newProductVersionModel.getLockVersion();
         newProductVersionModel.setLockVersion(null);
@@ -559,6 +564,7 @@ public class ProductServiceImpl implements ProductService {
         }
         productVersionModel.setLockVersion(pv.getLockVersion());
         productDevVarsAssembler.applyIfDev(tenantId, productVersionModel);
+        clearNotNullValueRight(productVersionModel);
 
         return productVersionModel;
     }
@@ -578,6 +584,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         assertPolicyFormAllowed(tenantId, productVersionModel);
+        clearNotNullValueRight(productVersionModel);
 
         Long lock = productVersionModel.getLockVersion();
         productVersionModel.setLockVersion(null);
@@ -821,6 +828,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductVersionModel addValidator( Long tenantId, Long productId, Long versionNo, ValidatorRule validator ) {
         ProductVersionModel pv = getVersion4Update(tenantId, productId, versionNo);
+        clearNotNullValueRight(validator);
         if (validator.getValidatorType().equals("QUOTE")) {
             pv.getQuoteValidator().add(validator);
         } else if (validator.getValidatorType().equals("SAVE")) {
@@ -911,7 +919,6 @@ public class ProductServiceImpl implements ProductService {
                 vr.setLineNr(nr);
                 vr.setKeyLeft(var.getVarCode());
                 vr.setRuleType("NOT_NULL");
-                vr.setValueRight(var.getVarValue());
                 vr.setKeyRightCustomValue(true);
                 vr.setUpdatable(false);
                 vr.setValidatorType("SAVE");
@@ -934,13 +941,35 @@ public class ProductServiceImpl implements ProductService {
                 vr.setLineNr(nr);
                 vr.setKeyLeft(var.getVarCode());
                 vr.setRuleType("NOT_NULL");
-                vr.setValueRight(var.getVarValue());
                 vr.setKeyRightCustomValue(true);
                 vr.setUpdatable(false);
                 vr.setValidatorType("QUOTE");
                 vr.setErrorText("Поле " + displayName(var) + " должно быть заполнено");
                 validatorRules.add(vr);
             }
+    }
+
+    private static void clearNotNullValueRight(ProductVersionModel pv) {
+        if (pv == null) {
+            return;
+        }
+        clearNotNullValueRight(pv.getQuoteValidator());
+        clearNotNullValueRight(pv.getSaveValidator());
+    }
+
+    private static void clearNotNullValueRight(List<ValidatorRule> rules) {
+        if (rules == null) {
+            return;
+        }
+        for (ValidatorRule rule : rules) {
+            clearNotNullValueRight(rule);
+        }
+    }
+
+    private static void clearNotNullValueRight(ValidatorRule rule) {
+        if (rule != null && "NOT_NULL".equals(rule.getRuleType())) {
+            rule.setValueRight(null);
+        }
     }
 
     private static String displayName(PvVar var) {
@@ -967,6 +996,7 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new NotFoundException("Product not found"));
         product.setRecordStatus(RecordStatus.SUSPENDED.getValue());
         productRepository.save(product);
+        ruleManagementService.suspendForProduct(tenantId, product.getCode());
     }
 
     @Override

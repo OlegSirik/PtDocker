@@ -41,34 +41,6 @@
               <input matInput [(ngModel)]="businessLine.mpName" (ngModelChange)="updateChanges()">
             </mat-form-field>
           </div>
-          <div class="pt-box-card-row">
-            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
-              <mat-label>Описание для агента</mat-label>
-              <textarea matInput rows="3" [(ngModel)]="businessLine.mpDescription" (ngModelChange)="updateChanges()"
-                placeholder="Какой объект страхуется, типовые продукты и обязательные покрытия"></textarea>
-            </mat-form-field>
-          </div>
-          <div class="pt-box-card-row">
-            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
-              <mat-label>Синонимы для агента</mat-label>
-              <textarea matInput rows="3" [ngModel]="semanticText('synonyms')" (ngModelChange)="setSemanticText('synonyms', $event)"
-                placeholder="По одному синониму на строку"></textarea>
-            </mat-form-field>
-          </div>
-          <div class="pt-box-card-row">
-            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
-              <mat-label>Примеры запросов</mat-label>
-              <textarea matInput rows="3" [ngModel]="semanticText('examples')" (ngModelChange)="setSemanticText('examples', $event)"
-                placeholder="По одному примеру на строку"></textarea>
-            </mat-form-field>
-          </div>
-          <div class="pt-box-card-row">
-            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
-              <mat-label>Отрицательные примеры</mat-label>
-              <textarea matInput rows="3" [ngModel]="semanticText('negativeExamples')" (ngModelChange)="setSemanticText('negativeExamples', $event)"
-                placeholder="Запросы, которые не относятся к этой группе"></textarea>
-            </mat-form-field>
-          </div>
       </div>  
     </div>
 
@@ -532,6 +504,45 @@
       </div>
     </mat-tab>
 
-  
+    <mat-tab label="llm">
+      <div class="pt-box">
+        <div class="pt-box-title-row">
+          <h3 class="pt-box-title">Описание для агента</h3>
+        </div>
+        <h4 class="pt-box-subtitle">Тексты для поиска и выбора группы продуктов агентом.</h4>
+
+        <div class="pt-box-card">
+          <div class="pt-box-card-row" style="margin-top: 10px;">
+            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
+              <mat-label>Описание для агента</mat-label>
+              <textarea matInput rows="3" [(ngModel)]="businessLine.mpDescription" (ngModelChange)="updateChanges()"
+                placeholder="Какой объект страхуется, типовые продукты и обязательные покрытия"></textarea>
+            </mat-form-field>
+          </div>
+          <div class="pt-box-card-row">
+            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
+              <mat-label>Синонимы для агента</mat-label>
+              <textarea matInput rows="3" [ngModel]="semanticText('synonyms')" (ngModelChange)="setSemanticText('synonyms', $event)"
+                placeholder="По одному синониму на строку"></textarea>
+            </mat-form-field>
+          </div>
+          <div class="pt-box-card-row">
+            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
+              <mat-label>Примеры запросов</mat-label>
+              <textarea matInput rows="3" [ngModel]="semanticText('examples')" (ngModelChange)="setSemanticText('examples', $event)"
+                placeholder="По одному примеру на строку"></textarea>
+            </mat-form-field>
+          </div>
+          <div class="pt-box-card-row">
+            <mat-form-field class="form-field" appearance="outline" style="width: 100%;">
+              <mat-label>Отрицательные примеры</mat-label>
+              <textarea matInput rows="3" [ngModel]="semanticText('negativeExamples')" (ngModelChange)="setSemanticText('negativeExamples', $event)"
+                placeholder="Запросы, которые не относятся к этой группе"></textarea>
+            </mat-form-field>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+
   </mat-tab-group>
 </div> 
