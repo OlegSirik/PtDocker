@@ -15,7 +15,7 @@ import java.util.Map;
 
 /**
  * Базовый класс для контроллеров с проверкой прав доступа.
- * Предоставляет утилиты для проверки ролей и прав на операции с продуктами.
+ * Предоставляет утилиты для проверки ролей.
  */
 public abstract class SecuredController extends ApiExceptionHandler {
 
@@ -64,43 +64,6 @@ public abstract class SecuredController extends ApiExceptionHandler {
         }
 
         throw new ForbiddenException("Required role: " + String.join(" or ", roles));
-    }
-
-    /**
-     * Проверяет, имеет ли пользователь право на чтение продукта
-     */
-    protected void requireProductRead(UserDetailsImpl user, String productCode) {
-        if (user == null || !user.canPerformAction(productCode, "READ")) {
-            throw new UnauthorizedException("No read access to product: " + productCode);
-        }
-    }
-
-    /**
-     * Проверяет, имеет ли пользователь право на создание расчётов
-     */
-    protected void requireProductQuote(UserDetailsImpl user, String productCode) {
-        // TODO UNCOMMENT AFTER TESTING
-//        if (user == null || !user.hasProductRole("QUOTE")) {
-//            throw new UnauthorizedException("No quote access to product: " + productCode);
-//        }
-    }
-
-    /**
-     * Проверяет, имеет ли пользователь право на создание полисов
-     */
-    protected void requireProductPolicy(UserDetailsImpl user, String productCode) {
-        if (user == null || !user.hasProductRole("POLICY")) {
-            throw new UnauthorizedException("No policy access: " + productCode);
-        }
-    }
-
-    /**
-     * Проверяет, имеет ли пользователь право на изменения продукта
-     */
-    protected void requireProductWrite(UserDetailsImpl user, String productCode) {
-        if (user == null || !user.canPerformAction(productCode, "ADDENDUM")) {
-            throw new UnauthorizedException("No write access to product: " + productCode);
-        }
     }
 
     /**

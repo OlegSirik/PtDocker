@@ -45,7 +45,6 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -706,7 +705,6 @@ public class InitialDataBootstrapRunner implements ApplicationRunner {
                 12L,                 // clientId
                 "sys",               // clientName
                 "PRODUCT_ADMIN",     // userRole — нужен FILE MANAGE для upload PDF
-                new HashSet<>(),     // productRoles
                 true,                // isDefault
                 tenantId,            // actingAccountId (TENANT check: isParent(acting, tenantId))
                 String.valueOf(ACCOUNT_ID) // accountPath

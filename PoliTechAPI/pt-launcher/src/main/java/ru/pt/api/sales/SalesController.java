@@ -103,8 +103,6 @@ public class SalesController extends SecuredController {
             throw new BadRequestException(errorModel);
         }
         
-        // TODO: Извлечь productCode из существующей политики и проверить права
-//         requireProductWrite(user, productCode);
         PolicyData updated = processOrchestrator.updatePolicy(policyNumber, request);
         return ResponseEntity.ok(updated);
     }

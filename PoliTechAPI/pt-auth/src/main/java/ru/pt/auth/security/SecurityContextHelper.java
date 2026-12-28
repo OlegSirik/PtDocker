@@ -100,23 +100,5 @@ public class SecurityContextHelper {
         return authentication != null && authentication.isAuthenticated()
                 && !(authentication.getPrincipal() instanceof String);
     }
-
-    /**
-     * Проверяет, имеет ли пользователь определенную роль продукта
-     */
-    public boolean hasProductRole(String productRole) {
-        return getCurrentUser()
-                .map(user -> user.hasProductRole(productRole))
-                .orElse(false);
-    }
-
-    /**
-     * Проверяет, может ли пользователь выполнять операцию над продуктом
-     */
-    public boolean canPerformAction(String productCode, String action) {
-        return getCurrentUser()
-                .map(user -> user.canPerformAction(productCode, action))
-                .orElse(false);
-    }
 }
 

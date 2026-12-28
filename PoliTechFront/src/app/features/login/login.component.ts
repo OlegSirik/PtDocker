@@ -4,6 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '../../shared/services/auth.service';
 import { CommonModule } from '@angular/common';
+import { resolveTenantCode } from '../../shared/utils/tenant-route.util';
 
 // Angular Material imports
 import { MatCardModule } from '@angular/material/card';
@@ -72,11 +73,15 @@ export class LoginComponent implements OnInit {
             duration: 3000,
             panelClass: ['success-snackbar']
           });
+          const tenant = resolveTenantCode(this.authService.tenant, this.urlTenant);
+          if (!tenant) {
+            return;
+          }
           // Ensure returnUrl includes tenantCode if it doesn't already
-          const returnUrl = this.returnUrl || `/${this.authService.tenant}`;
+          const returnUrl = this.returnUrl || `/${tenant}`;
           const urlParts = returnUrl.startsWith('/') ? returnUrl.split('/').filter(p => p) : [];
-          if (urlParts.length === 0 || urlParts[0] !== this.authService.tenant) {
-            this.router.navigate(['/', this.authService.tenant, ...urlParts]);
+          if (urlParts.length === 0 || urlParts[0] !== tenant) {
+            this.router.navigate(['/', tenant, ...urlParts]);
           } else {
             this.router.navigate([returnUrl]);
           }

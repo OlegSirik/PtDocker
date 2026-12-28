@@ -363,7 +363,6 @@ ClientAuthType = USER    -> account := X-Account-Id или аккаунт по �
 
 ## Формат ответа me
 {
-    "productRoles": [],
     "accountId": 173,                                acc_accounts.ID
     "isDefault": false,                              acc_account_logins.is_Default
     "clientId": 171,                                 acc_accounts.client_id
@@ -373,11 +372,6 @@ ClientAuthType = USER    -> account := X-Account-Id или аккаунт по �
     "tenantCode": "tnt",                             acc_accounts.tid
     "accounts": [],                                  accounts[]
     "userRole": "TNT_ADMIN",                         acc_accounts.node_type 
-    "authorities": [                                 ???
-        {
-            "authority": "ROLE_TNT_ADMIN"
-        }
-    ],
     "username": "sirik"                              acc_login.login_name
 }
 

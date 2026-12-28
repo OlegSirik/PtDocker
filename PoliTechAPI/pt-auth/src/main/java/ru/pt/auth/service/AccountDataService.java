@@ -70,7 +70,8 @@ public class AccountDataService implements AccountProductRoles, AccountHierarchy
         }
 
         return roles.stream()
-                .filter(role -> processedProducts.add(String.valueOf(role.get("roleProductCode"))))
+                .filter(role -> processedProducts.add(String.valueOf(
+                        firstNonNull(role, "roleProductCode", "productCode", "roleproductcode", "productcode"))))
                 .map(role -> mapToProductRole(role, accountId))
                 .toList();
     }
@@ -156,7 +157,9 @@ public class AccountDataService implements AccountProductRoles, AccountHierarchy
                 (Long) role.get("client_id"),
                 accountId,
                 (Long) role.get("role_product_id"),
-                role.get("productName") != null ? String.valueOf(role.get("productName")) : null,
+                firstNonNull(role, "productName", "productname") != null
+                        ? String.valueOf(firstNonNull(role, "productName", "productname"))
+                        : null,
                 (Long) role.get("role_account_id"),
                 Boolean.TRUE.equals(role.get("can_read")),
                 Boolean.TRUE.equals(role.get("can_quote")),
@@ -165,5 +168,24 @@ public class AccountDataService implements AccountProductRoles, AccountHierarchy
                 Boolean.TRUE.equals(role.get("can_cancel")),
                 Boolean.TRUE.equals(role.get("can_prolongate"))
         );
+    }
+
+    private static Object firstNonNull(Map<String, Object> map, String... keys) {
+        for (String key : keys) {
+            if (map.containsKey(key) && map.get(key) != null) {
+                return map.get(key);
+            }
+        }
+        for (Map.Entry<String, Object> entry : map.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null) {
+                continue;
+            }
+            for (String key : keys) {
+                if (entry.getKey().equalsIgnoreCase(key)) {
+                    return entry.getValue();
+                }
+            }
+        }
+        return null;
     }
 }

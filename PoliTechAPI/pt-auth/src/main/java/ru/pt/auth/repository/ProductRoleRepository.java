@@ -37,7 +37,7 @@ public interface ProductRoleRepository extends JpaRepository<ProductRoleEntity, 
                 ") " +
                 "SELECT DISTINCT ON (t1.role_product_id) " +
                 "t1.*, " +
-                "t2.code roleProductCode, t2.lob lobCode, t2.code productCode, t2.name productName " +
+                "t2.code AS \"roleProductCode\", t2.lob AS \"lobCode\", t2.code AS \"productCode\", t2.name AS \"productName\" " +
                 "FROM acc_product_roles t1 " +
                 "JOIN account_path ap ON ap.id_path LIKE (t1.id_path || '%') " +
                 "LEFT JOIN pt_products t2 ON t2.id = t1.role_product_id " +

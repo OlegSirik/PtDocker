@@ -11,14 +11,9 @@ import ru.pt.auth.entity.AccountTokenEntity;
 import ru.pt.auth.repository.AccountLoginRepository;
 import ru.pt.auth.repository.AccountTokenRepository;
 import ru.pt.auth.repository.LoginRepository;
-import ru.pt.auth.repository.ProductRoleRepository;
 import ru.pt.auth.security.context.RequestContext;
 import ru.pt.auth.service.ClientService;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import ru.pt.auth.repository.AccountRepository;
 import ru.pt.auth.entity.AccountEntity;
 
@@ -35,20 +30,17 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     private final LoginRepository loginRepository;
     private final AccountLoginRepository accountLoginRepository;
     private final AccountRepository accountRepository;
-    private final ProductRoleRepository productRoleRepository;
     private final ClientService clientService;
     private final RequestContext requestContext;
     
     public UserDetailsServiceImpl(LoginRepository loginRepository,
                                   AccountLoginRepository accountLoginRepository,
                                   AccountRepository accountRepository,
-                                  ProductRoleRepository productRoleRepository,
                                   ClientService clientService,
                                   RequestContext requestContext, AccountTokenRepository accountTokenRepository) {
         this.loginRepository = loginRepository;
         this.accountLoginRepository = accountLoginRepository;
         this.accountRepository = accountRepository;
-        this.productRoleRepository = productRoleRepository;
         this.clientService = clientService;
         this.requestContext = requestContext;
         this.accountTokenRepository = accountTokenRepository;
@@ -90,8 +82,6 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         String identityTenant = accountLoginEntity != null && accountLoginEntity.getTenant() != null
                 ? accountLoginEntity.getTenant().getCode()
                 : tenantCode;
-
-        Set<String> productRoles = getProductRoles(accountId);
 
         Long actingAccountId = null;
 
@@ -137,10 +127,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         // Создаем UserDetails без пароля (JWT авторизация)
         UserDetails userDetails = null;
         if (accountLoginEntity != null) {
-            userDetails = UserDetailsImpl.build(accountLoginEntity, productRoles, actingAccountEntity);
+            userDetails = UserDetailsImpl.build(accountLoginEntity, actingAccountEntity);
         } 
         if (accountTokenEntity != null) {
-            userDetails = UserDetailsImpl.build(accountTokenEntity, accountEntity, productRoles, actingAccountEntity);
+            userDetails = UserDetailsImpl.build(accountTokenEntity, accountEntity, actingAccountEntity);
         } 
 
         return userDetails;
@@ -162,39 +152,4 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         }
         return user;
     }
-    /**
-     * Получает все роли продуктов для аккаунта
-     */
-    private Set<String> getProductRoles(Long accountId) {
-        List<Map<String, Object>> roles = productRoleRepository.findAllProductRolesByAccountId(accountId);
-        Set<String> allRoles = new HashSet<>();
-
-        for (Map<String, Object> role : roles) {
-            String productName = role.get("roleProductCode").toString();
-            if (!allRoles.contains(productName)) {
-                allRoles.add(productName);
-                if (role.get("canRead") != null && (boolean) role.get("canRead")) {
-                    allRoles.add(productName + "_READ");
-                }
-                if (role.get("canQuote") != null && (boolean) role.get("canQuote")) {
-                    allRoles.add(productName + "_QUOTE");
-                }
-                if (role.get("canPolicy") != null && (boolean) role.get("canPolicy")) {
-                    allRoles.add(productName + "_POLICY");
-                }
-                if (role.get("canAddendum") != null && (boolean) role.get("canAddendum")) {
-                    allRoles.add(productName + "_ADDENDUM");
-                }
-                if (role.get("canCancel") != null && (boolean) role.get("canCancel")) {
-                    allRoles.add(productName + "_CANCEL");
-                }
-                if (role.get("canProlongate") != null && (boolean) role.get("canProlongate")) {
-                    allRoles.add(productName + "_PROLONGATE");
-                }
-            }
-        }
-
-        return allRoles;
-    }
 }
-

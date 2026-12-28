@@ -22,13 +22,8 @@ export interface AuthResponse {
   message: string | null;
 }
 
-export interface Authority {
-  authority: string;
-}
-
 export interface User {
   accountId: number;
-  productRoles: any[];
   isDefault: boolean;
   clientId: number;
   accountName: string;
@@ -37,7 +32,6 @@ export interface User {
   tenantCode: string;
   id: number;
   userRole: string;
-  authorities: Authority[];
   username: string;
   accounts?: Account[];
 }
@@ -139,17 +133,7 @@ export class AuthService {
     const user = this.currentUserSubject.value;
     if (!user) return false;
 
-    // Проверяем userRole
-    if (user.userRole === role) {
-      return true;
-    }
-
-    // Проверяем authorities
-    if (user.authorities && user.authorities.some(auth => auth.authority === role || auth.authority === `ROLE_${role}`)) {
-      return true;
-    }
-
-    return false;
+    return user.userRole === role;
   }
 
   hasAnyRole(roles: string[]): boolean {

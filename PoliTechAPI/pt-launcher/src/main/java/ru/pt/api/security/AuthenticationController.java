@@ -68,8 +68,6 @@ public class AuthenticationController {
             userDetails.getClientId(),
             userDetails.getClientName(),
             userDetails.getUserRole(),
-            userDetails.getProductRoles(),
-            userDetails.getAuthorities(),
             userDetails.isDefault(),
             userDetails.getAccountId(),
             userDetails.getActingAccountId(),
@@ -101,25 +99,6 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Проверка прав доступа к продукту
-     */
-    /* 
-    @GetMapping("/check-product-access")
-    public ResponseEntity<Map<String, Object>> checkProductAccess(
-            @PathVariable String tenantCode,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-
-        Map<String, Object> response = new HashMap<>();
-
-        // Примеры проверки прав
-        response.put("canReadProduct", userDetails.canPerformAction("PRODUCT_CODE", "READ"));
-        response.put("canQuoteProduct", userDetails.canPerformAction("PRODUCT_CODE", "QUOTE"));
-        response.put("canPolicyProduct", userDetails.canPerformAction("PRODUCT_CODE", "POLICY"));
-
-        return ResponseEntity.ok(response);
-    }
-    */
     /**
      * Простая аутентификация с логином и паролем (без Keycloak)
      * POST /api/v1/{tenantCode}/auth/login

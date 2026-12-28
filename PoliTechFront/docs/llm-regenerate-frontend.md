@@ -48,7 +48,7 @@ Taiga UI — библиотека компонентов, не отдельны�
 
 Дальше: `GET /api/v1/{tenantCode}/auth/me`.
 
-Пользователь: `accountId`, `accountName`, `clientId`, `clientName`, `tenantId`, `tenantCode`, `username`, `userRole`, `authorities[{authority}]`, `accounts[{id,name,role}]`.
+Пользователь: `accountId`, `accountName`, `clientId`, `clientName`, `tenantId`, `tenantCode`, `username`, `userRole`, `accounts[{id,name,role}]`.
 
 Каждый запрос, кроме логина:
 
@@ -66,7 +66,7 @@ Taiga UI — библиотека компонентов, не отдельны�
 - `403` на POST/PUT/DELETE — сообщение `Доступ запрещён: {message}`.
 - Текст ошибки бери из `error.message`, иначе `error.error`, иначе `error.detail`.
 
-Роли (сравнивай `userRole` и `authorities`, префикс `ROLE_` тоже подходит): `SYS_ADMIN`, `TNT_ADMIN`, `GROUP_ADMIN`, `PRODUCT_ADMIN`, `ACCOUNT`, `SUB`.
+Роли (сравнивай `userRole`): `SYS_ADMIN`, `TNT_ADMIN`, `GROUP_ADMIN`, `PRODUCT_ADMIN`, `ACCOUNT`, `SUB`.
 
 Маршруты, кроме `login` и `forbidden`, закрыты сессией. Корень `/{tenant}` ведёт на `dashboard`. URL без тенанта ведёт на `/forbidden`.
 

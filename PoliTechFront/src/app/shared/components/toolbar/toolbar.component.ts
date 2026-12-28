@@ -9,8 +9,9 @@ import {AuthService} from '../../services/auth.service';
 import {AsyncPipe} from '@angular/common';
 import { ThemeService } from '../../theme/theme.service';
 import { BUILD_INFO } from '../../../../build-info';
+import { resolveTenantCode } from '../../utils/tenant-route.util';
 
-/** Имена ролей с бэкенда (см. JWT /auth/me: userRole, authorities). */
+/** Имена ролей с бэкенда (см. /auth/me: userRole). */
 export const TOOLBAR_ROLE = {
   SYS_ADMIN: 'SYS_ADMIN',
   TNT_ADMIN: 'TNT_ADMIN',
@@ -44,12 +45,19 @@ export class ToolbarComponent {
   }
 
   login(): void {
-    this.router.navigate(['/', this.tenantCode, 'login']);
+    const tenant = this.tenantCode;
+    if (!tenant) {
+      return;
+    }
+    this.router.navigate(['/', tenant, 'login']);
   }
 
   logout(): void {
+    const tenant = this.tenantCode;
     this.authService.logout();
-    this.login();
+    if (tenant) {
+      this.router.navigate(['/', tenant, 'login']);
+    }
   }
 
   toggleTheme(): void {
@@ -57,7 +65,11 @@ export class ToolbarComponent {
   }
 
   navigateToProfile(): void {
-    this.router.navigate(['/', this.tenantCode, 'user_profile']);
+    const tenant = this.tenantCode;
+    if (!tenant) {
+      return;
+    }
+    this.router.navigate(['/', tenant, 'user_profile']);
   }
 
   setAccountId(accountId: number): void {
@@ -71,7 +83,7 @@ export class ToolbarComponent {
   }
 
   get tenantCode() {
-    return this.authService.tenant;
+    return resolveTenantCode(this.authService.tenant);
   }
   get currentUser$() {
     return this.authService.currentUser$;

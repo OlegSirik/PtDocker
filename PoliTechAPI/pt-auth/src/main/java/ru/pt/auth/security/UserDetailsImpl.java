@@ -6,17 +6,15 @@ import org.springframework.security.core.userdetails.UserDetails;
 import ru.pt.api.security.AuthenticatedUser;
 import ru.pt.auth.entity.AccountEntity;
 import ru.pt.auth.entity.AccountLoginEntity;
-import ru.pt.auth.entity.AccountNodeType;
 import ru.pt.auth.entity.AccountTokenEntity;
 
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Реализация UserDetails для Spring Security и AuthenticatedUser для бизнес-логики.
- * Содержит информацию о пользователе, его аккаунте и ролях продуктов.
+ * Содержит информацию о пользователе и его аккаунте.
  */
 public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
     /*
@@ -37,7 +35,6 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
     private final Long clientId;
     private final String clientName;
     private final String userRole;
-    private final Set<String> productRoles;
     private final boolean isDefault;
     private final boolean enabled;
     private final boolean accountNonExpired;
@@ -49,7 +46,7 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
 
     public UserDetailsImpl(Long id, String username, String tenantCode, Long tenantId,
                           Long accountId, String accountName, Long clientId, String clientName,
-                          String userRole, Set<String> productRoles, boolean isDefault, Long actingAccountId,
+                          String userRole, boolean isDefault, Long actingAccountId,
                             String accountPath) {
         this.id = id;
         this.username = username;
@@ -60,7 +57,6 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
         this.clientId = clientId;
         this.clientName = clientName;
         this.userRole = userRole;
-        this.productRoles = productRoles != null ? productRoles : new HashSet<>();
         this.isDefault = isDefault;
         this.enabled = true;
         this.accountNonExpired = true;
@@ -79,28 +75,24 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
         }
     }
 
-    public static UserDetailsImpl build(AccountLoginEntity accountLoginEntity, Set<String> productRoles, AccountEntity actingAccountEntity) {
-        /*Long id, String username, String tenantCode, Long tenantId,
-                          Long accountId, String accountName, Long clientId, String clientName,
-                          String userRole, Set<String> productRoles, boolean isDefault */
+    public static UserDetailsImpl build(AccountLoginEntity accountLoginEntity, AccountEntity actingAccountEntity) {
         return new UserDetailsImpl(
-            accountLoginEntity.getId(),   //Long id
-            accountLoginEntity.getUserLogin(), //String username
-            accountLoginEntity.getTenant().getCode(), //String tenantCode
-            accountLoginEntity.getTenant().getId(), //Long tenantId
-            accountLoginEntity.getAccount().getId(), //Long accountId
-            accountLoginEntity.getAccount().getName(), //String accountName
-            accountLoginEntity.getClient().getId(), //Long clientId
-            accountLoginEntity.getClient().getName(), //String clientName
-            accountLoginEntity.getAccount().getNodeType().getValue(), //String userRole
-            productRoles, //Set<String> productRoles
-            accountLoginEntity.getDefault() //boolean isDefault
-            , actingAccountEntity.getId()
-            , actingAccountEntity.getIdPath()
+            accountLoginEntity.getId(),
+            accountLoginEntity.getUserLogin(),
+            accountLoginEntity.getTenant().getCode(),
+            accountLoginEntity.getTenant().getId(),
+            accountLoginEntity.getAccount().getId(),
+            accountLoginEntity.getAccount().getName(),
+            accountLoginEntity.getClient().getId(),
+            accountLoginEntity.getClient().getName(),
+            accountLoginEntity.getAccount().getNodeType().getValue(),
+            accountLoginEntity.getDefault(),
+            actingAccountEntity.getId(),
+            actingAccountEntity.getIdPath()
         );
     }
 
-    public static UserDetailsImpl build(AccountTokenEntity tokenEntity, AccountEntity accountEntity, Set<String> productRoles, AccountEntity actingAccountEntity) {
+    public static UserDetailsImpl build(AccountTokenEntity tokenEntity, AccountEntity accountEntity, AccountEntity actingAccountEntity) {
         return new UserDetailsImpl(
             tokenEntity.getId(),
             tokenEntity.getToken(),
@@ -111,7 +103,6 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
             accountEntity.getClient().getId(),
             accountEntity.getClient().getName(),
             accountEntity.getNodeType().getValue(),
-            productRoles,
             true,
             actingAccountEntity.getId(),
             actingAccountEntity.getIdPath()
@@ -122,15 +113,9 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
     public Collection<? extends GrantedAuthority> getAuthorities() {
         Set<GrantedAuthority> authorities = new HashSet<>();
 
-        // Добавляем основную роль пользователя
         if (userRole != null && !userRole.isEmpty()) {
             authorities.add(new SimpleGrantedAuthority("ROLE_" + userRole));
         }
-
-        // Добавляем роли продуктов
-        authorities.addAll(productRoles.stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                .collect(Collectors.toSet()));
 
         return authorities;
     }
@@ -216,11 +201,6 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
     }
 
     @Override
-    public Set<String> getProductRoles() {
-        return productRoles;
-    }
-
-    @Override
     public boolean isDefault() {
         return isDefault;
     }
@@ -232,17 +212,6 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
 
     public void setActingAccountId(Long actingAccountId) {
         this.actingAccountId = actingAccountId;
-    }
-
-    @Override
-    public boolean hasProductRole(String productRole) {
-        return productRoles.stream()
-                .anyMatch(role -> role.contains(productRole));
-    }
-
-    @Override
-    public boolean canPerformAction(String productCode, String action) {
-        return productRoles.contains(productCode + "_" + action);
     }
 
     // ===== Additional methods (not in AuthenticatedUser) =====
@@ -264,4 +233,3 @@ public class UserDetailsImpl implements UserDetails, AuthenticatedUser {
         return this.dataScope;
     }
 }
-
