@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import type { TreeTableSourceRow } from '../../models/tree-table.models';
+import { RefDict, RefDictsService } from '../../services/api/refdicts.service';
 
 /** Какие поля доступны для правки в диалоге. */
 export type TreeTableRowEditFields = 'all' | 'valueList';
@@ -26,7 +27,7 @@ export interface TreeTableRowEditDialogData {
 }
 
 const VAR_TYPES = ['IN', 'VAR', 'CONST', 'OBJECT'] as const;
-const VAR_DATA_TYPES = ['STRING', 'NUMBER', 'OBJECT'] as const;
+const VAR_DATA_TYPES = ['STRING', 'NUMBER', 'OBJECT', 'ARRAY_STRING'] as const;
 const DEFAULT_STATES = ['ENABLED', 'DISABLED'] as const;
 
 @Component({
@@ -67,7 +68,12 @@ const DEFAULT_STATES = ['ENABLED', 'DISABLED'] as const;
       </mat-form-field>
       <mat-form-field appearance="outline" class="full">
         <mat-label>Список (varList)</mat-label>
-        <input matInput [(ngModel)]="model.varList" name="varList" />
+        <mat-select [(ngModel)]="model.varList" name="varList">
+          <mat-option value="">—</mat-option>
+          @for (dict of dictOptions; track dict.code) {
+            <mat-option [value]="dict.code">{{ dict.name }}</mat-option>
+          }
+        </mat-select>
       </mat-form-field>
       <mat-form-field appearance="outline" class="full">
         <mat-label>Путь (varPath)</mat-label>
@@ -122,8 +128,11 @@ const DEFAULT_STATES = ['ENABLED', 'DISABLED'] as const;
     `,
   ],
 })
-export class TreeTableRowEditDialogComponent {
+export class TreeTableRowEditDialogComponent implements OnInit {
+  private refDictsService = inject(RefDictsService);
+
   model: TreeTableSourceRow;
+  dicts: RefDict[] = [];
   readonly varTypes = [...VAR_TYPES];
   readonly varDataTypes = [...VAR_DATA_TYPES];
   readonly defaultStates = [...DEFAULT_STATES];
@@ -142,6 +151,26 @@ export class TreeTableRowEditDialogComponent {
     this.model.varDataType = (VAR_DATA_TYPES as readonly string[]).includes(vdt) ? vdt : 'STRING';
     const ds = (this.model.defaultState ?? 'ENABLED').trim().toUpperCase();
     this.model.defaultState = ds === 'DISABLED' ? 'DISABLED' : 'ENABLED';
+    this.model.varList = (this.model.varList ?? '').trim();
+  }
+
+  ngOnInit(): void {
+    this.refDictsService.listDicts().subscribe({
+      next: (dicts) => {
+        this.dicts = dicts ?? [];
+      },
+      error: () => {
+        this.dicts = [];
+      },
+    });
+  }
+
+  get dictOptions(): RefDict[] {
+    const code = (this.model.varList ?? '').trim();
+    if (!code || this.dicts.some((d) => d.code === code)) {
+      return this.dicts;
+    }
+    return [...this.dicts, { code, name: code }];
   }
 
   isValid(): boolean {
@@ -162,6 +191,7 @@ export class TreeTableRowEditDialogComponent {
     }
     this.model.format = (this.model.format ?? '').trim();
     this.model.example = (this.model.example ?? '').trim();
+    this.model.varList = (this.model.varList ?? '').trim();
     if (this.data.mode === 'create') {
       this.model.parent_id = this.data.parentId;
     }

@@ -6,13 +6,14 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
 
 /**
- * Тип значения переменной. Канон: {@code STRING}, {@code NUMBER}, {@code OBJECT}.
+ * Тип значения переменной. Канон: {@code STRING}, {@code NUMBER}, {@code OBJECT}, {@code ARRAY_STRING}.
  * Неизвестные значения (DATE/TIME/…) при чтении → {@code STRING}.
  */
 public enum VarDataType {
     STRING,
     NUMBER,
-    OBJECT;
+    OBJECT,
+    ARRAY_STRING;
 
     @JsonValue
     public String json() {

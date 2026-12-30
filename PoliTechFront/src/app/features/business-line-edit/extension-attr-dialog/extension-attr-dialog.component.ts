@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import type { LobExtensionAttributeRequest } from '../../../shared/services/business-line-edit.service';
+import { RefDict, RefDictsService } from '../../../shared/services/api/refdicts.service';
 
 export interface ExtensionAttrDialogData {
   parent: 'POLICY' | 'INSOBJECT';
@@ -42,6 +43,7 @@ const CODE_PATTERN = /^[a-z][a-zA-Z0-9]*$/;
         <mat-select [(ngModel)]="varDataType" name="varDataType">
           <mat-option value="STRING">STRING</mat-option>
           <mat-option value="NUMBER">NUMBER</mat-option>
+          <mat-option value="ARRAY_STRING">ARRAY_STRING</mat-option>
         </mat-select>
       </mat-form-field>
       <mat-form-field appearance="outline" class="full">
@@ -55,7 +57,12 @@ const CODE_PATTERN = /^[a-z][a-zA-Z0-9]*$/;
       </mat-form-field>
       <mat-form-field appearance="outline" class="full">
         <mat-label>Список (varList)</mat-label>
-        <input matInput [(ngModel)]="varList" name="varList" />
+        <mat-select [(ngModel)]="varList" name="varList">
+          <mat-option value="">—</mat-option>
+          @for (dict of dicts; track dict.code) {
+            <mat-option [value]="dict.code">{{ dict.name }}</mat-option>
+          }
+        </mat-select>
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -79,18 +86,32 @@ const CODE_PATTERN = /^[a-z][a-zA-Z0-9]*$/;
     `,
   ],
 })
-export class ExtensionAttrDialogComponent {
+export class ExtensionAttrDialogComponent implements OnInit {
+  private refDictsService = inject(RefDictsService);
+
   code = '';
   varName = '';
-  varDataType: 'STRING' | 'NUMBER' = 'STRING';
+  varDataType: 'STRING' | 'NUMBER' | 'ARRAY_STRING' = 'STRING';
   varList = '';
   format = '';
   example = '';
+  dicts: RefDict[] = [];
 
   constructor(
     private dialogRef: MatDialogRef<ExtensionAttrDialogComponent, LobExtensionAttributeRequest>,
     @Inject(MAT_DIALOG_DATA) public data: ExtensionAttrDialogData,
   ) {}
+
+  ngOnInit(): void {
+    this.refDictsService.listDicts().subscribe({
+      next: (dicts) => {
+        this.dicts = dicts ?? [];
+      },
+      error: () => {
+        this.dicts = [];
+      },
+    });
+  }
 
   isValid(): boolean {
     return CODE_PATTERN.test(this.code.trim()) && this.varName.trim().length > 0;

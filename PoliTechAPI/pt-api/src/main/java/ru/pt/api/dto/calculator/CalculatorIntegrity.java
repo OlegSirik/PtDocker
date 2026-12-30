@@ -86,11 +86,32 @@ public final class CalculatorIntegrity {
                 if (coefficient == null || coefficient.getColumns() == null) {
                     continue;
                 }
+                boolean arrayColumn = false;
+                Set<Integer> columnNumbers = new HashSet<>();
                 for (CoefficientColumn column : coefficient.getColumns()) {
                     if (column == null) {
                         continue;
                     }
                     requireVarOrBlank(varCodes, column.getVarCode(), errors, false);
+                    if (column.getNr() == null || !columnNumbers.add(column.getNr())) {
+                        errors.add(new CalculatorError(
+                                "номера колонок коэффициента " + coefficient.getVarCode()
+                                        + " должны быть уникальны"));
+                    }
+                    if (TariffArrayStringRules.isArrayString(column.getVarDataType())) {
+                        arrayColumn = true;
+                        if (column.getConditionOperator() == null
+                                || !"IN".equals(column.getConditionOperator().trim().toUpperCase())) {
+                            errors.add(new CalculatorError(
+                                    "колонка ARRAY_STRING коэффициента " + coefficient.getVarCode()
+                                            + " допускает только оператор IN"));
+                        }
+                    }
+                }
+                if (arrayColumn && TariffArrayStringRules.normalizeAggregate(coefficient.getResultAggregate()) == null) {
+                    errors.add(new CalculatorError(
+                            "для коэффициента " + coefficient.getVarCode()
+                                    + " с колонкой ARRAY_STRING нужна агрегация SUM, MAX, MIN или AVG"));
                 }
             }
         }

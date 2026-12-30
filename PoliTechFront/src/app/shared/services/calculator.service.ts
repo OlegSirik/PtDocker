@@ -71,6 +71,8 @@ export interface CalculatorCoefficient {
   altVarValue?: number;
   columns: CoefficientColumn[];
   errorTextIfNotFound?: string;
+  /** SUM | MAX | MIN | AVG. Обязателен, если есть колонка ARRAY_STRING. */
+  resultAggregate?: string;
 }
 
 export interface CoefficientColumn {

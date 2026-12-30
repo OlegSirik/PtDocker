@@ -34,12 +34,14 @@ public interface CoefficientService {
      * @param coefficientCode код коэффициента
      * @param values значения переменных для поиска
      * @param columns описание колонок коэффициента
+     * @param resultAggregate {@code SUM}, {@code MAX}, {@code MIN} или {@code AVG}; обязателен при колонке {@code ARRAY_STRING}
      * @return значение коэффициента в виде строки
      */
     String getCoefficientValue(Long calculatorId,
                                String coefficientCode,
                                VariableContext values,
-                               List<CoefficientColumn> columns);
+                               List<CoefficientColumn> columns,
+                               String resultAggregate);
 
     /**
      * Копировать таблицу коэффициента между калькуляторами
@@ -55,10 +57,12 @@ public interface CoefficientService {
      * @param calculatorId айди калькулятора
      * @param coefficientCode код коэффициента
      * @param columns описание колонок коэффициента
+     * @param resultAggregate {@code SUM}, {@code MAX}, {@code MIN} или {@code AVG}; обязателен при колонке {@code ARRAY_STRING}
      * @return SQL запрос в виде строки с именами переменных, или null если параметры невалидны
      */
     String getSQL(Long calculatorId,
                   String coefficientCode,
-                  List<CoefficientColumn> columns);
+                  List<CoefficientColumn> columns,
+                  String resultAggregate);
 
 }

@@ -172,7 +172,16 @@ public final class VariableContextImpl implements CalculatorContext {
     @Override
     public String getString(String code) {
         Object v = get(code);
-        return v != null ? v.toString() : null;
+        if (v == null) {
+            return null;
+        }
+        PvVarDefinition def = definitions.get(code);
+        if (def != null && def.getType() == PvVarDefinition.Type.ARRAY_STRING && v instanceof List<?> list) {
+            return list.stream()
+                    .map(item -> item == null ? "" : item.toString())
+                    .collect(Collectors.joining(", "));
+        }
+        return v.toString();
     }
 
     @Override
@@ -225,6 +234,10 @@ public final class VariableContextImpl implements CalculatorContext {
             return null;
         }
 
+        if (type == PvVarDefinition.Type.ARRAY_STRING) {
+            return toStringList(raw);
+        }
+
         if (raw instanceof List<?> list) {
             if (groupFunctionName == null) {
                 return switch (type) {
@@ -232,6 +245,7 @@ public final class VariableContextImpl implements CalculatorContext {
                             .map(Object::toString)
                             .collect(Collectors.joining(", "));
                     case NUMBER -> list.isEmpty() ? BigDecimal.ZERO : new BigDecimal(list.get(0).toString());
+                    case ARRAY_STRING -> toStringList(raw);
                 };
             }
 
@@ -265,6 +279,7 @@ public final class VariableContextImpl implements CalculatorContext {
                             .map(Object::toString)
                             .collect(Collectors.toList());
                     case NUMBER -> list.isEmpty() ? BigDecimal.ZERO : new BigDecimal(list.get(0).toString());
+                    case ARRAY_STRING -> toStringList(raw);
                 };
                 default -> null;
             };
@@ -273,7 +288,23 @@ public final class VariableContextImpl implements CalculatorContext {
         return switch (type) {
             case STRING -> raw.toString();
             case NUMBER -> new BigDecimal(raw.toString());
+            case ARRAY_STRING -> null;
         };
+    }
+
+    /** JSON-массив строк. Одиночная строка или нестроковый элемент — ошибка материализации. */
+    private static List<String> toStringList(Object raw) {
+        if (!(raw instanceof List<?> list)) {
+            return null;
+        }
+        List<String> values = new ArrayList<>(list.size());
+        for (Object item : list) {
+            if (!(item instanceof String text)) {
+                return null;
+            }
+            values.add(text);
+        }
+        return values;
     }
 
     @Override

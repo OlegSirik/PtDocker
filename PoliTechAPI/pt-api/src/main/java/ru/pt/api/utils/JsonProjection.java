@@ -155,6 +155,7 @@ public class JsonProjection {
                 case NUMBER -> result.put(v.getVarCode(), documentContext.read(v.getVarPath(), BigDecimal.class));
                 case OBJECT -> { /* группировка, не leaf-значение */ }
                 case STRING -> result.put(v.getVarCode(), documentContext.read(v.getVarPath(), String.class));
+                case ARRAY_STRING -> result.put(v.getVarCode(), documentContext.read(v.getVarPath(), List.class));
             }
         });
         return result;

@@ -746,6 +746,33 @@ export class BusinessLineEditComponent implements OnInit {
   }
 
   save(): void {
+    this.ensureMpCoefficients();
+    const invalid = (this.businessLine.mpCoefficients ?? []).find((coefficient) => {
+      const columns = coefficient.columns ?? [];
+      const numbers = new Set(columns.map((column) => String(column.nr ?? '').trim()).filter(Boolean));
+      if (numbers.size !== columns.length) {
+        return true;
+      }
+      const arrayColumns = columns.filter(
+        (column) => (column.varDataType ?? '').toUpperCase() === 'ARRAY_STRING',
+      );
+      if (arrayColumns.length === 0) {
+        return false;
+      }
+      const operatorOk = arrayColumns.every(
+        (column) => (column.conditionOperator ?? '').toUpperCase() === 'IN',
+      );
+      const aggregate = (coefficient.resultAggregate ?? '').toUpperCase();
+      return !operatorOk || !['SUM', 'MAX', 'MIN', 'AVG'].includes(aggregate);
+    });
+    if (invalid) {
+      this.snack.open(
+        'Номера колонок должны быть уникальны. Колонка ARRAY_STRING допускает только IN и требует агрегацию SUM, MAX, MIN или AVG',
+        'Закрыть',
+        { duration: 4500 },
+      );
+      return;
+    }
     if (!this.businessLine.mpCode || !this.businessLine.mpName) {
       this.snack.open('Заполните mpCode и mpName', 'OK', { duration: 2500 });
       return;
@@ -1388,7 +1415,7 @@ export class BusinessLineEditComponent implements OnInit {
     }
     this.ensureMpCoefficients();
     const coef = this.businessLine.mpCoefficients![this.selectedCoefficientIndex];
-    const sql = buildCoefficientDataSqlTemplate(0, coef.varCode, coef.columns ?? []);
+    const sql = buildCoefficientDataSqlTemplate(0, coef.varCode, coef.columns ?? [], coef.resultAggregate);
     if (sql == null) {
       this.snack.open(
         'Не удалось построить SQL: проверьте колонки (операторы и сортировку).',
@@ -1418,6 +1445,7 @@ export class BusinessLineEditComponent implements OnInit {
         vars: this.businessLine.mpVars,
         conditionOperatorOptions: this.conditionOperatorOptions,
         sortOrderOptions: this.sortOrderOptions,
+        usedNrs: (coef.columns ?? []).map((column) => String(column.nr ?? '').trim()),
       },
     });
     ref.afterClosed().subscribe((result: BusinessLineCoefficientColumn | undefined) => {
@@ -1451,6 +1479,9 @@ export class BusinessLineEditComponent implements OnInit {
         vars: this.businessLine.mpVars,
         conditionOperatorOptions: this.conditionOperatorOptions,
         sortOrderOptions: this.sortOrderOptions,
+        usedNrs: (coef.columns ?? [])
+          .filter((_, columnIndex) => columnIndex !== index)
+          .map((item) => String(item.nr ?? '').trim()),
       },
     });
     ref.afterClosed().subscribe((result: BusinessLineCoefficientColumn | undefined) => {
@@ -1522,6 +1553,7 @@ export class BusinessLineEditComponent implements OnInit {
         <mat-option value="STRING">STRING</mat-option>
         <mat-option value="NUMBER">NUMBER</mat-option>
         <mat-option value="OBJECT">OBJECT</mat-option>
+        <mat-option value="ARRAY_STRING">ARRAY_STRING</mat-option>
       </mat-select>
     </mat-form-field>
   </div>

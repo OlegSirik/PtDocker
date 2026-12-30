@@ -24,7 +24,7 @@ public class LobExtensionAttributeRequest {
     @JsonProperty("code")
     private String code;
 
-    /** Только {@code STRING} или {@code NUMBER}. */
+    /** {@code STRING}, {@code NUMBER} или {@code ARRAY_STRING}. */
     @JsonProperty("varDataType")
     private VarDataType varDataType;
 

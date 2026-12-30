@@ -44,6 +44,7 @@ import { CalculatorVar } from '../../../shared/services/calculator.service';
           <mat-select [(ngModel)]="varItem.varDataType" required>
             <mat-option value="STRING">STRING</mat-option>
             <mat-option value="NUMBER">NUMBER</mat-option>
+            <mat-option value="ARRAY_STRING">ARRAY_STRING</mat-option>
           </mat-select>
         </mat-form-field>
       </div>

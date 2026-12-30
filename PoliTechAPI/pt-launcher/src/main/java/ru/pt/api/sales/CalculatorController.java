@@ -132,7 +132,8 @@ public class CalculatorController  {
         }
         
         CoefficientDef coefficient = coefficientOpt.get();
-        String sql = coefficientService.getSQL(calculatorId, code, coefficient.getColumns());
+        String sql = coefficientService.getSQL(
+                calculatorId, code, coefficient.getColumns(), coefficient.getResultAggregate());
         
         if (sql == null) {
             return ResponseEntity.badRequest().build();

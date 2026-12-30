@@ -30,6 +30,10 @@ public class LobCoefficientDef {
 
     @JsonProperty("errorTextIfNotFound")
     private String errorTextIfNotFound;
+
+    /** {@code SUM}, {@code MAX}, {@code MIN} или {@code AVG}. Обязателен, если есть колонка {@code ARRAY_STRING}. */
+    @JsonProperty("resultAggregate")
+    private String resultAggregate;
     
     @JsonProperty("columns")
     private List<LobCoefficientColumn> columns = new ArrayList<>();

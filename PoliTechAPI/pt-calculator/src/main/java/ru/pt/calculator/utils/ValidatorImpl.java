@@ -33,6 +33,43 @@ public class ValidatorImpl {
         }
     }
 
+    private static boolean checkArrayString(String type, Object leftVal, String rightValue) {
+        if (!(leftVal instanceof List<?> list)) {
+            return false;
+        }
+        for (Object item : list) {
+            if (!(item instanceof String)) {
+                return false;
+            }
+        }
+        if ("NOT_NULL".equals(type)) {
+            return !list.isEmpty();
+        }
+        if ("IN_LIST".equals(type)) {
+            if (list.isEmpty()) {
+                return true;
+            }
+            if (rightValue == null) {
+                return false;
+            }
+            String[] items = rightValue.split(",");
+            for (Object item : list) {
+                boolean found = false;
+                for (String allowed : items) {
+                    if (Objects.equals(item, allowed.trim())) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
     private static boolean checkNumber(String type, String s1, String s2) {
 
         switch (type) {
@@ -116,13 +153,15 @@ public class ValidatorImpl {
                 if ( rightKey != null ) { rightVal = ctx.getDecimal(rightKey); }
                 else { rightVal = new BigDecimal(rightValue); } 
                 return checkNumber(ruleType, leftVal, rightVal);
-            } else {
-                String leftVal = ctx.getString(leftKey);
-                String rightVal = null;
-                if ( rightKey != null ) { rightVal = ctx.getString(rightKey); }
-                else { rightVal = rightValue; }
-                return checkString(ruleType, leftVal, rightVal);
             }
+            if ( leftVarDef.getType() == PvVarDefinition.Type.ARRAY_STRING ) {
+                return checkArrayString(ruleType, ctx.get(leftKey), rightKey != null ? ctx.getString(rightKey) : rightValue);
+            }
+            String leftVal = ctx.getString(leftKey);
+            String rightVal = null;
+            if ( rightKey != null ) { rightVal = ctx.getString(rightKey); }
+            else { rightVal = rightValue; }
+            return checkString(ruleType, leftVal, rightVal);
 
         } catch (Exception e) {
             return false;

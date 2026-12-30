@@ -59,6 +59,18 @@ import { CalculatorCoefficient, CalculatorVar } from '../../../shared/services/c
           <input matInput [(ngModel)]="coefficient.errorTextIfNotFound" placeholder="Введите текст ошибки если нужно прервать выполнение калькулятора">
         </mat-form-field>
       </div>
+      @if (requiresResultAggregate) {
+      <div class="form-row">
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Агрегация</mat-label>
+          <mat-select [(ngModel)]="coefficient.resultAggregate" required>
+            @for (option of resultAggregateOptions; track option) {
+              <mat-option [value]="option">{{ option }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-stroked-button mat-dialog-close>Отмена</button>
@@ -86,6 +98,7 @@ export class CoefficientDialogComponent {
   coefficient: CalculatorCoefficient;
   altInputValue: string | CalculatorVar = '';
   filteredVars: CalculatorVar[] = [];
+  readonly resultAggregateOptions = ['SUM', 'MAX', 'MIN', 'AVG'];
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: {
@@ -162,7 +175,16 @@ export class CoefficientDialogComponent {
     }
   }
 
+  get requiresResultAggregate(): boolean {
+    return (this.coefficient.columns ?? []).some(
+      (column) => (column.varDataType ?? '').toUpperCase() === 'ARRAY_STRING',
+    );
+  }
+
   isValid(): boolean {
+    if (this.requiresResultAggregate && !this.resultAggregateOptions.includes(this.coefficient.resultAggregate ?? '')) {
+      return false;
+    }
     return !!(this.coefficient.varCode && this.coefficient.varName);
   }
 }

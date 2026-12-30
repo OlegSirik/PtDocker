@@ -16,6 +16,7 @@ import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.product.LobCover;
 import ru.pt.api.dto.product.LobFile;
 import ru.pt.api.dto.product.LobExtensionAttributeRequest;
+import ru.pt.api.dto.calculator.TariffArrayStringRules;
 import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.PvVar;
 import ru.pt.api.dto.product.VarDataType;
@@ -206,6 +207,7 @@ public class LobServiceImpl implements LobService {
         }
 
         payload.setMpVars(schemaLob);
+        TariffArrayStringRules.requireLob(payload.getMpCoefficients());
 
         LobEntity lob = new LobEntity();
         lob.setId(nextId);
@@ -265,6 +267,7 @@ public class LobServiceImpl implements LobService {
         }
 
         //lobModel = syncCoversVars(lobModel);
+        TariffArrayStringRules.requireLob(lobModel.getMpCoefficients());
 
         Long lock = lobModel.getLockVersion();
         lobModel.setLockVersion(null);
@@ -884,7 +887,7 @@ public class LobServiceImpl implements LobService {
 
         ExtensionParent parent = resolveExtensionParent(request != null ? request.getParent() : null);
         String code = validateExtensionCode(request != null ? request.getCode() : null);
-        VarDataType dataType = requireScalarDataType(request != null ? request.getVarDataType() : null);
+        VarDataType dataType = requireExtensionDataType(request != null ? request.getVarDataType() : null);
         String varName = requireNonBlank(request != null ? request.getVarName() : null, "varName");
 
         List<LobVar> vars = ensureMpVarsList(lob);
@@ -927,7 +930,7 @@ public class LobServiceImpl implements LobService {
             throw new BadRequestException("attrId is required");
         }
         LobVar existing = findExtensionAttrInLob(lob, attrId);
-        VarDataType dataType = requireScalarDataType(
+        VarDataType dataType = requireExtensionDataType(
                 request != null && request.getVarDataType() != null
                         ? request.getVarDataType()
                         : existing.getVarDataType());
@@ -1127,12 +1130,14 @@ public class LobServiceImpl implements LobService {
         return trimmed;
     }
 
-    private static VarDataType requireScalarDataType(VarDataType dataType) {
+    private static VarDataType requireExtensionDataType(VarDataType dataType) {
         if (dataType == null) {
-            throw new BadRequestException("varDataType is required (STRING or NUMBER)");
+            throw new BadRequestException("varDataType is required (STRING, NUMBER or ARRAY_STRING)");
         }
-        if (dataType != VarDataType.STRING && dataType != VarDataType.NUMBER) {
-            throw new BadRequestException("varDataType must be STRING or NUMBER");
+        if (dataType != VarDataType.STRING
+                && dataType != VarDataType.NUMBER
+                && dataType != VarDataType.ARRAY_STRING) {
+            throw new BadRequestException("varDataType must be STRING, NUMBER or ARRAY_STRING");
         }
         return dataType;
     }

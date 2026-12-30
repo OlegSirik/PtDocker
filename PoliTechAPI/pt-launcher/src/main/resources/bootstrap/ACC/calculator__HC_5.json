@@ -563,7 +563,7 @@
     },
     {
       "varDataType": "NUMBER",
-      "varCode": "pl_TermMonths",
+      "varCode": "pl_termMonths",
       "varName": "Срок полиса в месяцах",
       "varPath": "termMonths",
       "varType": "IN",

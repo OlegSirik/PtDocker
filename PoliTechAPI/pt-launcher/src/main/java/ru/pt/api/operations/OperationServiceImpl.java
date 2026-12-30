@@ -920,6 +920,10 @@ public class OperationServiceImpl implements OperationService {
             coefficient.setAltVarValue(command.get("altVarValue").decimalValue());
         }
         coefficient.setErrorTextIfNotFound(text(command, "errorTextIfNotFound"));
+        String resultAggregate = text(command, "resultAggregate");
+        if (resultAggregate != null && !resultAggregate.isBlank()) {
+            coefficient.setResultAggregate(resultAggregate.trim());
+        }
         coefficient.setColumns(columns);
 
         if (calculator.getCoefficients() == null) {
@@ -1384,7 +1388,7 @@ public class OperationServiceImpl implements OperationService {
     private static String normalizeConditionOperator(String operator) {
         String normalized = operator.trim().toUpperCase(Locale.ROOT);
         return switch (normalized) {
-            case "=", ">", "<", ">=", "<=", "<>", "LIKE" -> normalized;
+            case "=", ">", "<", ">=", "<=", "<>", "LIKE", "IN" -> normalized;
             default -> throw new BadRequestException("Unsupported conditionOperator: " + operator);
         };
     }

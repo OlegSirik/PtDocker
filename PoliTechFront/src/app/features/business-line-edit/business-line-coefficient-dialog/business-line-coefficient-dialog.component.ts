@@ -5,6 +5,7 @@ import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSelectModule } from '@angular/material/select';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import {
   BusinessLineCoefficient,
@@ -20,6 +21,7 @@ import {
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
+    MatSelectModule,
     MatAutocompleteModule,
   ],
   template: `
@@ -69,6 +71,18 @@ import {
           />
         </mat-form-field>
       </div>
+      @if (requiresResultAggregate) {
+      <div class="form-row">
+        <mat-form-field class="form-field" appearance="outline">
+          <mat-label>Агрегация</mat-label>
+          <mat-select [(ngModel)]="coefficient.resultAggregate" required>
+            @for (option of resultAggregateOptions; track option) {
+              <mat-option [value]="option">{{ option }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-stroked-button type="button" mat-dialog-close>Отмена</button>
@@ -98,6 +112,7 @@ export class BusinessLineCoefficientDialogComponent {
   coefficient: BusinessLineCoefficient;
   altInputValue: string | BusinessLineVar = '';
   filteredVars: BusinessLineVar[] = [];
+  readonly resultAggregateOptions = ['SUM', 'MAX', 'MIN', 'AVG'];
 
   constructor(
     @Inject(MAT_DIALOG_DATA)
@@ -171,7 +186,16 @@ export class BusinessLineCoefficientDialogComponent {
     }
   }
 
+  get requiresResultAggregate(): boolean {
+    return (this.coefficient.columns ?? []).some(
+      (column) => (column.varDataType ?? '').toUpperCase() === 'ARRAY_STRING',
+    );
+  }
+
   isValid(): boolean {
+    if (this.requiresResultAggregate && !this.resultAggregateOptions.includes(this.coefficient.resultAggregate ?? '')) {
+      return false;
+    }
     return !!(this.coefficient.varCode?.trim() && this.coefficient.varName?.trim());
   }
 
@@ -185,6 +209,7 @@ export class BusinessLineCoefficientDialogComponent {
       varCode: this.coefficient.varCode.trim(),
       varName: this.coefficient.varName.trim(),
       errorTextIfNotFound: this.coefficient.errorTextIfNotFound?.trim() || '',
+      resultAggregate: this.coefficient.resultAggregate?.trim() || '',
       columns: [...(this.coefficient.columns ?? [])],
     });
   }

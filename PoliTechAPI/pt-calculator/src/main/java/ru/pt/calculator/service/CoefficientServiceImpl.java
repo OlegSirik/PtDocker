@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import ru.pt.api.dto.calculator.CoefficientColumn;
 import ru.pt.api.dto.calculator.CoefficientDataRow;
+import ru.pt.api.dto.calculator.TariffArrayStringRules;
 import ru.pt.api.service.calculator.CoefficientService;
 import ru.pt.calculator.entity.CoefficientDataEntity;
 import ru.pt.calculator.repository.CoefficientDataRepository;
@@ -17,7 +18,9 @@ import ru.pt.api.dto.exception.BadRequestException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Component
 public class CoefficientServiceImpl implements CoefficientService {
@@ -110,7 +113,8 @@ public class CoefficientServiceImpl implements CoefficientService {
      */
     public String getSQL(Long calculatorId,
                          String coefficientCode,
-                         List<CoefficientColumn> columns) {
+                         List<CoefficientColumn> columns,
+                         String resultAggregate) {
         logger.debug("Generating SQL: calculatorId={}, coefficientCode={}", calculatorId, coefficientCode);
         
         if (calculatorId == null || coefficientCode == null || columns == null) {
@@ -119,50 +123,11 @@ public class CoefficientServiceImpl implements CoefficientService {
             return null;
         }
 
-        StringBuilder sql = new StringBuilder("select result_value from coefficient_data where calculator_id = ");
-        sql.append(calculatorId.toString());
-        sql.append(" and coefficient_code = ");
-        sql.append("'").append(coefficientCode).append("'");
-
-        StringBuilder orderBy = new StringBuilder();
-
-        for (CoefficientColumn col : columns) {
-            if (col == null) continue;
-            String varCode = col.getVarCode();
-            String nr = (col.getNr() - 1) + "";  // TODO
-            String op = col.getConditionOperator();
-            String sortOrder = col.getSortOrder();
-            String varDataType = col.getVarDataType();
-
-            if (varCode == null || nr == null || op == null) return null;
-            if (!nr.matches("1?0|[0-9]")) return null; // only 0..10
-
-            String operator = normalizeOperator(op);
-            if (operator == null) return null;
-
-            if (varDataType != null && varDataType.equals("NUMBER")) {
-                sql.append(" AND to_number(col").append(nr).append(",'9999999999.99') ").append(operator).append(":").append(varCode);
-            } else {
-                sql.append(" AND col").append(nr).append(" ").append(operator).append(" :").append(varCode);
-            }
-
-            String ord = normalizeOrder(sortOrder);
-            if (ord != null) {
-                if (orderBy.length() == 0) orderBy.append(" order by ");
-                else orderBy.append(", ");
-                if (varDataType != null && varDataType.equals("NUMBER")) {
-                    orderBy.append("to_number(col").append(nr).append(",'9999999999.99') ");
-                } else {
-                    orderBy.append("col").append(nr).append(" ");
-                }
-                orderBy.append(" ").append(ord);
-            }
+        String sqlS = buildLookupSql(calculatorId, coefficientCode, columns, null, true, resultAggregate);
+        if (sqlS == null) {
+            return null;
         }
 
-        if (orderBy.length() > 0) sql.append(orderBy);
-        sql.append(" limit 1");
-        String sqlS = sql.toString();
-        
         logger.trace("Generated SQL query: {}", sqlS);
         return sqlS;
     }
@@ -172,7 +137,8 @@ public class CoefficientServiceImpl implements CoefficientService {
     public String getCoefficientValue(Long calculatorId,
                                       String coefficientCode,
                                       VariableContext values,
-                                      List<CoefficientColumn> columns) {
+                                      List<CoefficientColumn> columns,
+                                      String resultAggregate) {
         logger.debug("Getting coefficient value: calculatorId={}, coefficientCode={}", calculatorId, coefficientCode);
         
         if (calculatorId == null || coefficientCode == null || columns == null) {
@@ -181,66 +147,21 @@ public class CoefficientServiceImpl implements CoefficientService {
             return null;
         }
 
-        StringBuilder sql = new StringBuilder("select result_value from coefficient_data where calculator_id = ");
-        sql.append(calculatorId.toString());
-        sql.append(" and coefficient_code = ");
-        sql.append("'").append(coefficientCode).append("'");
-
-        StringBuilder orderBy = new StringBuilder();
-        java.util.List<Object> params = new java.util.ArrayList<>();
-        params.add(calculatorId.toString());
-        params.add(coefficientCode);
-
-        for (CoefficientColumn col : columns) {
-            if (col == null) continue;
-            String varCode = col.getVarCode();
-            String nr = (col.getNr() - 1) + "";  // TODO
-            String op = col.getConditionOperator();
-            String sortOrder = col.getSortOrder();
-            String varDataType = col.getVarDataType();
-
-            if (varCode == null || nr == null || op == null) return null;
-            if (!nr.matches("1?0|[0-9]")) return null; // only 0..10
-
-            Object rawValue = values != null ? values.get(varCode) : null;
-            if (rawValue == null) {
-                logger.warn("Variable {} not set in context for coefficient {}", varCode, coefficientCode);
-                return null;
-            }
-            String varValue = rawValue.toString();
-            if (varValue.isBlank()) return null;
-
-            String operator = normalizeOperator(op);
-            if (operator == null) return null;
-
-            if (varDataType.equals("NUMBER")) {
-                sql.append(" AND to_number(col").append(nr).append(",'9999999999.99') ").append(operator).append(varValue);
-            } else {
-                sql.append(" AND col").append(nr).append(" ").append(operator).append("'").append(varValue).append("'");
-            }
-            params.add(varValue);
-
-            String ord = normalizeOrder(sortOrder);
-            if (ord != null) {
-                if (orderBy.length() == 0) orderBy.append(" order by ");
-                else orderBy.append(", ");
-                if (varDataType.equals("NUMBER")) {
-                    orderBy.append("to_number(col").append(nr).append(",'9999999999.99') ");
-                } else {
-                    orderBy.append("col").append(nr).append(" ");
-                }
-                orderBy.append(" ").append(ord);
-            }
+        String sqlS = buildLookupSql(calculatorId, coefficientCode, columns, values, false, resultAggregate);
+        if (sqlS == null) {
+            return null;
         }
 
-        if (orderBy.length() > 0) sql.append(orderBy);
-        sql.append(" limit 1");
-        String sqlS = sql.toString();
-        
         logger.trace("Executing coefficient query: {}", sqlS);
 
         try {
-            Double result = jdbcTemplate.query(sqlS, rs -> rs.next() ? rs.getDouble(1) : null);
+            Double result = jdbcTemplate.query(sqlS, rs -> {
+                if (!rs.next()) {
+                    return null;
+                }
+                double value = rs.getDouble(1);
+                return rs.wasNull() ? null : value;
+            });
             logger.debug("Coefficient value retrieved: {}={}", coefficientCode, result);
             return result == null ? null : String.valueOf(result);
         } catch (Exception e) {
@@ -284,6 +205,196 @@ public class CoefficientServiceImpl implements CoefficientService {
 
         logger.info("Copied {} coefficient rows for code {}", inserted, coefficientCode);
         return inserted;
+    }
+
+    /**
+     * Собирает SQL поиска коэффициента.
+     * Номера колонок должны быть уникальны, условия соединяются через {@code AND}.
+     * Без колонки {@code ARRAY_STRING} поиск берёт одну строку {@code limit 1}.
+     * Колонка {@code ARRAY_STRING} сравнивается через {@code IN}, результат сворачивается {@code resultAggregate}.
+     *
+     * @param template {@code true} — вместо значений подставляются имена переменных {@code :varCode}
+     */
+    private String buildLookupSql(Long calculatorId,
+                                  String coefficientCode,
+                                  List<CoefficientColumn> columns,
+                                  VariableContext values,
+                                  boolean template,
+                                  String resultAggregate) {
+        boolean arrayColumn = columns.stream()
+                .anyMatch(col -> col != null && TariffArrayStringRules.isArrayString(col.getVarDataType()));
+        String arrayAggregate = null;
+        if (arrayColumn) {
+            arrayAggregate = TariffArrayStringRules.normalizeAggregate(resultAggregate);
+            if (arrayAggregate == null) {
+                logger.warn("ARRAY_STRING coefficient {} requires SUM, MAX, MIN or AVG", coefficientCode);
+                return null;
+            }
+        }
+        StringBuilder sql = new StringBuilder(arrayColumn
+                ? "select " + arrayAggregate + "(result_value) from coefficient_data where calculator_id = "
+                : "select result_value from coefficient_data where calculator_id = ");
+        sql.append(calculatorId.toString());
+        sql.append(" and coefficient_code = ");
+        sql.append("'").append(coefficientCode).append("'");
+
+        Map<Integer, ColumnCondition> byColumn = new LinkedHashMap<>();
+        for (CoefficientColumn col : columns) {
+            if (col == null) {
+                continue;
+            }
+            ColumnCondition condition = toCondition(col, coefficientCode, values, template);
+            if (condition == null) {
+                return null;
+            }
+            if (byColumn.putIfAbsent(col.getNr(), condition) != null) {
+                logger.warn("Duplicate column nr {} for coefficient {}", col.getNr(), coefficientCode);
+                return null;
+            }
+        }
+
+        StringBuilder orderBy = new StringBuilder();
+        for (ColumnCondition condition : byColumn.values()) {
+            sql.append(" AND ").append(condition.predicate);
+
+            if (!arrayColumn && condition.sortOrder != null) {
+                if (orderBy.length() == 0) {
+                    orderBy.append(" order by ");
+                } else {
+                    orderBy.append(", ");
+                }
+                orderBy.append(condition.orderExpression).append(" ").append(condition.sortOrder);
+            }
+        }
+
+        if (arrayColumn) {
+            return sql.toString();
+        }
+        if (orderBy.length() > 0) {
+            sql.append(orderBy);
+        }
+        sql.append(" limit 1");
+        return sql.toString();
+    }
+
+    private ColumnCondition toCondition(CoefficientColumn col,
+                                        String coefficientCode,
+                                        VariableContext values,
+                                        boolean template) {
+        String varCode = col.getVarCode();
+        if (col.getNr() == null) {
+            return null;
+        }
+        String nr = (col.getNr() - 1) + "";
+        String op = col.getConditionOperator();
+        String varDataType = col.getVarDataType();
+
+        if (varCode == null || op == null) {
+            return null;
+        }
+        if (!nr.matches("1?0|[0-9]")) {
+            return null;
+        }
+
+        if (TariffArrayStringRules.isArrayString(varDataType)) {
+            return toArrayStringCondition(nr, varCode, op, coefficientCode, values, template, col.getSortOrder());
+        }
+
+        String operator = normalizeOperator(op);
+        if (operator == null) {
+            return null;
+        }
+
+        boolean number = varDataType != null && varDataType.equals("NUMBER");
+        String orderExpression = number
+                ? "to_number(col" + nr + ",'9999999999.99')"
+                : "col" + nr;
+
+        String rightSide;
+        if (template) {
+            rightSide = number ? ":" + varCode : " :" + varCode;
+        } else {
+            Object rawValue = values != null ? values.get(varCode) : null;
+            if (rawValue == null) {
+                logger.warn("Variable {} not set in context for coefficient {}", varCode, coefficientCode);
+                return null;
+            }
+            String varValue = rawValue.toString();
+            if (varValue.isBlank()) {
+                return null;
+            }
+            rightSide = number ? varValue : "'" + varValue + "'";
+        }
+
+        String predicate = number
+                ? orderExpression + " " + operator + rightSide
+                : "col" + nr + " " + operator + rightSide;
+
+        return new ColumnCondition(predicate, orderExpression, normalizeOrder(col.getSortOrder()), isStringOrNumber(varDataType));
+    }
+
+    private ColumnCondition toArrayStringCondition(String nr,
+                                                   String varCode,
+                                                   String op,
+                                                   String coefficientCode,
+                                                   VariableContext values,
+                                                   boolean template,
+                                                   String sortOrder) {
+        if (op == null || !"IN".equals(op.trim().toUpperCase())) {
+            logger.warn("ARRAY_STRING column {} accepts only IN", varCode);
+            return null;
+        }
+        String orderExpression = "col" + nr;
+        if (template) {
+            return new ColumnCondition("col" + nr + " IN :" + varCode, orderExpression, normalizeOrder(sortOrder), false);
+        }
+        Object rawValue = values != null ? values.get(varCode) : null;
+        if (!(rawValue instanceof List<?> list) || list.isEmpty()) {
+            logger.warn("ARRAY_STRING variable {} is empty or not an array for coefficient {}", varCode, coefficientCode);
+            return null;
+        }
+        StringBuilder inList = new StringBuilder();
+        for (Object item : list) {
+            if (!(item instanceof String text) || text.isBlank()) {
+                logger.warn("ARRAY_STRING variable {} contains a non-string value for coefficient {}", varCode, coefficientCode);
+                return null;
+            }
+            if (inList.length() > 0) {
+                inList.append(", ");
+            }
+            inList.append("'").append(text.replace("'", "''")).append("'");
+        }
+        return new ColumnCondition(
+                "col" + nr + " IN (" + inList + ")",
+                orderExpression,
+                normalizeOrder(sortOrder),
+                false);
+    }
+
+    private static boolean isStringOrNumber(String varDataType) {
+        if (varDataType == null || varDataType.isBlank()) {
+            return true;
+        }
+        String type = varDataType.trim().toUpperCase();
+        return "STRING".equals(type) || "NUMBER".equals(type);
+    }
+
+    private static final class ColumnCondition {
+        private final String predicate;
+        private final String orderExpression;
+        private final String sortOrder;
+        private final boolean stringOrNumber;
+
+        private ColumnCondition(String predicate, String orderExpression, String sortOrder, boolean stringOrNumber) {
+            this.predicate = predicate;
+            this.orderExpression = orderExpression;
+            this.sortOrder = sortOrder;
+            this.stringOrNumber = stringOrNumber;
+        }
+
+        private boolean stringOrNumber() {
+            return stringOrNumber;
+        }
     }
 
     private String normalizeOperator(String op) {

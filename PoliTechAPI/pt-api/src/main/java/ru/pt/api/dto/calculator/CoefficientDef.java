@@ -10,6 +10,8 @@ public class CoefficientDef {
     private String altVarCode;
     private BigDecimal altVarValue;
     private String errorTextIfNotFound;
+    /** {@code SUM}, {@code MAX}, {@code MIN} или {@code AVG}. Обязателен, если есть колонка {@code ARRAY_STRING}. */
+    private String resultAggregate;
 
     private List<CoefficientColumn> columns = new ArrayList<>();
 
@@ -59,5 +61,13 @@ public class CoefficientDef {
 
     public void setErrorTextIfNotFound(String errorTextIfNotFound) {
         this.errorTextIfNotFound = errorTextIfNotFound;
+    }
+
+    public String getResultAggregate() {
+        return resultAggregate;
+    }
+
+    public void setResultAggregate(String resultAggregate) {
+        this.resultAggregate = resultAggregate;
     }
 }

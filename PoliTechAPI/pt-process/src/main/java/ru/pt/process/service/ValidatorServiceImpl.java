@@ -151,6 +151,27 @@ public class ValidatorServiceImpl implements ValidatorService {
             if (raw == null) {
                 continue;
             }
+            if (raw instanceof List<?> list) {
+                boolean invalid = false;
+                for (Object item : list) {
+                    String value = item == null ? "" : item.toString();
+                    if (VarFormatValidator.isEmpty(value)) {
+                        continue;
+                    }
+                    if (!VarFormatValidator.isValid(format, value)) {
+                        invalid = true;
+                        break;
+                    }
+                }
+                if (invalid) {
+                    result.add(new ValidationError(
+                            code + " FORMAT",
+                            "Значение поля " + code + " не соответствует формату " + format.trim(),
+                            code));
+                    logger.warn("Format validation failed for {}: format={}", code, format);
+                }
+                continue;
+            }
             String value = raw.toString();
             if (VarFormatValidator.isEmpty(value)) {
                 continue;

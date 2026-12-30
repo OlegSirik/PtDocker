@@ -519,6 +519,32 @@ export class CalculatorComponent implements OnInit {
   }
 
   save(): void {
+    const invalid = (this.calculator.coefficients ?? []).find((coefficient) => {
+      const columns = coefficient.columns ?? [];
+      const numbers = new Set(columns.map((column) => String(column.nr ?? '').trim()).filter(Boolean));
+      if (numbers.size !== columns.length) {
+        return true;
+      }
+      const arrayColumn = columns.some(
+        (column) => (column.varDataType ?? '').toUpperCase() === 'ARRAY_STRING',
+      );
+      if (!arrayColumn) {
+        return false;
+      }
+      const operatorOk = columns
+        .filter((column) => (column.varDataType ?? '').toUpperCase() === 'ARRAY_STRING')
+        .every((column) => (column.conditionOperator ?? '').toUpperCase() === 'IN');
+      const aggregate = (coefficient.resultAggregate ?? '').toUpperCase();
+      return !operatorOk || !['SUM', 'MAX', 'MIN', 'AVG'].includes(aggregate);
+    });
+    if (invalid) {
+      this.snackBar.open(
+        'Номера колонок должны быть уникальны. Колонка ARRAY_STRING допускает только IN и требует агрегацию SUM, MAX, MIN или AVG',
+        'Закрыть',
+        { duration: 4500 },
+      );
+      return;
+    }
     this.calculatorService.updateCalculator(this.calculator).subscribe({
       next: (updatedCalculator) => {
         this.calculator = this.normalizeCalculator(updatedCalculator);
@@ -1208,7 +1234,8 @@ export class CalculatorComponent implements OnInit {
         isNew: true,
         vars: this.calculator.vars,
         conditionOperatorOptions: this.conditionOperatorOptions,
-        sortOrderOptions: this.sortOrderOptions
+        sortOrderOptions: this.sortOrderOptions,
+        usedNrs: (this.calculator.coefficients[this.selectedCoefficientIndex].columns ?? []).map((column) => String(column.nr ?? '').trim())
       }
     });
 
@@ -1230,7 +1257,10 @@ export class CalculatorComponent implements OnInit {
         isNew: false,
         vars: this.calculator.vars,
         conditionOperatorOptions: this.conditionOperatorOptions,
-        sortOrderOptions: this.sortOrderOptions
+        sortOrderOptions: this.sortOrderOptions,
+        usedNrs: (this.calculator.coefficients[this.selectedCoefficientIndex].columns ?? [])
+          .filter((_, columnIndex) => columnIndex !== index)
+          .map((item) => String(item.nr ?? '').trim())
       }
     });
 

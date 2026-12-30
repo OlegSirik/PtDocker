@@ -7,7 +7,7 @@ import ru.pt.api.dto.product.VarDataType;
 
 public final class PvVarDefinition {
 
-    public enum Type { STRING, NUMBER }
+    public enum Type { STRING, NUMBER, ARRAY_STRING }
     public enum VarScope { DOMAIN, CALCULATOR }
     public enum VarSourceType { IN, CONST, COEFFICIENT, VAR, CALC, TEXT, OBJECT, POLICY, COVER }
     public enum GroupFunctionName {
@@ -138,6 +138,9 @@ public final class PvVarDefinition {
     private static Type toType(VarDataType dataType) {
         if (dataType == VarDataType.NUMBER) {
             return Type.NUMBER;
+        }
+        if (dataType == VarDataType.ARRAY_STRING) {
+            return Type.ARRAY_STRING;
         }
         return Type.STRING;
     }

@@ -250,6 +250,9 @@ public class SchemaServiceImpl implements SchemaService {
         if ("BOOLEAN".equals(dt)) {
             return f.booleanNode(false);
         }
+        if ("ARRAY_STRING".equals(dt)) {
+            return f.arrayNode();
+        }
         return f.textNode("");
     }
 

@@ -6,6 +6,7 @@ import ru.pt.domain.model.VariableContext;
 import ru.pt.process.utils.validators.StandardValidators;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
 
 import org.slf4j.Logger;
@@ -59,6 +60,58 @@ public class ValidatorImpl {
             default:
                 return false;
         }
+    }
+
+    /**
+     * {@code ARRAY_STRING}: значение — массив строк.
+     * {@code NOT_NULL} — непустой массив. {@code IN_LIST} — пустой массив проходит,
+     * иначе каждый элемент должен быть в списке. Остальные строковые операторы не применяются.
+     */
+    private static boolean checkArrayString(String type, Object leftVal, String rightValue) {
+        List<String> values = asStringArray(leftVal);
+        if (values == null) {
+            return false;
+        }
+        return switch (type) {
+            case "NOT_NULL" -> !values.isEmpty();
+            case "IN_LIST" -> {
+                if (values.isEmpty()) {
+                    yield true;
+                }
+                if (rightValue == null) {
+                    yield false;
+                }
+                String[] items = rightValue.split(",");
+                for (String value : values) {
+                    boolean found = false;
+                    for (String item : items) {
+                        if (Objects.equals(value, item.trim())) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        yield false;
+                    }
+                }
+                yield true;
+            }
+            default -> false;
+        };
+    }
+
+    private static List<String> asStringArray(Object leftVal) {
+        if (!(leftVal instanceof List<?> list)) {
+            return null;
+        }
+        java.util.ArrayList<String> values = new java.util.ArrayList<>(list.size());
+        for (Object item : list) {
+            if (!(item instanceof String text)) {
+                return null;
+            }
+            values.add(text);
+        }
+        return values;
     }
 
     private static boolean checkNumber(String type, String s1, String s2) {
@@ -172,6 +225,11 @@ public class ValidatorImpl {
             }
     
             Object leftVal = ctx.get(leftKey);
+
+            if (leftDef.getType() == PvVarDefinition.Type.ARRAY_STRING) {
+                String rightStr = rightVal != null ? rightVal.toString() : null;
+                return checkArrayString(ruleType, leftVal, rightStr);
+            }
             
             if (leftVal == null ) {
                 logger.trace(

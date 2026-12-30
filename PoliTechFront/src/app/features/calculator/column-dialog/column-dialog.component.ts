@@ -25,12 +25,15 @@ import { CoefficientColumn, CalculatorVar } from '../../../shared/services/calcu
         <mat-form-field class="form-field" appearance="outline">
           <mat-label>Колонка №</mat-label>
           <input matInput [(ngModel)]="column.nr" required placeholder="1">
+          @if (nrTaken) {
+            <mat-hint>Номер колонки должен быть уникальным</mat-hint>
+          }
         </mat-form-field>
     
         <mat-form-field class="form-field" appearance="outline">
           <mat-label>Оператор условия</mat-label>
           <mat-select [(ngModel)]="column.conditionOperator" required>
-            @for (option of data.conditionOperatorOptions; track option) {
+            @for (option of operatorOptions; track option) {
               <mat-option [value]="option">
                 {{ option }}
               </mat-option>
@@ -40,7 +43,7 @@ import { CoefficientColumn, CalculatorVar } from '../../../shared/services/calcu
     
         <mat-form-field class="form-field" appearance="outline">
           <mat-label>Код переменной</mat-label>
-          <mat-select [(ngModel)]="column.varCode" required>
+          <mat-select [(ngModel)]="column.varCode" required (ngModelChange)="onVarCodeChange($event)">
             @for (varItem of data.vars; track varItem) {
               <mat-option [value]="varItem.varCode">
                 {{ varItem.varCode }} - {{ varItem.varName }}
@@ -54,9 +57,10 @@ import { CoefficientColumn, CalculatorVar } from '../../../shared/services/calcu
       <div class="form-row">
         <mat-form-field class="form-field" appearance="outline">
           <mat-label>Тип данных</mat-label>
-          <mat-select [(ngModel)]="column.varDataType" required>
+          <mat-select [(ngModel)]="column.varDataType" required (ngModelChange)="onDataTypeChange($event)">
             <mat-option value="STRING">STRING</mat-option>
             <mat-option value="NUMBER">NUMBER</mat-option>
+            <mat-option value="ARRAY_STRING">ARRAY_STRING</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field class="form-field" appearance="outline">
@@ -104,6 +108,7 @@ export class ColumnDialogComponent {
       vars: CalculatorVar[];
       conditionOperatorOptions: string[];
       sortOrderOptions: string[];
+      usedNrs?: string[];
     },
     public dialogRef: MatDialogRef<ColumnDialogComponent>
   ) {
@@ -116,8 +121,40 @@ export class ColumnDialogComponent {
     };
   }
 
+  get operatorOptions(): string[] {
+    if ((this.column.varDataType ?? '').toUpperCase() === 'ARRAY_STRING') {
+      return ['IN'];
+    }
+    return this.data.conditionOperatorOptions || [];
+  }
+
+  onVarCodeChange(varCode: string): void {
+    const selected = (this.data.vars || []).find((item) => item.varCode === varCode);
+    if (selected?.varDataType) {
+      this.onDataTypeChange(selected.varDataType);
+      this.column.varDataType = selected.varDataType;
+    }
+  }
+
+  onDataTypeChange(varDataType: string): void {
+    if ((varDataType ?? '').toUpperCase() === 'ARRAY_STRING') {
+      this.column.conditionOperator = 'IN';
+    } else if (this.column.conditionOperator === 'IN') {
+      this.column.conditionOperator = '';
+    }
+  }
+
+  get nrTaken(): boolean {
+    const nr = String(this.column.nr ?? '').trim();
+    return !!nr && (this.data.usedNrs ?? []).some((used) => used === nr || Number(used) === Number(nr));
+  }
+
   isValid(): boolean {
-    return !!(this.column.nr && this.column.varCode && this.column.varDataType && 
+    const arrayType = (this.column.varDataType ?? '').toUpperCase() === 'ARRAY_STRING';
+    if (arrayType && this.column.conditionOperator !== 'IN') {
+      return false;
+    }
+    return !this.nrTaken && !!(this.column.nr && this.column.varCode && this.column.varDataType && 
               this.column.conditionOperator && this.column.sortOrder);
   }
 }

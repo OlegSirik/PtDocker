@@ -206,6 +206,7 @@ final class OperationCatalog {
                         "altVarCode", Map.of("type", "string"),
                         "altVarValue", Map.of("type", "number"),
                         "errorTextIfNotFound", Map.of("type", "string"),
+                        "resultAggregate", Map.of("type", "string", "enum", List.of("SUM", "MAX", "MIN", "AVG"), "description", "Агрегация. Обязательна при колонке ARRAY_STRING: SUM, MAX, MIN или AVG. Иначе поиск берёт одну строку"),
                         "columns", Map.of(
                                 "type", "array",
                                 "minItems", 1,
@@ -214,7 +215,7 @@ final class OperationCatalog {
                                         "varCode", Map.of("type", "string", "description", "Код тарифного фактора из vars продукта"),
                                         "varDataType", Map.of("type", "string"),
                                         "nr", Map.of("type", "integer"),
-                                        "conditionOperator", Map.of("type", "string", "enum", List.of("=", ">", "<", ">=", "<=", "<>", "LIKE")),
+                                        "conditionOperator", Map.of("type", "string", "enum", List.of("=", ">", "<", ">=", "<=", "<>", "LIKE", "IN")),
                                         "sortOrder", Map.of("type", "string")
                                 ), List.of("varCode", "conditionOperator"))
                         ),

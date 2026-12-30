@@ -47,6 +47,8 @@ export interface BusinessLineCoefficient {
   altVarCode: string;
   altVarValue: string;
   errorTextIfNotFound?: string;
+  /** SUM | MAX | MIN | AVG. Обязателен, если есть колонка ARRAY_STRING. */
+  resultAggregate?: string;
   columns: BusinessLineCoefficientColumn[];
 }
 
@@ -217,7 +219,7 @@ export class BusinessLineEditService extends BaseApiService<BusinessLineEdit> {
 export interface LobExtensionAttributeRequest {
   parent: 'POLICY' | 'INSOBJECT';
   code: string;
-  varDataType: 'STRING' | 'NUMBER';
+  varDataType: 'STRING' | 'NUMBER' | 'ARRAY_STRING';
   varName: string;
   varList?: string | null;
   format?: string | null;

@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ru.pt.api.dto.calculator.CalcVarKind;
 import ru.pt.api.dto.calculator.CalculatorIntegrity;
+import ru.pt.api.dto.calculator.TariffArrayStringRules;
 import ru.pt.api.dto.calculator.CalculatorModel;
 import ru.pt.api.dto.calculator.CalculatorTemplate;
 import ru.pt.api.dto.calculator.CalculatorVar;
@@ -749,6 +750,7 @@ public class CalculatorServiceImpl implements CalculatorService {
         rebuildPolicyVars(model, product);
         rebuildCoverVars(model, product, packageNo);
         CalculatorIntegrity.normalizeAndValidate(model);
+        TariffArrayStringRules.requireCalculator(model.getCoefficients());
     }
 
     private void rebuildPolicyVars(CalculatorModel model, ProductVersionModel product) {
@@ -953,7 +955,8 @@ public class CalculatorServiceImpl implements CalculatorService {
                 logger.warn("Calculator model has no id; cannot resolve coefficient {}", varCode);
                 return null;
             }
-            String s = coefficientService.getCoefficientValue(calcId, varCode, ctx, cd.getColumns());
+            String s = coefficientService.getCoefficientValue(
+                    calcId, varCode, ctx, cd.getColumns(), cd.getResultAggregate());
             logger.debug("Coefficient value resolved: {}={}", varCode, s);
             
             // Если вернулся null — строка в таблице не найдена или не задана переменная условия.

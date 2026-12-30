@@ -42,7 +42,15 @@ public final class CelVariableHelpers {
             return null;
         }
         Object v = ctx.get(key);
-        return v == null ? null : String.valueOf(v);
+        if (v == null) {
+            return null;
+        }
+        if (v instanceof java.util.Collection<?> items) {
+            return items.stream()
+                    .map(item -> item == null ? "" : String.valueOf(item))
+                    .collect(java.util.stream.Collectors.joining(", "));
+        }
+        return String.valueOf(v);
     }
 
     /** CEL activation: null → protobuf null, число → long/double. */
