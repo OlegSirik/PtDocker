@@ -16,7 +16,7 @@ import ru.pt.api.service.auth.AuthorizationService;
 import ru.pt.api.service.llm.TenantLlmConfigService;
 import ru.pt.api.service.product.LobService;
 import ru.pt.api.service.product.ProductSemanticService;
-import ru.pt.api.service.product.ProductServiceCRUD;
+import ru.pt.api.service.product.ProductService;
 import ru.pt.product.llm.provider.LlmCompletionRequest;
 import ru.pt.product.llm.provider.LlmCompletionResult;
 import ru.pt.product.llm.provider.LlmGateway;
@@ -54,7 +54,7 @@ public class ProductSemanticServiceImpl implements ProductSemanticService {
             Не включай маркетинговые обещания и не делай выводов о качестве продукта.
             """;
 
-    private final ProductServiceCRUD productService;
+    private final ProductService productService;
     private final LobService lobService;
     private final TenantLlmConfigService tenantLlmConfigService;
     private final LlmGateway llmGateway;
