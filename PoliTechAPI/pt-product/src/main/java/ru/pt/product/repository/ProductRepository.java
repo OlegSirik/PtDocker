@@ -35,6 +35,16 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
     List<ProductEntity> findActiveByTidAndLobWithDevVersion(
             @Param("tId") Long tId, @Param("lob") String lob);
 
+    /** Active products in the tenant and LOB that have a published PROD version. */
+    @Query("""
+            select p from ProductEntity p
+            where p.tId = :tId and p.lob = :lob and p.recordStatus = 'ACTIVE'
+              and p.prodVersionNo is not null
+            order by p.code
+            """)
+    List<ProductEntity> findActiveByTidAndLobWithProdVersion(
+            @Param("tId") Long tId, @Param("lob") String lob);
+
     @Query(
         """
             select pr.roleProductId
