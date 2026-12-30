@@ -22,6 +22,10 @@ public class ProductVersionModel {
     @JsonProperty("name")
     private String name;
 
+    /** Semantic product description used for finding similar products. */
+    @JsonProperty("semanticDescription")
+    private ProductSemanticDescription semanticDescription;
+
     /** pt_insurance_company.id; опционально */
     @JsonProperty("insCompanyId")
     private Long insCompanyId;
@@ -160,6 +164,14 @@ public class ProductVersionModel {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public ProductSemanticDescription getSemanticDescription() {
+        return semanticDescription;
+    }
+
+    public void setSemanticDescription(ProductSemanticDescription semanticDescription) {
+        this.semanticDescription = semanticDescription;
     }
 
     public Long getInsCompanyId() {
