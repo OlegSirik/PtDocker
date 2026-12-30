@@ -319,19 +319,30 @@ final class OperationCatalog {
                 required.add("operations");
             }
             case "listProductGroups" -> {
-                properties.put("items", arrayOf(Map.of("type", "object")));
+                return arrayOf(Map.of("type", "object"));
             }
             case "searchProductGroups" -> {
                 properties.put("query", Map.of("type", "string"));
                 properties.put("results", arrayOf(Map.of("type", "object")));
-                properties.put("count", Map.of("type", "integer"));
             }
             case "getProductGroupContext", "getProductContext" -> {
-                properties.put("lob", Map.of("type", "object"));
+                properties.put("id", Map.of("type", "integer"));
+                properties.put("code", Map.of("type", "string"));
+                properties.put("name", Map.of("type", "string"));
+                properties.put("description", Map.of("type", "string"));
+                properties.put("semantic", Map.of("type", List.of("object", "null")));
+                properties.put("phType", Map.of("type", List.of("string", "null")));
+                properties.put("insObjectType", Map.of("type", List.of("string", "null")));
+                properties.put("covers", arrayOf(Map.of("type", "object")));
+                properties.put("files", arrayOf(Map.of("type", "object")));
+                properties.put("coefficients", arrayOf(Map.of("type", "object")));
+                properties.put("vars", arrayOf(Map.of("type", "object")));
+                properties.put("calculatorTemplates", arrayOf(Map.of("type", "object")));
+                properties.put("rules", arrayOf(Map.of("type", "object")));
+                properties.put("constraints", arrayOf(Map.of("type", "object")));
                 properties.put("product", Map.of("type", "object"));
                 properties.put("calculator", Map.of("type", List.of("object", "null")));
                 properties.put("coefficientTables", Map.of("type", "object"));
-                properties.put("dictionaries", Map.of("type", "object"));
                 properties.put("celRules", arrayOf(Map.of("type", "object")));
             }
             case "createProductDraft" -> {
