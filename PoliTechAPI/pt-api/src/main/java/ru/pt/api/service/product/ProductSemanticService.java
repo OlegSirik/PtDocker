@@ -21,6 +21,5 @@ public interface ProductSemanticService {
     /** Rebuild the semantic profile for an in-memory product snapshot without saving it. */
     ProductSemanticDescription generate(
             Long tenantId,
-            ru.pt.api.dto.product.ProductVersionModel product,
-            AuthenticatedUser user);
+            ru.pt.api.dto.product.ProductVersionModel product);
 }
