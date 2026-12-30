@@ -11,6 +11,7 @@ import ru.pt.api.dto.product.SimilarProductSearchResult;
 import ru.pt.api.security.AuthenticatedUser;
 import ru.pt.api.service.auth.AuthZ;
 import ru.pt.api.service.auth.AuthorizationService;
+import ru.pt.api.service.product.LobService;
 import ru.pt.product.entity.ProductEntity;
 import ru.pt.product.entity.ProductVersionEntity;
 import ru.pt.product.repository.ProductVersionRepository;
@@ -37,14 +38,17 @@ public class SimilarProductSearchService {
 
     private final ProductVersionRepository productVersionRepository;
     private final AuthorizationService authorizationService;
+    private final LobService lobService;
     private final ObjectMapper objectMapper;
 
     public SimilarProductSearchService(
             ProductVersionRepository productVersionRepository,
             AuthorizationService authorizationService,
+            LobService lobService,
             ObjectMapper objectMapper) {
         this.productVersionRepository = productVersionRepository;
         this.authorizationService = authorizationService;
+        this.lobService = lobService;
         this.objectMapper = objectMapper;
     }
 
@@ -63,6 +67,10 @@ public class SimilarProductSearchService {
 
         Long tenantId = user.getTenantId();
         String lob = request.getLob().trim();
+        // Validate LOB existence and enforce its own VIEW permission.
+        if (lobService.getByCode(tenantId, lob) == null) {
+            throw new BadRequestException("LOB not found: " + lob);
+        }
         Set<String> queryTokens = tokens(request.getQuery());
         if (queryTokens.isEmpty()) {
             throw new BadRequestException("query must contain searchable text");
