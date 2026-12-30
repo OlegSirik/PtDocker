@@ -3,20 +3,15 @@ package ru.pt.product.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import ru.pt.api.dto.exception.BadRequestException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.llm.TenantLlmRuntimeConfig;
 import ru.pt.api.dto.product.LobModel;
 import ru.pt.api.dto.product.ProductSemanticDescription;
 import ru.pt.api.dto.product.ProductVersionModel;
-import ru.pt.api.security.AuthenticatedUser;
-import ru.pt.api.service.auth.AuthZ;
-import ru.pt.api.service.auth.AuthorizationService;
 import ru.pt.api.service.llm.TenantLlmConfigService;
 import ru.pt.api.service.product.LobService;
 import ru.pt.api.service.product.ProductSemanticService;
-import ru.pt.api.service.product.ProductService;
 import ru.pt.product.llm.provider.LlmCompletionRequest;
 import ru.pt.product.llm.provider.LlmCompletionResult;
 import ru.pt.product.llm.provider.LlmGateway;
@@ -54,46 +49,20 @@ public class ProductSemanticServiceImpl implements ProductSemanticService {
             Не включай маркетинговые обещания и не делай выводов о качестве продукта.
             """;
 
-    private final ProductService productService;
     private final LobService lobService;
     private final TenantLlmConfigService tenantLlmConfigService;
     private final LlmGateway llmGateway;
-    private final AuthorizationService authorizationService;
     private final ObjectMapper objectMapper;
 
     public ProductSemanticServiceImpl(
-            ProductServiceCRUD productService,
             LobService lobService,
             TenantLlmConfigService tenantLlmConfigService,
             LlmGateway llmGateway,
-            AuthorizationService authorizationService,
             ObjectMapper objectMapper) {
-        this.productService = productService;
         this.lobService = lobService;
         this.tenantLlmConfigService = tenantLlmConfigService;
         this.llmGateway = llmGateway;
-        this.authorizationService = authorizationService;
         this.objectMapper = objectMapper;
-    }
-
-    @Override
-    @Transactional
-    public ProductSemanticDescription generateAndUpdate(
-            Long tenantId, Long productId, Long versionNo, AuthenticatedUser user) {
-        if (user == null || user.getTenantId() == null || !user.getTenantId().equals(tenantId)) {
-            throw new BadRequestException("Tenant does not match authenticated user");
-        }
-        authorizationService.check(user, AuthZ.ResourceType.PRODUCT, productId.toString(),
-                tenantId, AuthZ.Action.MANAGE);
-
-        ProductVersionModel product = productService.getVersion(tenantId, productId, versionNo);
-        if (!"DEV".equalsIgnoreCase(product.getVersionStatus())) {
-            throw new UnprocessableEntityException("Semantic description can only be updated for DEV versions");
-        }
-        ProductSemanticDescription description = generate(tenantId, product);
-        product.setSemanticDescription(description);
-        productService.updateVersion(tenantId, productId, versionNo, product);
-        return description;
     }
 
     @Override
