@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.pt.api.dto.exception.BadRequestException;
-import ru.pt.api.dto.exception.NotFoundException;
 import ru.pt.api.dto.exception.UnprocessableEntityException;
 import ru.pt.api.dto.llm.TenantLlmRuntimeConfig;
 import ru.pt.api.dto.product.LobModel;
@@ -91,7 +90,7 @@ public class ProductSemanticServiceImpl implements ProductSemanticService {
         if (!"DEV".equalsIgnoreCase(product.getVersionStatus())) {
             throw new UnprocessableEntityException("Semantic description can only be updated for DEV versions");
         }
-        ProductSemanticDescription description = generate(tenantId, product, user);
+        ProductSemanticDescription description = generate(tenantId, product);
         product.setSemanticDescription(description);
         productService.updateVersion(tenantId, productId, versionNo, product);
         return description;
@@ -99,7 +98,7 @@ public class ProductSemanticServiceImpl implements ProductSemanticService {
 
     @Override
     public ProductSemanticDescription generate(
-            Long tenantId, ProductVersionModel product, AuthenticatedUser user) {
+            Long tenantId, ProductVersionModel product) {
         if (product == null) {
             throw new BadRequestException("Product is required");
         }
@@ -134,8 +133,11 @@ public class ProductSemanticServiceImpl implements ProductSemanticService {
         try {
             String json = completion.content().trim();
             if (json.startsWith("```")) {
-                json = json.replaceFirst("^\\```(?:json)?\\s*", "")
-                        .replaceFirst("\\s*```$", "");
+                int firstLineEnd = json.indexOf('\n');
+                int closingFence = json.lastIndexOf("```");
+                if (firstLineEnd >= 0 && closingFence > firstLineEnd) {
+                    json = json.substring(firstLineEnd + 1, closingFence).trim();
+                }
             }
             JsonNode root = objectMapper.readTree(json);
             if (root == null || !root.isObject()) {
