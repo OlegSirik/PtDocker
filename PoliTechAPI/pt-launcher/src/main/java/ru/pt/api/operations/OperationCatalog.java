@@ -40,6 +40,15 @@ final class OperationCatalog {
                             "query", Map.of("type", "string", "description", "Описание страхуемого объекта, вида страхования или назначения продукта"),
                             "limit", Map.of("type", "integer", "description", "Максимум результатов, по умолчанию 5")
                     ), List.of("query"))),
+            spec("searchSimilarProducts", "search_similar_products",
+                    "Поиск похожих опубликованных продуктов",
+                    "Ищет похожие PROD-продукты в выбранной LOB по семантическому описанию. Используй результаты как ориентир по структуре и бизнес-модели; не изменяй найденный продукт.",
+                    AuthZ.ResourceType.PRODUCT, AuthZ.Action.LIST,
+                    objectSchema(Map.of(
+                            "lob", Map.of("type", "string", "description", "Код выбранной LOB"),
+                            "query", Map.of("type", "string", "description", "Словесное описание нового продукта, объекта страхования, рисков, покрытий и отличий"),
+                            "limit", Map.of("type", "integer", "description", "Максимум результатов, по умолчанию 10, не более 50")
+                    ), List.of("lob", "query"))),
             spec("getProductGroupContext", "get_product_group_context",
                     "Контекст группы продуктов",
                     "Полный контекст LOB: описание, семантика, переменные с именами/примерами, покрытия, файлы, коэффициенты, шаблоны калькулятора с llmText, правила и справочники varList.",
@@ -320,6 +329,9 @@ final class OperationCatalog {
                 required.add("operations");
             }
             case "listProductGroups" -> {
+                return arrayOf(Map.of("type", "object"));
+            }
+            case "searchSimilarProducts" -> {
                 return arrayOf(Map.of("type", "object"));
             }
             case "searchProductGroups" -> {
