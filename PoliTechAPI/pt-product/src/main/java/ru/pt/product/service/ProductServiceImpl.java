@@ -29,6 +29,7 @@ import ru.pt.api.service.product.LobService;
 import ru.pt.api.service.product.PolicyFormService;
 import ru.pt.api.service.product.ProductService;
 import ru.pt.api.service.product.ProductServiceCRUD;
+import ru.pt.api.service.product.ProductSemanticService;
 import ru.pt.api.security.AuthenticatedUser;
 import ru.pt.auth.security.SecurityContextHelper;
 import ru.pt.product.entity.AttributeDefEntity;
@@ -97,6 +98,7 @@ public class ProductServiceImpl implements ProductService {
     private final AccountService accountService;
     private final RuleManagementService ruleManagementService;
     private final ProductDocumentationGenerator productDocumentationGenerator;
+    private final ProductSemanticService productSemanticService;
     private final PolicyFormService policyFormService;
     private final ProductDevVarsAssembler productDevVarsAssembler;
     /**
@@ -342,9 +344,12 @@ public class ProductServiceImpl implements ProductService {
         } catch (JsonProcessingException e) {
             throw new InternalServerErrorException("Error reading product version model from JSON", e);
         }
-        // Freeze full snapshot: current LOB plus product overlay
+        // Freeze full snapshot: current LOB plus product overlay.
+        // Semantic profile is generated only at publication, from the exact frozen configuration.
         productDevVarsAssembler.applyIfDev(tenantId, productVersionModel);
         clearNotNullValueRight(productVersionModel);
+        productVersionModel.setSemanticDescription(
+                productSemanticService.generate(tenantId, productVersionModel));
         productVersionModel.setVersionStatus("PROD");
         productVersionModel.setVersionNo(versionNo);
         productVersionModel.setLockVersion(null);
