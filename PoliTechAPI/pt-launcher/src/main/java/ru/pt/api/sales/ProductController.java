@@ -12,6 +12,8 @@ import ru.pt.api.dto.product.Product;
 import ru.pt.api.dto.product.ProductBundle;
 import ru.pt.api.dto.product.ProductDocumentationDto;
 import ru.pt.api.dto.product.ProductVersionModel;
+import ru.pt.api.dto.product.SimilarProductSearchRequest;
+import ru.pt.api.dto.product.SimilarProductSearchResult;
 import ru.pt.api.dto.product.PvCover;
 import ru.pt.api.dto.product.PvPackage;
 import ru.pt.api.dto.product.PvVar;
@@ -21,6 +23,7 @@ import ru.pt.api.security.SecuredController;
 import ru.pt.api.service.product.LlmAssistantService;
 import ru.pt.api.service.product.ProductBundleService;
 import ru.pt.api.service.product.ProductService;
+import ru.pt.product.service.SimilarProductSearchService;
 import ru.pt.auth.security.SecurityContextHelper;
 import ru.pt.auth.security.UserDetailsImpl;
 
@@ -40,16 +43,19 @@ public class ProductController extends SecuredController {
     private final ProductService productService;
     private final ProductBundleService productBundleService;
     private final LlmAssistantService llmAssistantService;
+    private final SimilarProductSearchService similarProductSearchService;
 
     public ProductController(
             ProductService productService,
             ProductBundleService productBundleService,
             LlmAssistantService llmAssistantService,
+            SimilarProductSearchService similarProductSearchService,
             SecurityContextHelper securityContextHelper) {
         super(securityContextHelper);
         this.productService = productService;
         this.productBundleService = productBundleService;
         this.llmAssistantService = llmAssistantService;
+        this.similarProductSearchService = similarProductSearchService;
     }
 
     @GetMapping
@@ -112,6 +118,17 @@ public class ProductController extends SecuredController {
             @PathVariable("productId") Long productId,
             @PathVariable("versionNo") Long versionNo) {
         return ResponseEntity.ok(productService.getVersion(user.getTenantId(), productId, versionNo));
+    }
+
+    /**
+     * Search similar products using only published PROD snapshots visible to the current user.
+     */
+    @PostMapping("/search-similar")
+    public ResponseEntity<List<SimilarProductSearchResult>> searchSimilarProducts(
+            @PathVariable String tenantCode,
+            @AuthenticationPrincipal UserDetailsImpl user,
+            @RequestBody SimilarProductSearchRequest request) {
+        return ResponseEntity.ok(similarProductSearchService.searchSimilarProducts(user, request));
     }
 
     @PostMapping("/{productId}/versions/{versionNo}/cmd/create")
