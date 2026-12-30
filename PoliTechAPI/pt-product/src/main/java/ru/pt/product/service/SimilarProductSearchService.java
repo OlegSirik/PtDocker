@@ -2,8 +2,8 @@ package ru.pt.product.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
-import ru.pt.api.dto.auth.ProductRole;
 import ru.pt.api.dto.exception.BadRequestException;
+import ru.pt.api.dto.exception.ForbiddenException;
 import ru.pt.api.dto.product.ProductSemanticDescription;
 import ru.pt.api.dto.product.ProductVersionModel;
 import ru.pt.api.dto.product.SimilarProductSearchRequest;
@@ -11,7 +11,6 @@ import ru.pt.api.dto.product.SimilarProductSearchResult;
 import ru.pt.api.security.AuthenticatedUser;
 import ru.pt.api.service.auth.AuthZ;
 import ru.pt.api.service.auth.AuthorizationService;
-import ru.pt.auth.service.AccountDataService;
 import ru.pt.product.entity.ProductEntity;
 import ru.pt.product.entity.ProductVersionEntity;
 import ru.pt.product.repository.ProductVersionRepository;
@@ -37,17 +36,14 @@ public class SimilarProductSearchService {
     private static final Pattern TOKEN_SPLIT = Pattern.compile("[^\\p{L}\\p{N}]+");
 
     private final ProductVersionRepository productVersionRepository;
-    private final AccountDataService accountDataService;
     private final AuthorizationService authorizationService;
     private final ObjectMapper objectMapper;
 
     public SimilarProductSearchService(
             ProductVersionRepository productVersionRepository,
-            AccountDataService accountDataService,
             AuthorizationService authorizationService,
             ObjectMapper objectMapper) {
         this.productVersionRepository = productVersionRepository;
-        this.accountDataService = accountDataService;
         this.authorizationService = authorizationService;
         this.objectMapper = objectMapper;
     }
@@ -76,20 +72,6 @@ public class SimilarProductSearchService {
         authorizationService.check(user, AuthZ.ResourceType.PRODUCT,
                 null, tenantId, AuthZ.Action.LIST);
 
-        // Product-level grants are independent from the generic role matrix.
-        Set<Long> readableProductIds = accountDataService
-                .getProductRolesByAccountIdRaw(user.getAccountId())
-                .stream()
-                .filter(role -> Objects.equals(role.tid(), tenantId))
-                .filter(role -> Boolean.TRUE.equals(role.canRead()))
-                .map(ProductRole::roleProductId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-
-        if (readableProductIds.isEmpty()) {
-            return List.of();
-        }
-
         int limit = request.getLimit() == null ? DEFAULT_LIMIT
                 : Math.max(1, Math.min(MAX_LIMIT, request.getLimit()));
 
@@ -98,7 +80,12 @@ public class SimilarProductSearchService {
             ProductEntity product = (ProductEntity) row[0];
             ProductVersionEntity version = (ProductVersionEntity) row[1];
 
-            if (!readableProductIds.contains(product.getId())) {
+            // Use the same effective-account product permission check as quote/policy flows.
+            try {
+                if (!authorizationService.checkProductAction(user, product.getId(), AuthZ.Action.VIEW)) {
+                    continue;
+                }
+            } catch (ForbiddenException denied) {
                 continue;
             }
 
