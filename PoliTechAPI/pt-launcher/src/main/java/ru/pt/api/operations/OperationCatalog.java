@@ -16,7 +16,8 @@ final class OperationCatalog {
             String description,
             AuthZ.ResourceType resourceType,
             AuthZ.Action action,
-            Map<String, Object> inputSchema
+            Map<String, Object> inputSchema,
+            Map<String, Object> outputSchema
     ) {
     }
 
@@ -129,7 +130,7 @@ final class OperationCatalog {
         input.put("jsonSchema", spec.inputSchema());
 
         Map<String, Object> output = new LinkedHashMap<>();
-        output.put("jsonSchema", Map.of("type", "object"));
+        output.put("jsonSchema", spec.outputSchema());
 
         Map<String, Object> authorization = new LinkedHashMap<>();
         if (spec.resourceType() != null) {
@@ -175,7 +176,8 @@ final class OperationCatalog {
             AuthZ.ResourceType resourceType,
             AuthZ.Action action,
             Map<String, Object> inputSchema) {
-        return new Spec(operationId, mcpName, title, description, resourceType, action, inputSchema);
+        return new Spec(operationId, mcpName, title, description, resourceType, action,
+                inputSchema, outputSchema(operationId));
     }
 
     private static Map<String, Object> applyProductChangesSchema() {
@@ -190,6 +192,13 @@ final class OperationCatalog {
                         "varValue", Map.of("type", "string"),
                         "varList", Map.of("type", "string")
                 ), List.of("type", "varCode")),
+                commandSchema("addQuoteValidator", Map.of(
+                        "keyLeft", Map.of("type", "string", "description", "Код переменной продукта"),
+                        "ruleType", Map.of("type", "string", "enum", List.of("NOT_NULL", "EQUAL", "NOT_EQUAL", "GREATER", "LESS", "GREATER_OR_EQUAL", "LESS_OR_EQUAL", "IN")),
+                        "valueRight", Map.of("type", "string", "description", "Сравниваемое значение; не используй CONST"),
+                        "errorText", Map.of("type", "string"),
+                        "dataType", Map.of("type", "string")
+                ), List.of("type", "keyLeft", "ruleType")),
                 commandSchema("addCelRule", celRuleCommandProperties(),
                         List.of("type", "code", "name", "expression", "message", "llmText")),
                 commandSchema("addCover", Map.of(
@@ -300,10 +309,77 @@ final class OperationCatalog {
         return objectSchema(properties, required);
     }
 
+    private static Map<String, Object> outputSchema(String operationId) {
+        Map<String, Object> properties = new LinkedHashMap<>();
+        List<String> required = new ArrayList<>();
+
+        switch (operationId) {
+            case "getOperationCatalog" -> {
+                properties.put("operations", arrayOf(Map.of("type", "object")));
+                required.add("operations");
+            }
+            case "listProductGroups" -> {
+                properties.put("items", arrayOf(Map.of("type", "object")));
+            }
+            case "searchProductGroups" -> {
+                properties.put("query", Map.of("type", "string"));
+                properties.put("results", arrayOf(Map.of("type", "object")));
+                properties.put("count", Map.of("type", "integer"));
+            }
+            case "getProductGroupContext", "getProductContext" -> {
+                properties.put("lob", Map.of("type", "object"));
+                properties.put("product", Map.of("type", "object"));
+                properties.put("calculator", Map.of("type", List.of("object", "null")));
+                properties.put("coefficientTables", Map.of("type", "object"));
+                properties.put("dictionaries", Map.of("type", "object"));
+                properties.put("celRules", arrayOf(Map.of("type", "object")));
+            }
+            case "createProductDraft" -> {
+                properties.put("productId", Map.of("type", "integer"));
+                properties.put("versionNo", Map.of("type", "integer"));
+                properties.put("versionStatus", Map.of("type", "string"));
+                properties.put("code", Map.of("type", "string"));
+                properties.put("name", Map.of("type", "string"));
+                properties.put("lob", Map.of("type", "string"));
+                properties.put("lockVersion", Map.of("type", List.of("integer", "null")));
+                required.addAll(List.of("productId", "versionNo", "versionStatus", "code", "name", "lob"));
+            }
+            case "applyProductChanges" -> {
+                properties.put("product", Map.of("type", "object"));
+                properties.put("calculator", Map.of("type", List.of("object", "null")));
+                properties.put("coefficientTables", Map.of("type", "object"));
+                properties.put("celRules", arrayOf(Map.of("type", "object")));
+            }
+            case "validateProduct" -> {
+                properties.put("ok", Map.of("type", "boolean"));
+                properties.put("issues", arrayOf(Map.of("type", "string")));
+                required.addAll(List.of("ok", "issues"));
+            }
+            case "calculateTestQuote" -> {
+                properties.put("premium", Map.of("type", "number"));
+                properties.put("result", Map.of("type", "object"));
+            }
+            case "publishProductVersion" -> {
+                properties.put("productId", Map.of("type", "integer"));
+                properties.put("versionNo", Map.of("type", "integer"));
+                properties.put("versionStatus", Map.of("type", "string"));
+                required.addAll(List.of("productId", "versionNo", "versionStatus"));
+            }
+            default -> {
+                properties.put("result", Map.of("type", "object"));
+            }
+        }
+        return objectSchema(properties, required);
+    }
+
+    private static Map<String, Object> arrayOf(Map<String, Object> itemSchema) {
+        return Map.of("type", "array", "items", itemSchema);
+    }
+
     private static Map<String, Object> objectSchema(Map<String, Object> properties, List<String> required) {
         Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("type", "object");
-        schema.put("additionalProperties", true);
+        schema.put("additionalProperties", false);
         schema.put("properties", properties);
         if (required != null && !required.isEmpty()) {
             schema.put("required", required);
