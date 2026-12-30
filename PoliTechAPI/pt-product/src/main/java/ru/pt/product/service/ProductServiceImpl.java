@@ -321,6 +321,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
     public ProductVersionModel publishToProd(Long tenantId, Long productId, Long versionNo) {
 
         authService.check(
@@ -334,6 +335,10 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new NotFoundException("Product not found"));
         if (product.getDevVersionNo() == null) {
             throw new UnprocessableEntityException("No dev version to publish");
+        }
+        if (!product.getDevVersionNo().equals(versionNo)) {
+            throw new UnprocessableEntityException(
+                    "Only current DEV version " + product.getDevVersionNo() + " can be published");
         }
         ProductVersionEntity pv = productVersionRepository.findByProductIdAndVersionNo(tenantId, productId, product.getDevVersionNo())
                 .orElseThrow(() -> new NotFoundException("Version not found"));
