@@ -89,6 +89,7 @@ public class ProductAgentServiceImpl implements ProductAgentService {
         Long versionNo = newSession ? null : request.getVersionNo();
         boolean searchDone = false;
         boolean contextLoaded = false;
+        boolean similarProductsSearched = false;
         boolean needsLobChoice = false;
         boolean noMatchingLob = false;
         String lastReply = null;
@@ -112,7 +113,7 @@ public class ProductAgentServiceImpl implements ProductAgentService {
             }
             String action = node.path("action").asText("");
             if ("ask".equals(action) || (node.has("question") && !"execute".equals(action) && !"done".equals(action))) {
-                String blocked = askBlockedReason(productId, searchDone, contextLoaded, needsLobChoice, noMatchingLob);
+                String blocked = askBlockedReason(productId, searchDone, contextLoaded, similarProductsSearched, needsLobChoice, noMatchingLob);
                 if (blocked != null) {
                     messages.add(new LlmMessage("assistant", content));
                     messages.add(new LlmMessage("user", blocked));
@@ -122,7 +123,7 @@ public class ProductAgentServiceImpl implements ProductAgentService {
                 break;
             }
             if ("done".equals(action)) {
-                String blocked = askBlockedReason(productId, searchDone, contextLoaded, needsLobChoice, noMatchingLob);
+                String blocked = askBlockedReason(productId, searchDone, contextLoaded, similarProductsSearched, needsLobChoice, noMatchingLob);
                 if (blocked != null) {
                     messages.add(new LlmMessage("assistant", content));
                     messages.add(new LlmMessage("user", blocked));
@@ -173,6 +174,9 @@ public class ProductAgentServiceImpl implements ProductAgentService {
                     int hits = countGroups(executed);
                     needsLobChoice = hits > 1;
                     noMatchingLob = hits == 0;
+                }
+                if ("searchSimilarProducts".equals(operationId) && executed.isSuccess()) {
+                    similarProductsSearched = true;
                 }
                 if ("getProductGroupContext".equals(operationId) && executed.isSuccess()) {
                     contextLoaded = true;
@@ -225,6 +229,7 @@ public class ProductAgentServiceImpl implements ProductAgentService {
             Long productId,
             boolean searchDone,
             boolean contextLoaded,
+            boolean similarProductsSearched,
             boolean needsLobChoice,
             boolean noMatchingLob) {
         if (productId != null) {
@@ -233,6 +238,10 @@ public class ProductAgentServiceImpl implements ProductAgentService {
         if (!searchDone) {
             return "Сначала вызови searchProductGroups. Не задавай вопрос до поиска LOB. "
                     + "Если пользователь уже назвал виды животных, покрытия или другие условия, не переспрашивай их.";
+        }
+        if (contextLoaded && !similarProductsSearched) {
+            return "Сначала вызови searchSimilarProducts с кодом выбранной LOB и полным словесным описанием нового продукта. "
+                    + "Не создавай продукт и не задавай вопросы до поиска похожих PROD-продуктов.";
         }
         if (!contextLoaded && !needsLobChoice && !noMatchingLob) {
             return "LOB уже найдена. Вызови getProductGroupContext и проверь constraints и dictionaries. "
@@ -306,12 +315,15 @@ public class ProductAgentServiceImpl implements ProductAgentService {
                 3) getProductGroupContext по выбранной группе
                 4) проверь требования пользователя на совместимость с ограничениями LOB: dictionaries, constraints, rules. Синонимы помогают выбрать группу, но не расширяют допустимые значения
                 5) если часть требований противоречит LOB, сообщи противоречие и варианты продолжения; продукт не создавай, пока пользователь не уточнит требования
-                6) не спрашивай LOB, виды объектов и ограничения, которые пользователь уже назвал; сначала проверь их по контексту LOB. Спрашивай тариф только после проверки ограничений, если без него нельзя продолжить
-                7) сначала составь внутренний план изменений, затем createProductDraft
-                8) applyProductChanges командами setVar, addCelRule, addCover, setTariffTable, setRating
-                9) validateProduct; при ошибках исправь команды и повтори
-                10) calculateTestQuote: разрешённый риск должен посчитаться, запрещённый — отклониться
-                11) done с productId, versionNo и результатами проверок
+                6) после проверки LOB обязательно вызови searchSimilarProducts с lob=код выбранной LOB и query=полное описание продукта из запроса пользователя (объект, риски, покрытия, ограничения, целевая аудитория и тарифная логика). Не используй поиск по одному названию
+                7) оцени найденные PROD-продукты по similarity и semanticDescription. Если есть релевантные результаты, выбери наиболее близкие и вызови getProductContext с productId и versionNo выбранной опубликованной версии, чтобы изучить её конфигурацию, калькулятор и правила. Используй это только как образец/контекст для проектирования нового продукта
+                8) никогда не редактируй найденный продукт и не используй его productId для нового продукта. Не копируй его идентификаторы, код, название, права, tenant-данные или ссылки на калькуляторы. Создавай отдельный DEV-продукт через createProductDraft и формируй его конфигурацию под требования пользователя и контекст LOB; похожий продукт — рекомендация, а не динамическое наследование
+                9) если похожих продуктов нет, продолжай проектирование с нуля на основе контекста LOB
+                10) сначала составь внутренний план изменений, затем createProductDraft
+                11) applyProductChanges командами setVar, addCelRule, addCover, setTariffTable, setRating
+                12) validateProduct; при ошибках исправь команды и повтори
+                13) calculateTestQuote: разрешённый риск должен посчитаться, запрещённый — отклониться
+                14) done с productId, versionNo и результатами проверок
 
                 Правила:
                 - code и name продукта сформируй сам из описания, если пользователь их не дал
@@ -351,7 +363,10 @@ public class ProductAgentServiceImpl implements ProductAgentService {
                 8. Проверь требования пользователя на совместимость с обязательными ограничениями LOB. Не обходи ограничения продуктовой группы.
                 9. Если требования пользователя противоречат ограничениям LOB, сообщи о противоречии до создания продукта.
                 10. Если подходящей группы нет, сообщи об этом и продукт не создавай.
-                11. Не проси пользователя самостоятельно вызывать операции каталога.
+                11. После загрузки контекста LOB обязательно вызови searchSimilarProducts до создания DEV-продукта. Передавай код LOB и полное описание продукта из запроса, а не только короткое название.
+                12. Используй similarity и semanticDescription для выбора релевантных PROD-образцов. Если результат действительно близок, загрузи его через getProductContext по productId и versionNo; PROD-версию используй только для чтения.
+                13. Конфигурацию похожего продукта используй как пример для проектирования. Создавай новый продукт отдельно; не меняй PROD и не создавай наследование/ссылку на исходный продукт. Если совпадений нет — проектируй по LOB с нуля.
+                14. Не проси пользователя самостоятельно вызывать операции каталога.
 
                 # Правила записи продуктовых ограничений
 
