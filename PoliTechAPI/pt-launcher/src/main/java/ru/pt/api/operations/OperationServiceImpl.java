@@ -30,6 +30,8 @@ import ru.pt.api.dto.product.LobSemantic;
 import ru.pt.api.dto.product.LobVar;
 import ru.pt.api.dto.product.PeriodRule;
 import ru.pt.api.dto.product.ProductVersionModel;
+import ru.pt.api.dto.product.SimilarProductSearchRequest;
+import ru.pt.api.dto.product.SimilarProductSearchResult;
 import ru.pt.api.dto.product.PvCover;
 import ru.pt.api.dto.product.PvPackage;
 import ru.pt.api.dto.product.PvVar;
@@ -51,6 +53,7 @@ import ru.pt.api.service.policy.StdPolicyFactory;
 import ru.pt.api.service.process.ProcessOrchestrator;
 import ru.pt.api.service.product.LobService;
 import ru.pt.api.service.product.ProductService;
+import ru.pt.product.service.SimilarProductSearchService;
 import ru.pt.api.service.rules.RuleManagementService;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -70,6 +73,7 @@ public class OperationServiceImpl implements OperationService {
     private final AuthorizationService authorizationService;
     private final LobService lobService;
     private final ProductService productService;
+    private final SimilarProductSearchService similarProductSearchService;
     private final CalculatorService calculatorService;
     private final CoefficientService coefficientService;
     private final RuleManagementService ruleManagementService;
@@ -83,6 +87,7 @@ public class OperationServiceImpl implements OperationService {
             AuthorizationService authorizationService,
             LobService lobService,
             ProductService productService,
+            SimilarProductSearchService similarProductSearchService,
             CalculatorService calculatorService,
             CoefficientService coefficientService,
             RuleManagementService ruleManagementService,
@@ -94,6 +99,7 @@ public class OperationServiceImpl implements OperationService {
         this.authorizationService = authorizationService;
         this.lobService = lobService;
         this.productService = productService;
+        this.similarProductSearchService = similarProductSearchService;
         this.calculatorService = calculatorService;
         this.coefficientService = coefficientService;
         this.ruleManagementService = ruleManagementService;
@@ -126,6 +132,7 @@ public class OperationServiceImpl implements OperationService {
                 case "getOperationCatalog" -> catalog(user);
                 case "listProductGroups" -> listProductGroups(user);
                 case "searchProductGroups" -> searchProductGroups(user, payload);
+                case "searchSimilarProducts" -> searchSimilarProducts(user, payload);
                 case "getProductGroupContext" -> getProductGroupContext(user, payload);
                 case "createProductDraft" -> createProductDraft(user, payload);
                 case "getProductContext" -> getProductContext(user, payload);
@@ -227,6 +234,11 @@ public class OperationServiceImpl implements OperationService {
         result.put("query", query);
         result.put("results", results);
         return result;
+    }
+
+    private List<SimilarProductSearchResult> searchSimilarProducts(AuthenticatedUser user, JsonNode payload) {
+        SimilarProductSearchRequest request = objectMapper.convertValue(payload, SimilarProductSearchRequest.class);
+        return similarProductSearchService.searchSimilarProducts(user, request);
     }
 
     private List<LobModel> loadActiveLobs(AuthenticatedUser user) {
