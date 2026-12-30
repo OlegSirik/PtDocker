@@ -1,25 +1,17 @@
 package ru.pt.api.service.product;
 
 import ru.pt.api.dto.product.ProductSemanticDescription;
-import ru.pt.api.security.AuthenticatedUser;
+import ru.pt.api.dto.product.ProductVersionModel;
 
 /**
- * Generates and persists the semantic description of a product version.
+ * Creates LLM-generated semantic descriptions for product configurations.
+ * Persistence and lifecycle decisions belong to ProductService.
  */
 public interface ProductSemanticService {
 
     /**
-     * Generate a semantic profile from the product configuration and save it
-     * to the specified DEV version. PROD versions are immutable.
+     * Generate a semantic profile from the complete product configuration
+     * and its LOB context. Does not persist or mutate the product.
      */
-    ProductSemanticDescription generateAndUpdate(
-            Long tenantId,
-            Long productId,
-            Long versionNo,
-            AuthenticatedUser user);
-
-    /** Rebuild the semantic profile for an in-memory product snapshot without saving it. */
-    ProductSemanticDescription generate(
-            Long tenantId,
-            ru.pt.api.dto.product.ProductVersionModel product);
+    ProductSemanticDescription generate(Long tenantId, ProductVersionModel product);
 }
