@@ -439,6 +439,8 @@ public class ProductServiceImpl implements ProductService {
         productVersionModel.setVersionNo(newVersion);
         productVersionModel.setVersionStatus("DEV");
         productVersionModel.setInsCompanyId(product.getInsCompanyId());
+        // New DEV snapshot may use a changed LOB context; require a fresh semantic profile.
+        productVersionModel.setSemanticDescription(null);
         clearNotNullValueRight(productVersionModel);
 
         ProductVersionEntity pv = new ProductVersionEntity();
@@ -492,6 +494,16 @@ public class ProductServiceImpl implements ProductService {
             newProductVersionModel.setLockVersion(OptimisticLockHolder.getExpected());
         }
         OptimisticLockHolder.assertCurrent(pv.getLockVersion());
+
+        ProductVersionModel previousProductVersionModel;
+        try {
+            previousProductVersionModel = objectMapper.readValue(pv.getProduct(), ProductVersionModel.class);
+        } catch (JsonProcessingException e) {
+            throw new InternalServerErrorException("Error reading current product version model from JSON", e);
+        }
+        boolean semanticInputsChanged = !sameSemanticInputs(
+                previousProductVersionModel, newProductVersionModel);
+
         if (newProductVersionModel.getLockVersion() != null
                 && pv.getLockVersion() != null
                 && !newProductVersionModel.getLockVersion().equals(pv.getLockVersion())) {
@@ -515,6 +527,14 @@ public class ProductServiceImpl implements ProductService {
         assertPolicyFormAllowed(tenantId, newProductVersionModel);
         clearNotNullValueRight(newProductVersionModel);
 
+        // Do not keep a semantic profile generated from an older business configuration.
+        if (semanticInputsChanged) {
+            newProductVersionModel.setSemanticDescription(null);
+        } else if (newProductVersionModel.getSemanticDescription() == null) {
+            // The field is server-managed: preserve it if an older client omitted it.
+            newProductVersionModel.setSemanticDescription(previousProductVersionModel.getSemanticDescription());
+        }
+
         Long lock = newProductVersionModel.getLockVersion();
         newProductVersionModel.setLockVersion(null);
         String newProductVersionJson;
@@ -534,6 +554,26 @@ public class ProductServiceImpl implements ProductService {
         );
 */
         return newProductVersionModel;
+    }
+
+    /**
+     * Compare persisted product inputs that affect the semantic meaning.
+     * Generated/transient/version bookkeeping fields are deliberately ignored.
+     */
+    private boolean sameSemanticInputs(ProductVersionModel previous, ProductVersionModel current) {
+        try {
+            JsonNode previousNode = objectMapper.valueToTree(previous);
+            JsonNode currentNode = objectMapper.valueToTree(current);
+            for (String field : List.of(
+                    "semanticDescription", "lockVersion", "celRules",
+                    "versionNo", "versionStatus", "id")) {
+                if (previousNode instanceof ObjectNode previousObject) previousObject.remove(field);
+                if (currentNode instanceof ObjectNode currentObject) currentObject.remove(field);
+            }
+            return previousNode.equals(currentNode);
+        } catch (IllegalArgumentException ex) {
+            throw new InternalServerErrorException("Cannot compare product semantic inputs", ex);
+        }
     }
 
     private void assertPolicyFormAllowed(Long tenantId, ProductVersionModel model) {
