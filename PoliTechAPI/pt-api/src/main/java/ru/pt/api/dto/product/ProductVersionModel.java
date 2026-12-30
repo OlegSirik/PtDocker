@@ -115,25 +115,6 @@ public class ProductVersionModel {
     @JsonProperty("insuredObjectCurrencyCodes")
     private List<String> insuredObjectCurrencyCodes;
 
-    /**
-     * Semantic description of the product.
-     * Используется при сравнении продуктов и выборе похожего для создания нового через ИИ агента
-     * {
-        "summary": "Страхование мобильных телефонов от повреждений",
-        "insuredObject": "Мобильный телефон Xiaomi",
-        "coverages": [
-            "Разбитие экрана",
-            "Возгорание батареи"
-        ],
-        "features": [
-            "Тариф зависит от возраста страхователя",
-            "Премия рассчитывается от стоимости телефона"
-        ]
-    }
-     */
-    @JsonProperty("semanticDescription")
-    private ProductSemanticDescription semanticDescription;
-
     public Long getId() {
         return id;
     }
@@ -340,14 +321,6 @@ public class ProductVersionModel {
 
     public void setInsuredObjectCurrencyCodes(List<String> insuredObjectCurrencyCodes) {
         this.insuredObjectCurrencyCodes = insuredObjectCurrencyCodes;
-    }
-
-    public ProductSemanticDescription getSemanticDescription() {
-        return semanticDescription;
-    }
-
-    public void setSemanticDescription(ProductSemanticDescription semanticDescription) {
-        this.semanticDescription = semanticDescription;
     }
 
 }
